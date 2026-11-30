@@ -372,3 +372,150 @@ def test_install_notice_respects_mode_off(tmp_path: Path) -> None:
     (tmp_path / "installed-claude").write_text("x", encoding="utf-8")
     assert _run(tmp_path, {"prompt": "hello there", "session_id": "s"}, FSR_MODE="off") is None
     assert (tmp_path / "installed-claude").exists()
+
+
+def _node_json(script: str) -> object:
+    code = f"const h = require({json.dumps(str(HOOK))});" + script
+    return json.loads(subprocess.run(["node", "-e", code], text=True, capture_output=True, check=True).stdout)
+
+
+def test_expand_covers_queue_retry_render_ci_and_pytest_requests() -> None:
+    added = _node_json("console.log(JSON.stringify(h.expandTerms("
+                       "['coda', 'tentativi', 'idempotenza', 'ridisegna', 'integrazione', 'continua', 'pytest'])));")
+    assert {"queue", "retry", "idempotency", "re", "render", "integration", "ci", "continuous", "python"} <= set(added)
+
+
+def test_expansions_are_grouped_per_word_and_flatten_to_expand_terms() -> None:
+    words = ['semplifica', 'simplify', 'progetta', 'architettura', 'xyzzy']
+    grouped = _node_json(f"console.log(JSON.stringify([...h.expansions({json.dumps(words)})]));")
+    by_word = dict(grouped)
+    assert "simplify" not in by_word.get("semplifica", []) and "design" in by_word["progetta"]
+    assert "xyzzy" not in by_word
+    flat = _node_json(f"console.log(JSON.stringify(h.expandTerms({json.dumps(words)})));")
+    assert flat == [e for _, values in grouped for e in values]
+    many = ['coda', 'tentativi', 'idempotenza', 'ridisegna', 'integrazione', 'continua', 'pytest', 'sicurezza',
+            'revisione', 'ottimizza', 'documentazione', 'pianifica', 'ristruttura', 'sessione', 'servizio']
+    capped = _node_json(f"console.log(JSON.stringify(h.expandTerms({json.dumps(many)})));")
+    assert len(capped) <= 24 and len(capped) == len(set(capped)) and not set(capped) & set(many)
+
+
+def _search_hit(query: str, present: list[str]) -> dict:
+    """Run search() on a fake FTS database whose single hit contains exactly the quoted `present` words."""
+    script = (
+        f"const have = new Set({json.dumps(present)}.map(w => '\"' + w + '\"'));"
+        "const db = { prepare: sql => ({"
+        "  all: () => [{ id: 1, name: 'doc-skill', kind: 'skill', score: -50 }],"
+        "  get: (term, id) => have.has(term) ? { 1: 1 } : undefined }) };"
+        f"const hits = h.search(db, {json.dumps(query)});"
+        "console.log(JSON.stringify({ hit: hits[0], strong: hits.length ? h.strong(hits[0]) : null }));"
+    )
+    return _node_json(script)
+
+
+def test_translation_only_hit_is_weighted_and_becomes_strong() -> None:
+    out = _search_hit("documentazione sessione dati", ["documentation", "session", "data"])
+    hit = out["hit"]
+    assert hit["terms"] == 3 and hit["matched"] == 3
+    assert hit["weighted"] == pytest.approx(3 * 0.7)
+    assert out["strong"] is True  # 2.1 / 3 = 0.7 >= 0.3 and matched >= 2
+
+
+def test_verbatim_words_keep_full_weight_and_single_match_is_not_strong() -> None:
+    out = _search_hit("documentazione sessione dati", ["documentazione", "sessione", "dati"])
+    assert out["hit"]["weighted"] == 3 and out["hit"]["matched"] == 3 and out["strong"] is True
+    mixed = _search_hit("documentazione sessione dati", ["documentazione", "session"])["hit"]
+    assert mixed["matched"] == 2 and mixed["weighted"] == pytest.approx(1.7)
+    one = _search_hit("documentazione sessione dati", ["documentation"])
+    assert one["hit"]["matched"] == 1 and one["strong"] is False
+
+
+def test_generic_chatter_words_are_not_search_terms() -> None:
+    terms = _node_json("console.log(JSON.stringify(h.queryTerms('show me the readme file and add the last undo')));")
+    assert terms == ["readme"]
+    # Words that also appear in English descriptions must stay searchable: only the Italian "continua" is mapped.
+    assert "continuous" not in _node_json("console.log(JSON.stringify(h.expandTerms(['continue', 'with', 'next'])));")
+
+
+def test_suggest_mode_logs_only_misses_and_never_the_prompt_text(tmp_path: Path) -> None:
+    _english_agent_registry(tmp_path)
+    log = tmp_path / "suggestions.jsonl"
+    secret = "zxqv-password-hunter2 qwertyuiop"
+    assert _run(tmp_path, {"prompt": f"{secret} lorem ipsum", "session_id": "s"}, FSR_MODE="suggest") is None
+    entry = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+    assert "query" not in entry and entry["terms"][:2] == ["zxqv", "password"]
+    assert secret not in log.read_text(encoding="utf-8")
+    log.unlink()
+    # A request that found a tool is not a miss, so nothing is logged.
+    assert _run(tmp_path, {"prompt": "semplifica questo codice troppo complicato", "session_id": "s"}, FSR_MODE="suggest") is None
+    assert not log.exists()
+
+
+def test_pruned_expand_entries_and_exact_design_forms() -> None:
+    gone = set(_node_json("console.log(JSON.stringify(h.expandTerms(['piano', 'progetto', 'migliora', 'database'])));"))
+    assert not gone & {"plan", "design", "improve", "db"}
+    kept = set(_node_json("console.log(JSON.stringify(h.expandTerms(['progetta', 'piani'])));"))
+    assert {"design", "plan"} <= kept
+
+
+def _expand_set(words: list[str]) -> set[str]:
+    return set(_node_json(f"console.log(JSON.stringify(h.expandTerms({json.dumps(words)})));"))
+
+
+def test_italianized_english_verbs_are_recognized() -> None:
+    got = _expand_set("deploya committare debugga mergia pusha fixalo linta refactorare configura".split())
+    assert set("deploy commit debug merge push fix lint refactor configure".split()) <= got
+
+
+def test_italianized_verb_exclusions_are_respected() -> None:
+    got = _expand_set("logo testa scala parla porta rendere".split())
+    assert not got & {"log", "test", "scale", "render"}
+
+
+def test_agent_role_entries_and_carico_removed() -> None:
+    assert "resolve" in _expand_set(["risolvi"])
+    assert "reviewer" in _expand_set(["revisore"])
+    assert "verify" in _expand_set(["verifica"])
+    assert "load" not in _expand_set(["carico"])
+    assert "load" in _expand_set(["caricamento"])
+
+
+def _df_match(opts_extra: str, env: str | None = None) -> str:
+    """MATCH string search() builds on a real FTS5 fixture: 10 rows, 'plan' in all of them, 'rareword' in one."""
+    script = (
+        "const { DatabaseSync } = require('node:sqlite');"
+        "const db = new DatabaseSync(':memory:');"
+        "db.exec('CREATE VIRTUAL TABLE capability_fts USING fts5(capability_id UNINDEXED, description)');"
+        "db.exec('CREATE TABLE capabilities (id TEXT, name TEXT, kind TEXT, status TEXT)');"
+        "const ins = db.prepare('INSERT INTO capability_fts VALUES (?, ?)');"
+        "for (let i = 0; i < 10; i++) ins.run('c' + i, 'plan generic item' + (i === 0 ? ' rareword' : ''));"
+        "let seen = '';"
+        "const spy = { prepare: sql => { const s = db.prepare(sql);"
+        "  return { all: (...a) => { seen = a[0]; return []; }, get: (...a) => s.get(...a) }; } };"
+        f"h.search(spy, 'zzz yyy', {{ expand: new Map([['zzz', ['plan', 'rareword']]]){opts_extra} }});"
+        "console.log(JSON.stringify(seen));"
+    )
+    code = f"const h = require({json.dumps(str(HOOK))});" + script
+    envd = {k: v for k, v in os.environ.items() if k != "FSR_EXPAND_MAX_DF"}
+    if env is not None:
+        envd["FSR_EXPAND_MAX_DF"] = env
+    return json.loads(subprocess.run(["node", "-e", code], text=True, capture_output=True, check=True, env=envd).stdout)
+
+
+def test_max_df_filter_drops_common_expanded_terms_only() -> None:
+    off = _df_match("")
+    assert '"plan"' in off and '"rareword"' in off
+    assert _df_match(", maxDf: 0") == off and _df_match("", env="abc") == off
+    on = _df_match(", maxDf: 0.5")
+    assert '"plan"' not in on and '"rareword"' in on and '"zzz"' in on and '"yyy"' in on
+    assert _df_match("", env="0.5") == on
+
+
+def test_conventional_entry_from_dev_measurement() -> None:
+    assert "conventional" in _expand_set(["convenzionale"])
+    assert not _expand_set(["messaggio", "avvisi", "modifiche"]) & {"message", "warning", "change"}
+
+
+def test_gerund_forms_for_indexed_debugging_and_linting() -> None:
+    # The index holds 'debugging'/'linting'; the anglicism alone yields only 'debug'/'lint'.
+    assert {"debug", "debugging"} <= _expand_set(["debugga"])
+    assert {"lint", "linting"} <= _expand_set(["linta"])

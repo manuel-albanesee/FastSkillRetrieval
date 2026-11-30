@@ -9,6 +9,7 @@
 //        FSR_INJECT_LIMIT total bytes of injected context (default 12000, min 1000)
 //        FSR_STRONG_COVERAGE share of request terms a hit must match for its text to be injected (default 0.3)
 //        FSR_STRONG_CAP max request terms counted for that share (default 12)
+//        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
 // Any problem results in no output: the hook never blocks the prompt.
@@ -21,7 +22,9 @@ dallo dei del dell della delle dello di due e è ed fra gia già gli ha hanno ho
 le lo ma mi ne nei nel nell nella nelle nello non o per perche perché piu più quale quali
 quest se si sia sono su sui sul sull sulla sulle sullo ti tra un una uno cosi così
 the of to and for with an is are was were be been on at by from in as or its this that
-these those into about my your our their please can you i me it do does how what`.split(/\s+/));
+these those into about my your our their please can you i me it do does how what
+did show add undo last file files
+continue next step steps three lines explain again choose approach just`.split(/\s+/));
 const ELISION = /\b(?:c|l|d|dov|cos|com|quell|quest|dell|all|dall|nell|sull|un|anch)['’](?=[\p{L}\p{N}_])/gu;
 const WEIGHTS = '0,5,4,4,3,2'; // capability_id, description, capabilities, use_when, aliases, technologies
 const LIMITS = { threshold: -12, relative: 0.6, limit: 3, minTerms: 2 };
@@ -44,45 +47,92 @@ function queryTerms(text) {
 // or translation). A key ending in '*' is a prefix, otherwise an exact word. Deterministic, no model involved.
 const EXPAND = new Map(Object.entries({
   'semplific*': 'simplify simplifier simplification', 'semplice': 'simple simplify', 'complicat*': 'complex complicated',
-  'progett*': 'design architect', 'architettur*': 'architecture design architect',
+  'progetta progettare progettazione progettiamo progettato': 'design architect','architettur*': 'architecture design architect',
   'rete reti': 'network connectivity', 'connettivit*': 'connectivity network troubleshoot',
   'diagnos* diagnostic*': 'diagnose troubleshoot diagnostic', 'libreria librerie': 'library libraries docs',
   'lent*': 'slow performance', 'prestazion*': 'performance slow optimize', 'bottiglia': 'bottleneck performance',
   'colli': 'bottleneck', 'compil*': 'build compile compilation', 'errore errori': 'error errors fix',
   'pulisc* pulizi*': 'clean cleanup', 'mort* inutilizz*': 'dead unused cleanup',
   'spieg*': 'explain understand', 'esistent*': 'existing codebase', 'esplor*': 'explore codebase',
-  'memoria': 'memory', 'caricament*': 'loading load', 'carico': 'load',
+  'memoria': 'memory', 'caricament*': 'loading load',
   'sicurezza': 'security vulnerability', 'vulnerabil*': 'vulnerability security', 'segret*': 'secret secrets security',
   'revision*': 'review', 'rivedi rivedere': 'review', 'controll*': 'review check',
   'ottimizz*': 'optimize optimization performance', 'ricerca': 'search find', 'cerc*': 'search find',
   'trov* trovare': 'find search', 'flusso flussi': 'flow trace', 'traccia': 'trace flow',
   'sessione sessioni': 'session sessions', 'dipendenz*': 'dependencies dependency', 'documentazion*': 'documentation docs',
-  'pianific*': 'plan planning', 'piano piani': 'plan planning', 'ristruttur*': 'refactor refactoring',
+  'pianific*': 'plan planning', 'piani': 'plan planning', 'ristruttur*': 'refactor refactoring',
   'implement*': 'implement implementation', 'aggiorn*': 'update updated latest', 'codice': 'code',
   'comportament*': 'behavior behaviour', 'notific*': 'notification notifications', 'servizio servizi': 'service services',
   'sito': 'website web', 'progetto': 'project', 'guidat*': 'driven tdd', 'sviluppo': 'development develop',
   'correggi correggere': 'fix correct', 'fallisce fallire': 'fail failing failure',
-  'esempio esempi': 'example examples', 'migliora*': 'improve', 'sicuro': 'secure safe',
-  'dati': 'data', 'database': 'database db', 'distribuzion*': 'deploy deployment', 'rilascio': 'release deploy',
+  'esempio esempi': 'example examples', 'sicuro': 'secure safe',
+  'dati': 'data', 'distribuzion*': 'deploy deployment', 'rilascio': 'release deploy',
+  'coda': 'queue queues', 'tentativ* ripetut* riprov*': 'retry retries', 'idempotenz*': 'idempotency idempotent',
+  'ridisegn*': 're render rendering', 'integrazion*': 'ci cd integration', 'continua': 'continuous',
+  'test': 'tests testing', 'pytest': 'python testing', 'modulo': 'module',
+  'risolv*': 'resolve resolver fix', 'revisore revisori': 'reviewer review',
+  'automatizz* automazion*': 'automation automate', 'monitoragg*': 'monitoring monitor',
+  'architetto architetti': 'architect', 'pianificatore': 'planner plan', 'verific*': 'verify verification check',
+  'ciclo cicli': 'loop cycle', 'convenzional*': 'conventional',
+  'debugg*': 'debugging', 'lint*': 'linting',
 }).flatMap(([keys, en]) => keys.split(' ').map(k => [k, en.split(' ')])));
+// English technical verbs conjugated the Italian way (deploya, committare, debugga, mergia): word = base
+// [+ doubled last consonant] [+ i, only after g/c] + suffix, base being the root without its final 'e'.
+const ANGLO_ROOTS = ('deploy merge commit push pull debug refactor fix lint build test check log cache split patch rebase '
+  + 'stash scrape parse mock profile format benchmark trigger track scale monitor fetch install configure squash crash '
+  + 'hook script').split(' ');
+const ANGLO_SUFFIXES = 'a o i e are ato ata ati ate ando iamo ano alo ala ali ale arlo arla arli azione azioni'.split(' ');
+const ANGLO_EXCLUDED = new Set('logo loghi testa teste testi scala scali loggia logge'.split(' '));
+function anglicisms(word) {
+  if (ANGLO_EXCLUDED.has(word)) return [];
+  const found = [];
+  for (const r of ANGLO_ROOTS) {
+    if (word === r) continue;
+    const base = r.endsWith('e') ? r.slice(0, -1) : r;
+    if (!word.startsWith(base)) continue;
+    const last = base[base.length - 1];
+    const rest = word.slice(base.length);
+    const tails = [rest];
+    if (rest.startsWith(last)) tails.push(rest.slice(1));
+    const ok = tails.some(t => ANGLO_SUFFIXES.includes(t) || (/[gc]$/.test(base) && t.startsWith('i') && ANGLO_SUFFIXES.includes(t.slice(1))));
+    if (ok) found.push(r);
+  }
+  return found;
+}
 const EXPAND_CAP = 24;
+const EXPANDED_WEIGHT = 0.7;
 
-// English terms to add for the Italian words of a request; never duplicates or terms already in the request.
-function expandTerms(terms) {
+// Request word -> English terms added for it; never duplicates or terms already in the request, EXPAND_CAP in total.
+function expansions(terms, table = EXPAND) {
   const present = new Set(terms);
-  const added = [];
+  const byWord = new Map();
+  let total = 0;
   for (const t of terms) {
-    for (const [key, en] of EXPAND) {
+    for (const [key, en] of table) {
       const hit = key.endsWith('*') ? t.startsWith(key.slice(0, -1)) : t === key;
       if (!hit) continue;
       for (const e of en) {
-        if (present.has(e)) continue;
+        if (present.has(e) || total >= EXPAND_CAP) continue;
         present.add(e);
-        added.push(e);
+        total++;
+        if (!byWord.has(t)) byWord.set(t, []);
+        byWord.get(t).push(e);
       }
     }
+    for (const e of anglicisms(t)) {
+      if (present.has(e) || total >= EXPAND_CAP) continue;
+      present.add(e);
+      total++;
+      if (!byWord.has(t)) byWord.set(t, []);
+      byWord.get(t).push(e);
+    }
   }
-  return added.slice(0, EXPAND_CAP);
+  return byWord;
+}
+
+// English terms to add for the Italian words of a request (flattened `expansions`).
+function expandTerms(terms, table = EXPAND) {
+  return [...expansions(terms, table).values()].flat();
 }
 
 function quoted(term) { return `"${term.replaceAll('"', '')}"`; }
@@ -92,12 +142,32 @@ function quoted(term) { return `"${term.replaceAll('"', '')}"`; }
 // pushes every agent out of the shared top-3 by the relative cut.
 const AGENT_SLOTS = 2;
 
-function search(db, query) {
+// Rows of capability_fts containing `term`, cached per connection (one query per term).
+const DF_CACHE = new WeakMap();
+function docFreq(db, term) {
+  let c = DF_CACHE.get(db);
+  if (!c) { c = { total: null, terms: new Map() }; DF_CACHE.set(db, c); }
+  if (c.total === null) c.total = db.prepare('SELECT COUNT(*) AS n FROM capability_fts').get().n;
+  if (!c.terms.has(term)) c.terms.set(term, db.prepare('SELECT COUNT(*) AS n FROM capability_fts WHERE capability_fts MATCH ?').get(quoted(term)).n);
+  return { df: c.terms.get(term), total: c.total };
+}
+
+function search(db, query, opts = {}) {
   const { threshold, relative, limit, minTerms } = LIMITS;
   const terms = queryTerms(query);
   if (terms.length < minTerms) return [];
-  // Expansion only widens the FTS query; coverage (`matched`/`terms` below) stays on the request's own terms.
-  const match = terms.concat(expandTerms(terms)).map(quoted).join(' OR ');
+  // Coverage stays measured on the request's own words: a word counts 1 if the hit contains it, EXPANDED_WEIGHT
+  // if only one of its translations is there (see `expansions`).
+  const expanded = expansions(terms, opts.expand || EXPAND);
+  // Optional IDF-like filter: expanded terms present in more than maxDf of the rows are dropped (off by default).
+  const maxDf = Number.parseFloat(opts.maxDf ?? process.env.FSR_EXPAND_MAX_DF ?? '');
+  if (maxDf > 0) {
+    for (const [w, list] of [...expanded]) {
+      const kept = list.filter(e => { const { df, total } = docFreq(db, e); return df <= maxDf * total; });
+      if (kept.length) expanded.set(w, kept); else expanded.delete(w);
+    }
+  }
+  const match = terms.concat([...expanded.values()].flat()).map(quoted).join(' OR ');
   const run = (only, n) => db.prepare(
     `SELECT f.capability_id AS id, c.name AS name, c.kind AS kind, bm25(capability_fts,${WEIGHTS}) AS score
      FROM capability_fts f JOIN capabilities c ON c.id = f.capability_id
@@ -110,7 +180,13 @@ function search(db, query) {
   for (const r of keep(run(true, AGENT_SLOTS * 3)).filter(r => !named.has(r.id)).slice(0, Math.max(0, AGENT_SLOTS - have))) hits.push(r);
   const probe = db.prepare('SELECT 1 FROM capability_fts WHERE capability_fts MATCH ? AND capability_id = ?');
   for (const hit of hits) {
-    hit.matched = terms.filter(t => probe.get(quoted(t), hit.id)).length;
+    let matched = 0, weighted = 0;
+    for (const t of terms) {
+      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; continue; }
+      if ((expanded.get(t) || []).some(e => probe.get(quoted(e), hit.id))) { matched++; weighted += EXPANDED_WEIGHT; }
+    }
+    hit.matched = matched;
+    hit.weighted = weighted;
     hit.terms = terms.length;
   }
   return hits;
@@ -121,7 +197,7 @@ function strong(hit, env = {}) {
   const cap = Number.parseInt(env.FSR_STRONG_CAP ?? '', 10);
   const need = Number.isFinite(coverage) ? coverage : STRONG.coverage;
   return hit.matched >= STRONG.minMatched
-    && hit.matched / Math.min(hit.terms, cap > 0 ? cap : STRONG.cap) >= need;
+    && (hit.weighted ?? hit.matched) / Math.min(hit.terms, cap > 0 ? cap : STRONG.cap) >= need;
 }
 
 function describe(dir, hit) {
@@ -357,9 +433,12 @@ function run(event, agent, env = process.env) {
     db = new DatabaseSync(file, { readOnly: true });
     const hits = search(db, event.prompt).map(h => describe(dir, h));
     if (mode === 'suggest') {
-      fs.appendFileSync(path.join(home, 'suggestions.jsonl'),
-        JSON.stringify({ at: new Date().toISOString(), agent, query: event.prompt.slice(0, 200),
-          hits: hits.map(({ name, kind }) => ({ name, kind })) }) + '\n');
+      // Miss log: only requests that found nothing, and only their search terms (never the prompt text).
+      if (!hits.length) {
+        fs.appendFileSync(path.join(home, 'suggestions.jsonl'),
+          JSON.stringify({ at: new Date().toISOString(), agent, terms: queryTerms(event.prompt).slice(0, 12),
+            hits: hits.map(({ name, kind }) => ({ name, kind })) }) + '\n');
+      }
       return null;
     }
     if (!hits.length) return null;
@@ -423,4 +502,4 @@ function main() {
   if (out) process.stdout.write(JSON.stringify(out));
 }
 if (require.main === module) main();
-module.exports = { queryTerms, expandTerms, search, strong, run, start, STRONG };
+module.exports = { queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, run, start, STRONG, EXPAND };
