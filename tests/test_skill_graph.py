@@ -162,7 +162,7 @@ def test_existing_registry_can_rebuild_derived_graph_without_schema_migration(re
     reopened = Registry(store.state, source)
     try:
         assert reopened.call("graph")["ready"] is True
-        assert reopened.db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert reopened.db.execute("PRAGMA user_version").fetchone()[0] == 3
     finally:
         reopened.close()
 

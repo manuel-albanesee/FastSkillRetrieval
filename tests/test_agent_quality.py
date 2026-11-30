@@ -86,8 +86,33 @@ def test_candidate_corrects_agents_only(tmp_path):
     assert skill["description"] == "perf tuner: Profiles performance problems and slow endpoints in services"
 
 
-def test_quality_version_is_three():
-    assert QUALITY_VERSION == 3
+def test_only_agents_get_bilingual_aliases(tmp_path):
+    text = "Profiles performance problems and slow endpoints while the documentation is updated by the team"
+    _stage(tmp_path, "perf-tuner", text)
+    _stage(tmp_path, "cmd--perf-tuner", text)
+    _stage(tmp_path, "agent--perf-tuner", text)
+    assert _candidate(tmp_path, {"name": "perf-tuner"})["aliases"] == ["perf-tuner"]
+    assert _candidate(tmp_path, {"name": "cmd--perf-tuner"})["aliases"] == ["cmd--perf-tuner"]
+    agent = _candidate(tmp_path, {"name": "agent--perf-tuner"})
+    joined = " ".join(agent["aliases"]).split()
+    assert agent["aliases"][0] == "agent--perf-tuner"
+    assert "prestazioni" in joined and "documentazione" in joined
+    assert len(search_terms("x", text)) > len(search_terms("x", text, stems=False))
+
+
+def test_candidate_aliases_are_capped_at_32_entries_of_80_chars(tmp_path):
+    words = " ".join(f"{word} " for word in ("documentation performance plan refactor security library error "
+                                             "build review optimization search trace dead simplify design explain "
+                                             "network memory implement tdd update").split())
+    _stage(tmp_path, "agent--big", f"Use when you need {words} and more. " * 3)
+    aliases = _candidate(tmp_path, {"name": "agent--big"})["aliases"]
+    assert aliases[0] == "agent--big" and len(aliases) <= 32
+    assert all(len(alias) <= 80 for alias in aliases)
+    assert len({alias.lower() for alias in aliases}) == len(aliases)
+
+
+def test_quality_version_is_five():
+    assert QUALITY_VERSION == 5
 
 
 def test_signature_depends_on_quality_version(monkeypatch):

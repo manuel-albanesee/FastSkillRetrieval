@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-QUALITY_VERSION = 3 # bump when analyze/correct change: it is part of the index signature
+QUALITY_VERSION = 5  # bump when analyze/correct change: it is part of the index signature
 MAX_LENGTH = 1000
 MIN_LENGTH = 60
 
@@ -153,18 +153,20 @@ def _stems(words: list[str], present: set[str]) -> list[str]:
     return found[:_STEM_LIMIT]
 
 
-def search_terms(name: str, description: str) -> list[str]:
+def search_terms(name: str, description: str, stems: bool = True) -> list[str]:
     """Terms to index as aliases: the other language's glossary terms plus light English stems.
 
-    Only terms absent from the name and description are returned, in a stable order."""
+    Only terms absent from the name and description are returned, in a stable order.
+    With ``stems=False`` the English stems are left out (the Porter tokenizer already covers them)."""
     text = clean(description)
     words = _words(f"{name} {text}")
     present = set(words)
     terms = _bilingual_terms(name, text)
-    for stems, extra in _EXTRA:
-        if _has(words, stems):
+    for trigger, extra in _EXTRA:
+        if _has(words, trigger):
             terms += [term for term in extra if term not in present and term not in terms]
-    terms += [stem for stem in _stems(_words(text), present | set(terms)) if stem not in terms]
+    if stems:
+        terms += [stem for stem in _stems(_words(text), present | set(terms)) if stem not in terms]
     return terms
 
 

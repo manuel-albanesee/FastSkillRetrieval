@@ -58,7 +58,7 @@ def test_registry_versioned_reference_and_whole_resource_plan(registry):
     resource = store.call("resource", "user", reference=reference, file="references/checklist.md")
     assert "FSR-MARKDOWN-CHECK-01" in resource["content"]
     assert store.db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
-    assert store.db.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert store.db.execute("PRAGMA user_version").fetchone()[0] == 3
 
 
 def test_request_idempotency_and_no_query_persistence(registry):

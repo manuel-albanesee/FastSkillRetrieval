@@ -306,7 +306,7 @@ def _mark_activated(target):
     if not database.is_file():
         raise Failure("catalog_unavailable", "migration_target_missing")
     with closing(sqlite3.connect(database, timeout=1)) as connection:
-        if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
+        if connection.execute("PRAGMA user_version").fetchone()[0] != 3:
             raise Failure("migration_required", "unknown_registry_schema")
         with connection:
             connection.execute(

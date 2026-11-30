@@ -55,6 +55,42 @@ Run this command, wait for it to finish and report its JSON summary
 The index is rebuilt from scratch only when the installed skills/agents/commands changed since the last
 build (status "current" means the existing index was reused). It is used by the prompt hook to suggest
 relevant tools before a request reaches you. To force a rebuild, run the command without `--if-stale`. If the command fails, show the error and stop.
+
+## Review agents (optional, resumable)
+
+After the index is built you can review the subagent descriptions and names, one agent at a time.
+Work only on agents whose status is "pending" or "stale"; stop whenever the user asks, because every
+outcome is saved and the review resumes later.
+
+1. List the agents and their status:
+
+```
+"{python}" -m fastskillretrieval review-agents list --agent {agent}
+```
+
+2. For each pending or stale agent, read its description and prompt (the folder looks like `agent--name`):
+
+```
+"{python}" -m fastskillretrieval review-agents show agent--name --agent {agent}
+```
+
+3. Judge the description against the prompt (what the agent really does) and the name against the
+description, scoring each from 1 to 5. If a score is 3 or lower, rewrite the description and/or the name
+label. Limits: name label at most 40 characters, description at most 300 characters (and at least 60);
+shorter means fewer tokens and less noise in the listings. Record the outcome, even when nothing changed
+(then pass the current description and name):
+
+```
+"{python}" -m fastskillretrieval review-agents apply agent--name --agent {agent} --description "..." --label "..." --keywords "..." --description-vs-prompt 4 --name-vs-description 5
+```
+
+`--keywords` takes up to 16 Italian words or short phrases (comma separated, each at most 40 characters)
+that a user would type when asking for this job and that the English description does not contain; no
+proper names of other tools.
+
+A "rejected" status names the broken limit: fix the value and apply again. Originals are never modified.
+When the review is finished, the next `init-index --if-stale` rebuilds the index by itself, because its
+signature includes the review.
 """
 
 

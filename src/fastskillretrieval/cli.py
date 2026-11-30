@@ -130,6 +130,17 @@ def agent_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Skip the rebuild when installed skills/agents/commands are unchanged",
             )
+    review = commands.add_parser(
+        "review-agents", help="Guided review of agent descriptions and names (run after init-index)"
+    )
+    review.add_argument("action", choices=["list", "show", "apply", "status"])
+    review.add_argument("folder", nargs="?", help="Staged agent folder, e.g. agent--name (show, apply)")
+    review.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    review.add_argument("--description", help="Reviewed description (apply)")
+    review.add_argument("--label", help="Reviewed name label (apply)")
+    review.add_argument("--keywords", help="Up to 16 Italian keywords, comma separated (apply)")
+    review.add_argument("--description-vs-prompt", type=int, help="Score 1-5 (apply)")
+    review.add_argument("--name-vs-description", type=int, help="Score 1-5 (apply)")
     hide = commands.add_parser(
         "hide-skills", help="Hide plugin skills from Claude's resident list (FSR injects them instead)"
     )
@@ -174,6 +185,23 @@ def agent_main(argv) -> int:
         from .install_agent import uninstall
 
         result = uninstall(args.agent)
+    elif args.command == "review-agents":
+        from . import agent_review
+
+        if args.action in ("show", "apply") and not args.folder:
+            agent_parser().error(f"review-agents {args.action} requires the agent folder")
+        if args.action == "list":
+            result = {"status": "ok", "agent": args.agent, "agents": agent_review.list_agents(args.agent)}
+        elif args.action == "show":
+            result = agent_review.show(args.agent, args.folder)
+        elif args.action == "apply":
+            result = agent_review.apply(
+                args.agent, args.folder, args.description or "", args.label or "",
+                args.description_vs_prompt, args.name_vs_description,
+                keywords=args.keywords,
+            )
+        else:
+            result = agent_review.summary(args.agent)
     elif args.command == "hide-skills":
         from .hide_skills import hide, restore
 
@@ -209,7 +237,7 @@ def agent_main(argv) -> int:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    if argv and argv[0] in ("install", "uninstall", "init-index", "hide-skills", "hide-agents"):
+    if argv and argv[0] in ("install", "uninstall", "init-index", "hide-skills", "hide-agents", "review-agents"):
         return agent_main(argv)
     args = vars(parser().parse_args(argv))
     source, state = args.pop("source_root"), args.pop("state")
