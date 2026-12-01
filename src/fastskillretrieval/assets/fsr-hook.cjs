@@ -420,7 +420,7 @@ function promptNotice(loaded, agentNames, hits) {
   return lines.join('\n');
 }
 
-function run(event, agent, env = process.env) {
+function run(event, agent, env = process.env, capture) {
   const mode = env.FSR_MODE || 'inject';
   if (mode === 'off' || typeof event.prompt !== 'string') return null;
   const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
@@ -432,6 +432,14 @@ function run(event, agent, env = process.env) {
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
     const hits = search(db, event.prompt).map(h => describe(dir, h));
+    let snapshot;
+    if (capture) {
+      const description = db.prepare('SELECT f.description FROM capability_fts f JOIN capabilities c ON c.id=f.capability_id WHERE c.name=? LIMIT 1');
+      snapshot = {retrieval_mode: mode, index_version: indexTag(dir), candidates: hits.map(hit => ({
+        name: hit.name, kind: hit.kind, description: description.get(hit.staged)?.description || ''
+      })), injected_context: ''};
+    }
+    if (mode === 'suggest' || !hits.length) capture?.(snapshot);
     if (mode === 'suggest') {
       // Miss log: only requests that found nothing, and only their search terms (never the prompt text).
       if (!hits.length) {
@@ -453,6 +461,7 @@ function run(event, agent, env = process.env) {
     }
     const injectLimit = Math.max(1000, Number.parseInt(env.FSR_INJECT_LIMIT ?? '12000', 10) || 12000);
     const out = { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: capTotal(context, injectLimit) } };
+    capture?.({...snapshot, injected_context: out.hookSpecificOutput.additionalContext});
     const notice = uiOn(env) ? promptNotice(injected, described.names, hits) : '';
     if (notice) out.systemMessage = notice;
     return out;
@@ -495,8 +504,23 @@ function main() {
   try { event = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
   const agent = process.argv[2] || 'claude';
   let out = null;
+  const learningMode = process.env.FSR_LEARNING_MODE ?? 'collect';
   if (event.hook_event_name === 'SessionStart') out = start(event, agent);
-  else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') out = run(event, agent);
+  else if (agent === 'claude' && process.env.FSR_MODE !== 'off' && ['collect', 'auto', 'manual'].includes(learningMode)) {
+    let retrieved = false;
+    const retrieve = capture => {
+      out = run(event, agent, process.env, capture);
+      retrieved = true;
+      return out;
+    };
+    try {
+      out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve);
+    } catch (error) {
+      if (learningMode !== 'collect') throw error;
+      if (!retrieved && (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit')) retrieve();
+      out = {...out, systemMessage: 'FSR: local learning storage unavailable (' + (error.code || 'error') + ').'};
+    }
+  } else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') out = run(event, agent);
   const note = installNotice(agent);
   if (note) out = { ...out, systemMessage: out && out.systemMessage ? `${note}\n\n${out.systemMessage}` : note };
   if (out) process.stdout.write(JSON.stringify(out));

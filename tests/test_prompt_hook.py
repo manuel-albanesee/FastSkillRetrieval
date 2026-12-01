@@ -519,3 +519,100 @@ def test_gerund_forms_for_indexed_debugging_and_linting() -> None:
     # The index holds 'debugging'/'linting'; the anglicism alone yields only 'debug'/'lint'.
     assert {"debug", "debugging"} <= _expand_set(["debugga"])
     assert {"lint", "linting"} <= _expand_set(["linta"])
+
+
+@pytest.mark.parametrize("mode", ["manual", "auto"])
+def test_learning_contract_round_trip(tmp_path, mode):
+    _registry(tmp_path, {"k8s": "skill"})
+    def emit(event, **fields):
+        return _run(tmp_path, {"hook_event_name": event, "session_id": "chat", **fields}, FSR_LEARNING_MODE=mode)
+    _context(emit("UserPromptSubmit", prompt=PROMPT, prompt_id="turn"))
+    emit("UserPromptSubmit", prompt=PROMPT, prompt_id="turn")
+    emit("PostToolUse", tool_name="Skill", tool_input={"skill": "k8s"})
+    assert emit("Stop", last_assistant_message="done")["decision"] == "block"
+    agent = "fsr-manual-learning-routine" if mode == "manual" else "fsr-learning-routine"
+    identity = {"agent_type": agent, "agent_id": "reviewer"}
+    dossier = json.loads(_context(emit("SubagentStart", **identity)).split("\n", 1)[1])
+    assert dossier["response"] == "done" and dossier["calls"][0]["target"] == "k8s"
+    assert dossier["prompt"] == PROMPT and "k8s" in dossier["injected_context"]
+    assert emit("SubagentStop", **identity, last_assistant_message="{}")["decision"] == "block"
+    assert emit("PreToolUse", **identity, tool_name="SubagentHandback", tool_input={"message": "{}"})[
+        "hookSpecificOutput"]["permissionDecision"] == "deny"
+    verdict = {"case_id": dossier["case_id"], "intent": "review manifest", "evidence": "k8s request",
+               "decision": "inject", "expected": ["k8s"], "rationale": "review matches",
+               "items": [{"name": "k8s", "kind": "skill", "label": "relevant", "reason": "manifest"}]}
+    if mode == "auto":
+        emit("PostToolUse", **identity, tool_name="SubagentHandback", tool_input={"message": json.dumps(verdict)})
+    else:
+        card = {"case_id": dossier["case_id"], "intent": "review", "evidence": "manifest", "question": "Relevant?",
+                "items": [{"name": "k8s", "kind": "skill", "considerations": "review matches"}]}
+        emit("SubagentStop", **identity, last_assistant_message=json.dumps(card))
+        assert "FSR DECIDE" in emit("Stop")["systemMessage"]
+        assert emit("UserPromptSubmit", prompt="FSR DECIDE {}")["decision"] == "block"
+        emit("UserPromptSubmit", prompt="FSR DECIDE " + json.dumps(verdict))
+    emit("PostToolUse", tool_name="Agent", tool_input={"subagent_type": agent},
+         tool_response={"agentId": "reviewer", "resolvedModel": "example-model"})
+    assert emit("Stop") is None
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        assert db.execute("SELECT resolved FROM review_models").fetchone()[0] == "example-model"
+        assert db.execute("SELECT state, source FROM cases").fetchall() == [
+            ("done", "user" if mode == "manual" else "llm")]
+
+
+def test_learning_collects_abstentions_by_default_with_explicit_opt_out(tmp_path):
+    _registry(tmp_path, {})
+    prompt = {"prompt": "salve", "session_id": "chat"}
+    assert _run(tmp_path, prompt, FSR_LEARNING_MODE="off") is None
+    assert not (tmp_path / "learning").exists()
+    assert _run(tmp_path, prompt) is None
+    assert _run(tmp_path, {"hook_event_name": "Stop", "session_id": "chat"}) is None
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        dossier = json.loads(db.execute("SELECT dossier FROM cases").fetchone()[0])
+        assert dossier["candidates"] == [] and dossier["injected_context"] == ""
+
+
+def test_manual_conversation_requires_confirmation_of_exact_draft(tmp_path):
+    _registry(tmp_path, {})
+    def emit(name, **fields):
+        return _run(tmp_path, {"hook_event_name": name, "session_id": "s", **fields}, FSR_LEARNING_MODE="manual")
+    emit("UserPromptSubmit", prompt="grazie", prompt_id="p")
+    emit("Stop")
+    reviewer = {"agent_type": "fsr-manual-learning-routine", "agent_id": "review"}
+    emit("SubagentStart", **reviewer)
+    card = {"case_id": "s/p", "items": [], "intent": "saluto", "question": "Nessuna skill?", "evidence": "grazie"}
+    emit("SubagentStop", **reviewer, last_assistant_message=json.dumps(card))
+    assert "FSR PROPOSTA" in _context(emit("UserPromptSubmit", prompt="È un saluto, nessuna skill"))
+    draft = dict(card, rationale="nessuna azione", expected=[], decision="abstain")
+    notice = emit("Stop", last_assistant_message="FSR PROPOSTA " + json.dumps(draft))["systemMessage"]
+    assert emit("UserPromptSubmit", prompt="FSR CONFERMO altro")["decision"] == "block"
+    emit("UserPromptSubmit", prompt="FSR CONFERMO " + notice.split()[-1])
+    assert emit("Stop") is None
+
+@pytest.mark.parametrize("mode,profile", [("auto", "fsr-learning-routine"), ("manual", "fsr-manual-learning-routine")])
+def test_command_starts_loop_only_for_collected_cases(tmp_path, mode, profile):
+    _registry(tmp_path, {})
+    def emit(name, **fields):
+        return _run(tmp_path, {"session_id": "chat", "hook_event_name": name, **fields})
+    for prompt in ("ciao", "grazie"):
+        emit("UserPromptSubmit", prompt=prompt)
+        assert emit("Stop", last_assistant_message="ok") is None
+    status = emit("UserPromptSubmit", prompt="/fsr-learn-" + mode)
+    assert profile in _context(status)
+    assert profile in emit("Stop")["reason"]
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        assert db.execute("SELECT mode,state FROM cases").fetchall() == [(mode, "queued")] * 2
+    for _ in range(2):
+        identity = {"agent_type": profile, "agent_id": "reviewer"}
+        dossier = json.loads(_context(emit("SubagentStart", **identity)).split("\n", 1)[1])
+        fields = {"case_id": dossier["case_id"], "intent": "saluto", "items": [], "evidence": dossier["prompt"]}
+        verdict = dict(fields, decision="abstain", expected=[], rationale="nessuna azione")
+        if mode == "auto":
+            emit("SubagentStop", **identity, last_assistant_message=json.dumps(verdict))
+        else:
+            emit("SubagentStop", **identity, last_assistant_message=json.dumps(dict(fields, question="Confermi?")))
+            assert "FSR DECIDE" in emit("Stop")["systemMessage"]
+            emit("UserPromptSubmit", prompt="FSR DECIDE " + json.dumps(verdict))
+    assert emit("Stop") is None
+    assert "Nessun caso" in _context(emit("UserPromptSubmit", prompt="/fsr-learn-" + mode))
+    emit("UserPromptSubmit", prompt="prossimo caso")
+    assert emit("Stop") is None

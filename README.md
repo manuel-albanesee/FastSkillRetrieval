@@ -178,7 +178,7 @@ Codex requires you to trust the new hook once from its `/hooks` screen.
   (installed by default, `--no-agent-listing` to skip) shrinks Claude Code's agent listing to
   the built-in agents. Measured with `claude -p` on Haiku, input per session dropped from 46.2k
   to 37.4k tokens. Agents left out of the listing stay dispatchable by name.
-- Output is deterministic, and the hook never blocks a prompt: any problem yields no output.
+- The default retrieval path is deterministic and fails open.
 
 ### Environment variables
 
@@ -195,6 +195,40 @@ Codex requires you to trust the new hook once from its `/hooks` screen.
 
 `scripts/hook_eval.cjs` replays labelled prompts (`scripts/hook_eval_cases.json`) against your
 index to tune the strong-match thresholds.
+
+### Claude Code learning reviews
+
+Claude Code collects indexed retrievals, including empty results, by default.
+Type `/fsr-learn-auto` to have the model judge the pending cases from this chat, or
+`/fsr-learn-manual` to review them together one at a time. Once the queue is empty,
+new prompts are collected for the next command. Set `FSR_LEARNING_MODE=off` before
+launching Claude to disable collection and review. For immediate review after every
+sampled turn, explicitly set `FSR_LEARNING_MODE=manual` or `auto`. FSR stores the submitted text, the preceding sampled turn, the candidate names
+and descriptions, the actual injected context, observed Skill/Agent calls and the final
+reply in a local plaintext database at `$FSR_HOME/learning/reviews.sqlite3`. Each
+review sends its case to the Claude model in the current account. A hook submission can
+also originate from Claude Code automation. Use an interactive session for human reviews.
+
+At installation, set `FSR_LEARNING_MODEL` to the most capable model included for your
+seat as shown in Claude Code's `/model` picker. The default `inherit` uses the session
+model. `FSR_LEARNING_EFFORT` accepts `high` and `xhigh` (default). Reinstall after
+changing these two settings. Example in PowerShell, with Opus as the chosen model:
+
+```powershell
+$env:FSR_LEARNING_MODEL = "opus"
+$env:FSR_LEARNING_EFFORT = "xhigh"
+python -m fastskillretrieval install --agent claude
+claude
+```
+
+During an active review the Stop hook asks the orchestrator to dispatch the
+appropriate reviewer in the foreground. An interruption leaves the case in the same
+session's queue. In manual mode explain your decision in chat, check the proposed fields
+and reply with the displayed confirmation code, or submit the complete `FSR DECIDE`
+object. In auto mode the validator checks the verdict directly. Both paths record the
+expected action, expected names, evidence and per-candidate relevance. Human decisions
+and model labels have separate provenance. Use reviewed cases to evaluate candidate
+filter changes on development data and measure them on a separate holdout.
 
 ### Agent retrieval quality
 

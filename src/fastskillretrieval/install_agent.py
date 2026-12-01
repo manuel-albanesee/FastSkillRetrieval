@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from .agent_index import fsr_home
+from . import learning_agents
 
 MARKER = "fsr-hook.cjs"
 ASSETS = Path(__file__).parent / "assets"
@@ -164,6 +165,15 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
         config["hooks"].pop("SessionStart", None)
     mod = None
     if agent == "claude":
+        learning_agents.commands(home)
+        learning_agents.profiles(home, env)
+        shutil.copy2(ASSETS / "fsr-learning.cjs", hook.parent / "fsr-learning.cjs")
+        for event, matcher in learning_agents.EVENTS.items():
+            kept = [entry for entry in _entries(config, event) if not _ours(entry)]
+            entry = {"hooks": [{"type": "command", "command": f'node "{hook}" claude', "timeout": 5}]}
+            if matcher:
+                entry["matcher"] = matcher
+            config["hooks"][event] = [*kept, entry]
         mod_dir = fsr_home(env) / "mods" / LISTING_MOD
         if agent_listing:
             # The user's config.json (mode, keep) in the installed copy survives a reinstall.
@@ -197,7 +207,7 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
     if config_file.exists():
         config = _load(config_file)
         removed = False
-        for event in ("UserPromptSubmit", "SessionStart"):
+        for event in ("UserPromptSubmit", "SessionStart", *(learning_agents.EVENTS if agent == "claude" else ())):
             entries = _entries(config, event)
             kept = [entry for entry in entries if not _ours(entry)]
             removed = removed or len(kept) != len(entries)
@@ -212,7 +222,13 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
         _save(config_file, config)
     if command_file.exists():
         command_file.unlink()
-    (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
+    if agent == "claude":
+        learning_agents.commands(home, remove=True)
+        learning_agents.profiles(home, remove=True)
+        (fsr_home(env) / "hooks" / "fsr-learning.cjs").unlink(missing_ok=True)
+    other_settings, _ = _targets("claude" if agent == "codex" else "codex", home)
+    if not any(_ours(entry) for entry in _entries(_load(other_settings))):
+        (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
     (fsr_home(env) / f"installed-{agent}").unlink(missing_ok=True)
     shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
     return {"status": "ok", "agent": agent, "hook_removed": removed}
