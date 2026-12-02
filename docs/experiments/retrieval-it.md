@@ -167,3 +167,100 @@ Il set non è più vergine: serve un nuovo set per la conferma finale e non va u
 | `tests/test_experiments_doc.py` | test di questo registro |
 
 Gli output grezzi di fase (dump, report, `judge.txt`, `gate.txt`) stanno in `.icm/it-mt/` (gitignored) e non sono versionati.
+
+## 7. Verifica del ramo `exp/retrieval-it` (30 novembre 2026)
+
+### Cosa è cambiato
+
+| Commit | Modifica e motivazione |
+|---|---|
+| `03f6b5c` | Aggiunge la valutazione IT, un insieme di casi tenuto da parte e gli esperimenti A–E. Misura separatamente il ranking e la capacità di astenersi. |
+| `3520e61` | Riconosce anglicismi flessi in italiano, come *deployare* e *committato*. Raggruppa le espansioni per parola, pesa a 0,7 la copertura ottenuta solo tramite traduzione e permette di filtrare espansioni troppo comuni. Il punteggio di ordinamento BM25 continua a ricevere ogni variante come termine distinto. |
+| `da4f895` | Aggiunge `review-agents` per salvare descrizioni, etichette e parole chiave riviste. I dati alimentano l'indice e invalidano il suo fingerprint. Il nome effettivo dell'agent rimane utilizzabile dal tool Agent. |
+
+### Dati e criteri
+
+Il catalogo storico da 569 voci non è disponibile nel checkout. Ho ricostruito due indici con il percorso reale di indicizzazione, 518 voci con ECC e Caronte e 590 aggiungendo Vercel e Cloudflare. Il primo ha 6 casi senza alcuna etichetta disponibile sul replay da 47 positivi. Il secondo copre tutte le etichette alternative necessarie per contare ogni caso, senza scarti in indicizzazione. Main e branch sono sempre confrontati sullo stesso indice.
+
+Dopo lo screening sui set già usati, ho congelato due conferme sintetiche prima di eseguirle, rispettivamente 52 e 48 richieste IT/EN. Le domande negative includono richieste di trascrizione e riscrittura che citano termini tecnici. Le etichette sono state assegnate prima di vedere le risposte del ranking. Nessun campione costituisce una valutazione umana su traffico reale. Il criterio di promozione richiede migliorare named o MRR in italiano senza perdere l'altra metrica, non aumentare noise o negNamed e non peggiorare le metriche EN. La verifica sui due cataloghi riduce il rischio di scegliere una variante che dipende dalla composizione dell'indice.
+
+### Risultati
+
+| Catalogo e set | Variante | Named | R@1 | MRR | Noise | NegNamed |
+|---|---|---:|---:|---:|---:|---:|
+| 590, holdout IT originale | Main | 7/12 | 6 | 0,542 | 23 | 5/17 |
+| 590, holdout IT originale | Branch | 12/12 | 10 | 0,917 | 19 | 0/17 |
+| 590, replay IT ampio | Main | 24/47 | 19 | 0,443 | 90 | 3/34 |
+| 590, replay IT ampio | Branch | 25/47 | 18 | 0,442 | 94 | 3/34 |
+| 590, replay IT ampio | Traduzione concatenata | 30/47 | 19 | 0,502 | 139 | 14/34 |
+| 590, replay IT ampio | Filtro DF 5% | 25/47 | 21 | 0,481 | 67 | 1/34 |
+| 590, replay IT ampio | BM25 per concetto con bonus al nome, minimo 2 concetti | 26/47 | 23 | 0,521 | 46 | 0/34 |
+| 518, replay IT ampio | Branch | 23/47 | 17 | 0,422 | 87 | 2/34 |
+| 518, replay IT ampio | 7 descrizioni agent riviste | 21/47 | 16 | 0,390 | 90 | 2/34 |
+| 518, replay IT ampio | Cross-encoder ONNX, primi 3 | 38/47 | 26 | 0,660 | 188 | 33/34 |
+| 518, replay IT ampio | Cross-encoder ONNX con gate e5 | 30/47 | 20 | 0,518 | 82 | 5/34 |
+
+- L'espansione con traduzione archiviata aumenta il tetto di recall@20 sul catalogo esteso da 39 a 43 su 47. La selezione successiva è il collo di bottiglia. Sul catalogo da 518 voci, il cross-encoder porta 38/47 nei primi tre con 33/34 negativi nominati. Il gate e5 riduce i negativi a 5/34, a fronte dei 2/34 dell'hook. Il reranking CPU quantizzato su 20 candidati ha richiesto circa 531 ms al p95 a modello caldo (20 misure), contro circa 4 ms per la sola ricerca lessicale sul replay. e5 + RRF sul dev ha raggiunto 12/19 contro 13/19 dell'hook.
+- Il filtro DF al 5% migliora il replay, ma sulla prima conferma IT del catalogo esteso passa da 13 a 12 positivi. Il filtro di due corrispondenze riduce il rumore sulla prima conferma IT da 78 a 47, a pari 13/20, ma perde un positivo sul replay di entrambi i cataloghi. La riserva agent, i ripieghi e le combinazioni sono nel registro delle misure.
+- Il ranking per concetto prende il massimo BM25 tra la parola originale e le sue espansioni, poi somma i concetti distinti e dà un bonus alle occorrenze nel nome. Nella prima conferma estesa passa da 13 a 15 su 20 positivi IT e da 78 a 38 suggerimenti fuori etichetta. In EN scende da 5 a 4 su 6. La variante applicata solo ai prompt con almeno due marcatori italiani dimezza il rumore IT della seconda conferma. Sul catalogo da 518 voci, però, passa da 11 a 10 su 20 positivi. Sul catalogo da 590 resta a 10/20, sale da 7 a 10 primi posti e riduce i negativi nominati da 8/16 a 5/16, a parità di risultati EN.
+- La review di sette agent è un esperimento circoscritto sulla qualità dei metadati. Il rebuild ha riconosciuto tutte le review. I risultati non giustificano una riscrittura massiva delle descrizioni.
+
+### Modifiche consegnate
+
+Il codice di produzione ora conserva il peso della copertura quando converte un hit nell'oggetto usato per l'iniezione. Prima di questa correzione la ricerca calcolava il peso, ma l'hook usava il conteggio intero al momento di caricare il corpo della skill. I nomi e il loro ordine coincidono sui 224 prompt usati per confrontare direttamente le due versioni dell'hook. Sul replay da 81 casi con il catalogo da 518 voci, i corpi iniettati fuori etichetta passano da 13 a 10, i casi con un corpo atteso da 9 a 8 e il contesto totale da 147.364 a 134.936 byte. Le misure contano il contesto emesso, non token effettivi. L'evaluator conta in `body` solo skill e comandi, perché gli agent ricevono una descrizione. I pin delle due fixture sperimentali ora corrispondono ai byte LF di `config-v1.json`, come richiesto dal test.
+
+Nessuna nuova strategia di ranking ha superato tutti i controlli. Rimangono da validare il ranking per concetto e il riconoscimento dell'intento di trasformare testo citato, su dati raccolti prima della taratura e con etichette riviste. Le prove di questo giro misurano l'hook e l'indice in locale. L'uso effettivo dei suggerimenti da parte di Claude Code richiede una verifica sul client.
+
+### Riproduzione
+
+Il [pacchetto di verifica](data/retrieval-it-recheck/README.md) include la costruzione dei cataloghi, le revisioni delle dipendenze, i casi congelati, gli script e le misure aggregate per 29 configurazioni lessicali, inclusi i controlli. Il run ICM locale ha contratti e ricevute nel percorso `.icm/retrieval-it/`.
+
+## 8. Matrice combinata per skill, agent e comandi
+
+Run ICM `retrieval-combinations-001`, sullo stesso catalogo esteso da 590 elementi. Screening su 324 richieste, 104 varianti di pool, 995 politiche di selezione e 36 varianti di cross-encoder. Conferma su 53 richieste IT/EN congelate prima dello screening, con 15 configurazioni dichiarate prima di calcolare le predizioni. Per i tre casi multi-tool, la misura di completezza richiede una corrispondenza per ciascun gruppo atteso.
+
+### Generazione dei candidati
+
+| Pool | Replay IT @20, 47 positivi | Suite agent @20, 45 positivi | Conferma IT precedente @20, 40 positivi |
+|---|---:|---:|---:|
+| BM25 attuale, prima della selezione | 39 | 44 | 35 |
+| BM25 con schede distinte | 41 | 44 | 37 |
+| BM25 con schede e alias bilingui | 42 | 44 | 38 |
+| Campi con stemming italiano | 42 | 45 | 36 |
+| BM25 e traduzione in canali separati a quote | 44 | 44 | 35 |
+| Tool-Embed-0.6B | 34 | 39 | 33 |
+| Qwen3-Embedding-0.6B | 45 | 44 | 39 |
+| BM25 con due indici ed e5 su scheda compatta | 45 | 44 | 38 |
+| BM25 con due indici e Qwen3 | 46 | 44 | 40 |
+| BM25 con traduzione separata ed e5 per campo | 47 | 44 | 37 |
+
+Questi valori sono copertura del pool. Il primo numero del replay è 39 perché la valutazione limita il pool a 20 prima di applicare le soglie dell'hook. Traduzione archiviata e Qwen sono complementari. I migliori risultati su un singolo set non costituiscono da soli una scelta per produzione.
+
+### Latenza e varianti scartate
+
+- Il doppio BM25 con fusione RRF a catalogo già aperto ha p95 **1,29 ms** su 567 misure SQLite nello stesso processo. Il valore non include startup Node, apertura database o generazione del contesto.
+- Il percorso e5 quantizzato, con vettori del catalogo già calcolati, ha p95 caldo **9,1 ms** per l'encoding di una query. Qwen3 e Tool-Embed in BF16 su CPU hanno p95 caldo di circa **279 ms** e **428 ms**, misurati con carico concorrente. Hanno richiesto circa 10 minuti ciascuno per costruire i vettori del catalogo durante lo screening.
+- MiniLM sui primi 8 candidati mostra il tool atteso in **34/47** casi e un nome su **23/34** negativi quando viene usato sempre. Sui soli prompt senza risultati dell'hook sale da **25/47 a 26/47**, a pari **3/34** negativi e con un nome in più fuori etichetta. Il reranking di 20 candidati misurato durante lo screening ha p95 di circa **923 ms** sul replay, con carico concorrente.
+- Lo snapshot del grafo contiene 332 archi consultivi `related_to`. L'espansione a un salto e budget fisso di 20 ha prodotto al più **39/47** su BM25, pari alla baseline del pool, e in una variante è scesa a **38/47**.
+
+### Conferma e decisione
+
+La correzione del banco prova usa il tipo effettivo di `sources.json`. La tabella SQLite rappresenta come skill anche agent e comandi, quindi leggere quella colonna per il routing aveva invalidato il primo confronto per tipo. Ho rieseguito il confronto con le configurazioni congelate e corretto anche l'evaluator che conta i corpi iniettati.
+
+| Configurazione | IT, completi /22 | IT, negativi nominati /12 | IT, rumore | EN, completi /11 | EN, negativi nominati /8 | EN, rumore |
+|---|---:|---:|---:|---:|---:|---:|
+| Hook attuale | 8 | 9 | 63 | 9 | 6 | 40 |
+| Hook con filtro di trasformazione del testo | 8 | 3 | 45 | 9 | 1 | 23 |
+| **Hook con filtro e BM25 strutturato quando il tipo è esplicito** | **10** | **3** | **27** | **10** | **1** | **14** |
+| Hook con recupero lessicale bilingue e routing supervisionato | 10 | 3 | 45 | 9 | 1 | 23 |
+| Hook con pool e5 e routing supervisionato | 12 | 3 | 44 | 10 | 1 | 22 |
+
+La terza riga (`fields-typed-type-only12`) è la scelta per il percorso automatico. Il filtro intercetta alcune richieste esplicite di trasformazione del testo. Quando viene chiesto un singolo tipo, BM25 interroga le schede strutturate per quel tipo e restituisce al massimo due candidati con `-bm25 >= 12`. Se non trova candidati qualificati o la richiesta è composta, il prototipo ricade sul ranking dell'hook. Sul nuovo IT i comandi completi passano da **0/4 a 2/4**, gli agent restano **5/8** e i multi-tool **2/2**. I casi centrati nella suite storica degli agent restano **42/45**. La variante e5 con routing vince sul recall IT fresco, ma lo stesso filtro produce **7/34** negativi con suggerimenti sul replay storico, rispetto ai **3/34** della baseline.
+
+Per una ricerca esplicita a più ampio raggio, il pool dei due BM25 con e5 su scheda compatta copre **45/47** sul replay e **20/22** casi completi sul nuovo IT. Con Qwen e quote fra i canali, il pool copre **22/22** richieste IT e **11/11** EN nella conferma. Sono risultati al top-20 interno. Prima di proporre un nome bisogna ancora applicare la selezione.
+
+La prova supplementare genera traduzioni per i 34 prompt IT di conferma con Marian. Su 22 positivi, concatenare la traduzione scende da **18/22 a 17/22** di copertura a 20. RRF su due liste separate arriva a **21/22**. La combinazione lessicale con e5 per campo cresce da **20/22 a 21/22** aggiungendo la traduzione, a un costo p95 di circa **1.107 ms** per tradurre una query. Può servire nella ricerca su richiesta se il tempo è accettabile.
+
+Quando serve un compromesso tra copertura e tempo, l'esperimento sostiene **BM25 strutturato con filtro d'intento e tipo esplicito nell'hook**, e **BM25 + e5 come ricerca su richiesta**. I risultati sono locali, su casi sintetici e replay. Il runtime di produzione e la configurazione del client restano quelli della baseline.
+
+[Dataset, ricette, metriche e gate](data/retrieval-combinations/README.md).

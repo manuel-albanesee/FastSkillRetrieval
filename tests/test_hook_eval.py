@@ -94,6 +94,29 @@ def test_rank_metrics_on_built_case(tmp_path: Path) -> None:
     assert "recall@1 0.50  recall@3 0.50  MRR 0.50" in both
 
 
+def test_agent_hit_counts_as_named_but_never_as_a_body(tmp_path: Path) -> None:
+    _index(tmp_path)
+    # Real agent indexes stage all definitions as skills in SQLite.
+    sources = tmp_path / "index" / "claude" / "sources.json"
+    sources.write_text(
+        json.dumps({"vault": {"name": "vault", "kind": "agent"}}),
+        encoding="utf-8",
+    )
+    cases = tmp_path / "cases.json"
+    data = {"cases": [{"prompt": "secret secrets security", "expect": ["vault"]}]}
+    cases.write_text(json.dumps(data), encoding="utf-8")
+    proc = subprocess.run(
+        ["node", str(EVAL), str(cases), "--home", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    assert "named 1/1" in proc.stdout
+    default = next(line for line in proc.stdout.splitlines() if "<- default" in line)
+    assert default.split()[:5] == ["12", "0.30", "0", "0", "0"]
+
+
 def test_ablate_prints_only_influential_keys(tmp_path: Path) -> None:
     _index(tmp_path)
     out = _eval(tmp_path, "--ablate")

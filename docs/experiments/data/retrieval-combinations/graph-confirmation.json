@@ -1,0 +1,147 @@
+{
+  "edges": 332,
+  "relationAuthority": [
+    [
+      "related_to",
+      "source_advisory"
+    ]
+  ],
+  "sets": {
+    "fresh-it": {
+      "bm25-forward": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 18,
+        "r1": 7,
+        "r3": 10,
+        "mrr": 0.43,
+        "allRequired": 18,
+        "essentialFound": 20,
+        "essentialTotal": 24
+      },
+      "bm25-both": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 16,
+        "r1": 7,
+        "r3": 9,
+        "mrr": 0.3858,
+        "allRequired": 16,
+        "essentialFound": 18,
+        "essentialTotal": 24
+      },
+      "bm25-base": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 18,
+        "r1": 7,
+        "r3": 9,
+        "mrr": 0.4266,
+        "allRequired": 18,
+        "essentialFound": 20,
+        "essentialTotal": 24
+      },
+      "dual-bilingual-forward": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 19,
+        "r1": 7,
+        "r3": 13,
+        "mrr": 0.4798,
+        "allRequired": 19,
+        "essentialFound": 21,
+        "essentialTotal": 24
+      },
+      "dual-bilingual-both": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 17,
+        "r1": 8,
+        "r3": 12,
+        "mrr": 0.4641,
+        "allRequired": 17,
+        "essentialFound": 19,
+        "essentialTotal": 24
+      },
+      "dual-bilingual-base": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 19,
+        "r1": 8,
+        "r3": 13,
+        "mrr": 0.5034,
+        "allRequired": 19,
+        "essentialFound": 21,
+        "essentialTotal": 24
+      }
+    },
+    "fresh-en": {
+      "bm25-forward": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 5,
+        "r3": 8,
+        "mrr": 0.5985,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "bm25-both": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 6,
+        "r3": 7,
+        "mrr": 0.6273,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "bm25-base": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 6,
+        "r3": 9,
+        "mrr": 0.6515,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-forward": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 5,
+        "r3": 7,
+        "mrr": 0.5909,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-both": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 6,
+        "r3": 7,
+        "mrr": 0.6221,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-base": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 6,
+        "r3": 8,
+        "mrr": 0.6439,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      }
+    }
+  }
+}

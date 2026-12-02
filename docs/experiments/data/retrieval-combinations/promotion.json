@@ -1,0 +1,146 @@
+[
+  {
+    "policy": "hook-rule",
+    "improvesFreshItRecall": false,
+    "issues": [],
+    "passesQuality": false
+  },
+  {
+    "policy": "fields-bilingual-abs12",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "agent/named",
+      "agent/allRequired",
+      "agent/essentialFound",
+      "fresh-it-multi/allRequired",
+      "fresh-it-multi/essentialFound",
+      "fresh-en/named",
+      "fresh-en/allRequired",
+      "fresh-en/essentialFound",
+      "fresh-en-agent/named",
+      "fresh-en-agent/allRequired",
+      "fresh-en-agent/essentialFound",
+      "fresh-en-multi/allRequired",
+      "fresh-en-multi/essentialFound"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "fields-typed-type-prefix12",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "fresh-it-command/noise",
+      "fresh-en-command/noise"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "fields-typed-type-only12",
+    "improvesFreshItRecall": true,
+    "issues": [],
+    "passesQuality": true
+  },
+  {
+    "policy": "dual-bilingual-adaptive50-rule",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "agent/named",
+      "agent/allRequired",
+      "agent/essentialFound",
+      "fresh-it-multi/allRequired",
+      "fresh-it-multi/essentialFound",
+      "fresh-en/allRequired",
+      "fresh-en/essentialFound",
+      "fresh-en-agent/named",
+      "fresh-en-agent/allRequired",
+      "fresh-en-agent/essentialFound",
+      "fresh-en-multi/allRequired",
+      "fresh-en-multi/essentialFound"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "dual-bilingual-rescue85",
+    "improvesFreshItRecall": true,
+    "issues": [],
+    "passesQuality": true
+  },
+  {
+    "policy": "dual-bilingual-routed85",
+    "improvesFreshItRecall": true,
+    "issues": [],
+    "passesQuality": true
+  },
+  {
+    "policy": "dual-fields+e5-fields-rescue85",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "replay/noise"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "dual-fields+e5-fields-routed85",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "replay/noise"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "dual-fields+e5-multifield-rescue85",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "replay/noise"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "dual-fields+tool-fields-rescue85",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "replay/noise",
+      "mixed/negNamed",
+      "mixed/noise"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "dual-fields+tool-fields-routed85",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "replay/noise",
+      "mixed/negNamed",
+      "mixed/noise"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "dual-fields+qwen-fields-rescue85",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "replay/noise",
+      "mixed/negNamed",
+      "mixed/noise"
+    ],
+    "passesQuality": false
+  },
+  {
+    "policy": "dual-fields+qwen-fields-routed85",
+    "improvesFreshItRecall": true,
+    "issues": [
+      "replay/negNamed",
+      "replay/noise",
+      "mixed/negNamed",
+      "mixed/noise"
+    ],
+    "passesQuality": false
+  }
+]

@@ -420,6 +420,23 @@ def test_translation_only_hit_is_weighted_and_becomes_strong() -> None:
     assert out["strong"] is True  # 2.1 / 3 = 0.7 >= 0.3 and matched >= 2
 
 
+@pytest.mark.parametrize("mapped", [True, False])
+def test_body_injection_uses_weighted_coverage(tmp_path: Path, mapped: bool) -> None:
+    name = "review-simplicity"
+    _custom_registry(tmp_path, {name: "review simplify"})
+    _skill(tmp_path, name, "Check whether the simpler variant preserves behavior.")
+    sources = tmp_path / "index" / "claude" / "sources.json"
+    if mapped:
+        sources.write_text(json.dumps({name: {"name": name, "kind": "skill"}}), encoding="utf-8")
+    event = {"prompt": "rivedi semplifica ziggurat toponimo", "session_id": "weighted"}
+    ctx = _context(_run(tmp_path, event, FSR_STRONG_COVERAGE="0.4"))
+    assert f"{name} (skill)" in ctx
+    assert "Check whether the simpler variant" not in ctx
+    assert "Check whether the simpler variant" in _context(
+        _run(tmp_path, event, FSR_STRONG_COVERAGE="0.3")
+    )
+
+
 def test_verbatim_words_keep_full_weight_and_single_match_is_not_strong() -> None:
     out = _search_hit("documentazione sessione dati", ["documentazione", "sessione", "dati"])
     assert out["hit"]["weighted"] == 3 and out["hit"]["matched"] == 3 and out["strong"] is True

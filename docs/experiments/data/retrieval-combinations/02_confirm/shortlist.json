@@ -1,0 +1,17 @@
+[
+  "hook",
+  "hook-rule",
+  "fields-bilingual-abs12",
+  "fields-typed-type-prefix12",
+  "fields-typed-type-only12",
+  "dual-bilingual-rescue85",
+  "dual-bilingual-routed85",
+  "dual-bilingual-adaptive50-rule",
+  "dual-fields+e5-fields-rescue85",
+  "dual-fields+e5-fields-routed85",
+  "dual-fields+tool-fields-rescue85",
+  "dual-fields+tool-fields-routed85",
+  "dual-fields+qwen-fields-rescue85",
+  "dual-fields+qwen-fields-routed85",
+  "dual-fields+e5-multifield-rescue85"
+]

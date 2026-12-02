@@ -1,0 +1,110 @@
+{
+  "dev": {
+    "unchanged": 40,
+    "count": 40,
+    "baseline": {
+      "expectedBody": 7,
+      "unexpectedBodies": 6,
+      "negativeBody": 0,
+      "contextBytes": 83290,
+      "p95PlatformMs": 7.931
+    },
+    "fix": {
+      "expectedBody": 7,
+      "unexpectedBodies": 4,
+      "negativeBody": 0,
+      "contextBytes": 71873,
+      "p95PlatformMs": 5.786
+    }
+  },
+  "it": {
+    "unchanged": 29,
+    "count": 29,
+    "baseline": {
+      "expectedBody": 7,
+      "unexpectedBodies": 5,
+      "negativeBody": 0,
+      "contextBytes": 82303,
+      "p95PlatformMs": 8.748
+    },
+    "fix": {
+      "expectedBody": 6,
+      "unexpectedBodies": 5,
+      "negativeBody": 0,
+      "contextBytes": 73882,
+      "p95PlatformMs": 9.246
+    }
+  },
+  "replay": {
+    "unchanged": 81,
+    "count": 81,
+    "baseline": {
+      "expectedBody": 9,
+      "unexpectedBodies": 13,
+      "negativeBody": 0,
+      "contextBytes": 147364,
+      "p95PlatformMs": 7.196
+    },
+    "fix": {
+      "expectedBody": 8,
+      "unexpectedBodies": 10,
+      "negativeBody": 0,
+      "contextBytes": 134936,
+      "p95PlatformMs": 8.828
+    }
+  },
+  "mixed": {
+    "unchanged": 22,
+    "count": 22,
+    "baseline": {
+      "expectedBody": 8,
+      "unexpectedBodies": 4,
+      "negativeBody": 1,
+      "contextBytes": 79723,
+      "p95PlatformMs": 8.385
+    },
+    "fix": {
+      "expectedBody": 8,
+      "unexpectedBodies": 4,
+      "negativeBody": 1,
+      "contextBytes": 79723,
+      "p95PlatformMs": 7.429
+    }
+  },
+  "confirm-it": {
+    "unchanged": 40,
+    "count": 40,
+    "baseline": {
+      "expectedBody": 3,
+      "unexpectedBodies": 5,
+      "negativeBody": 2,
+      "contextBytes": 58816,
+      "p95PlatformMs": 7.54
+    },
+    "fix": {
+      "expectedBody": 2,
+      "unexpectedBodies": 5,
+      "negativeBody": 2,
+      "contextBytes": 50407,
+      "p95PlatformMs": 7.234
+    }
+  },
+  "confirm-en": {
+    "unchanged": 12,
+    "count": 12,
+    "baseline": {
+      "expectedBody": 4,
+      "unexpectedBodies": 6,
+      "negativeBody": 2,
+      "contextBytes": 66377,
+      "p95PlatformMs": 6.123
+    },
+    "fix": {
+      "expectedBody": 4,
+      "unexpectedBodies": 6,
+      "negativeBody": 2,
+      "contextBytes": 66377,
+      "p95PlatformMs": 6.182
+    }
+  }
+}

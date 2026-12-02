@@ -202,13 +202,14 @@ function strong(hit, env = {}) {
 
 function describe(dir, hit) {
   // Staged folders are named agent--<name> / cmd--<name>; sources.json maps them back to the real name.
+  const { name: staged, matched, weighted, terms } = hit;
+  const coverage = { staged, matched, weighted, terms };
   try {
     const map = JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8'));
-    const entry = map[hit.name];
-    if (entry) return { name: entry.name, kind: entry.kind, staged: hit.name, matched: hit.matched, terms: hit.terms };
+    const entry = map[staged];
+    if (entry) return { name: entry.name, kind: entry.kind, ...coverage };
   } catch { /* fall through */ }
-  return { name: hit.name.replace(/^(?:agent|cmd)--/, ''), kind: hit.kind, staged: hit.name, matched: hit.matched,
-    terms: hit.terms };
+  return { name: staged.replace(/^(?:agent|cmd)--/, ''), kind: hit.kind, ...coverage };
 }
 
 const BODY_KINDS = new Set(['skill', 'command']);

@@ -3,8 +3,8 @@
 // Usage: node scripts/hook_eval.cjs [cases.json] [--home <FSR_HOME>] [--agent claude] [--split dev|holdout|all] [--ablate] [--verbose]
 // For each strong-coverage threshold it reports:
 //   named   positive cases whose expected tool is among the named hits (threshold-independent)
-//   body    positive cases whose expected tool would have its full text injected (strong, within FSR_BODY_HITS=2)
-//   waste   injected bodies that are not expected (every body injected for a negative case counts)
+//   body    positive cases whose expected skill or command qualifies for body injection (strong, in the first 2 hits)
+//   waste   bodies that qualify but are not expected (every qualifying body for a negative case counts)
 // It also prints recall@1, recall@3 and MRR over the positive cases (rank of the first expected name among the hits).
 // --split picks the cases by their `split` field (a case without one is dev). --ablate removes each EXPAND key in turn,
 // at the default thresholds, and prints the keys that change at least one metric (sorted by dWaste, then key).
@@ -26,7 +26,10 @@ if (!['dev', 'holdout', 'all'].includes(split)) { console.error(`invalid --split
 const casesFile = args[0] || path.join(__dirname, 'hook_eval_cases.json');
 const allCases = JSON.parse(fs.readFileSync(casesFile, 'utf8')).cases;
 const cases = split === 'all' ? allCases : allCases.filter(c => (c.split || 'dev') === split);
-const db = new DatabaseSync(path.join(home, 'index', agent, 'registry.sqlite3'), { readOnly: true });
+const index = path.join(home, 'index', agent);
+const db = new DatabaseSync(path.join(index, 'registry.sqlite3'), { readOnly: true });
+let sources = {};
+try { sources = JSON.parse(fs.readFileSync(path.join(index, 'sources.json'), 'utf8')) || {}; } catch { /* use registry kinds */ }
 
 const rankOf = r => { const i = r.hits.findIndex(h => r.expect.includes(h.name)); return i < 0 ? 0 : i + 1; };
 
@@ -36,10 +39,12 @@ function measure(runs, env = {}) {
   let body = 0, waste = 0, negatives = 0, noise = 0, negNamed = 0, rr = 0;
   const named = positives.filter(r => rankOf(r) > 0).length;
   for (const r of runs) {
-    const injected = r.hits.slice(0, 2).filter(h => hook.strong(h, env));
+    const injected = r.hits.slice(0, 2).filter(h => {
+      const kind = sources[h.name]?.kind ?? h.kind;
+      return (kind === 'skill' || kind === 'command') && hook.strong(h, env);
+    });
     if (r.expect.length && injected.some(h => r.expect.includes(h.name))) body++;
-    // Agents only ever get a one-line description, so only skill/command bodies count as waste.
-    const wasted = injected.filter(h => !r.expect.includes(h.name) && !h.name.startsWith('agent--')).length;
+    const wasted = injected.filter(h => !r.expect.includes(h.name)).length;
     waste += wasted;
     if (!r.expect.length && wasted) negatives++;
     // Named noise counts every unexpected hit, agents included (their name and description reach the context).

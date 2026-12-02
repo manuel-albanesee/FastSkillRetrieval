@@ -1,0 +1,487 @@
+{
+  "edges": 332,
+  "relationAuthority": [
+    [
+      "related_to",
+      "source_advisory"
+    ]
+  ],
+  "sets": {
+    "dev": {
+      "bm25-forward": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 12,
+        "r3": 18,
+        "mrr": 0.7719,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19
+      },
+      "bm25-both": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 13,
+        "r3": 18,
+        "mrr": 0.7719,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19
+      },
+      "bm25-base": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 13,
+        "r3": 18,
+        "mrr": 0.8158,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19
+      },
+      "dual-bilingual-forward": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 12,
+        "r3": 17,
+        "mrr": 0.7649,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19
+      },
+      "dual-bilingual-both": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 14,
+        "r3": 18,
+        "mrr": 0.807,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19
+      },
+      "dual-bilingual-base": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 14,
+        "r3": 18,
+        "mrr": 0.8421,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19
+      }
+    },
+    "it": {
+      "bm25-forward": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 7,
+        "r3": 12,
+        "mrr": 0.7917,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12
+      },
+      "bm25-both": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 10,
+        "r3": 12,
+        "mrr": 0.9028,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12
+      },
+      "bm25-base": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 10,
+        "r3": 12,
+        "mrr": 0.9167,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-forward": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 6,
+        "r3": 12,
+        "mrr": 0.75,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-both": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 9,
+        "r3": 12,
+        "mrr": 0.8472,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-base": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 9,
+        "r3": 12,
+        "mrr": 0.875,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12
+      }
+    },
+    "replay": {
+      "bm25-forward": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 39,
+        "r1": 19,
+        "r3": 26,
+        "mrr": 0.5106,
+        "allRequired": 39,
+        "essentialFound": 39,
+        "essentialTotal": 47
+      },
+      "bm25-both": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 38,
+        "r1": 19,
+        "r3": 24,
+        "mrr": 0.4899,
+        "allRequired": 38,
+        "essentialFound": 38,
+        "essentialTotal": 47
+      },
+      "bm25-base": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 39,
+        "r1": 19,
+        "r3": 25,
+        "mrr": 0.5061,
+        "allRequired": 39,
+        "essentialFound": 39,
+        "essentialTotal": 47
+      },
+      "dual-bilingual-forward": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 41,
+        "r1": 19,
+        "r3": 27,
+        "mrr": 0.5196,
+        "allRequired": 41,
+        "essentialFound": 41,
+        "essentialTotal": 47
+      },
+      "dual-bilingual-both": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 41,
+        "r1": 20,
+        "r3": 25,
+        "mrr": 0.5144,
+        "allRequired": 41,
+        "essentialFound": 41,
+        "essentialTotal": 47
+      },
+      "dual-bilingual-base": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 41,
+        "r1": 20,
+        "r3": 29,
+        "mrr": 0.5374,
+        "allRequired": 41,
+        "essentialFound": 41,
+        "essentialTotal": 47
+      }
+    },
+    "agent": {
+      "bm25-forward": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 44,
+        "r1": 21,
+        "r3": 36,
+        "mrr": 0.6443,
+        "allRequired": 44,
+        "essentialFound": 44,
+        "essentialTotal": 45
+      },
+      "bm25-both": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 44,
+        "r1": 25,
+        "r3": 36,
+        "mrr": 0.685,
+        "allRequired": 44,
+        "essentialFound": 44,
+        "essentialTotal": 45
+      },
+      "bm25-base": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 44,
+        "r1": 25,
+        "r3": 39,
+        "mrr": 0.7146,
+        "allRequired": 44,
+        "essentialFound": 44,
+        "essentialTotal": 45
+      },
+      "dual-bilingual-forward": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 44,
+        "r1": 22,
+        "r3": 36,
+        "mrr": 0.6669,
+        "allRequired": 44,
+        "essentialFound": 44,
+        "essentialTotal": 45
+      },
+      "dual-bilingual-both": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 44,
+        "r1": 27,
+        "r3": 38,
+        "mrr": 0.7145,
+        "allRequired": 44,
+        "essentialFound": 44,
+        "essentialTotal": 45
+      },
+      "dual-bilingual-base": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 44,
+        "r1": 27,
+        "r3": 39,
+        "mrr": 0.7465,
+        "allRequired": 44,
+        "essentialFound": 44,
+        "essentialTotal": 45
+      }
+    },
+    "mixed": {
+      "bm25-forward": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 11,
+        "r3": 15,
+        "mrr": 0.8073,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16
+      },
+      "bm25-both": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 14,
+        "r3": 16,
+        "mrr": 0.9167,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16
+      },
+      "bm25-base": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 14,
+        "r3": 16,
+        "mrr": 0.9375,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16
+      },
+      "dual-bilingual-forward": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 10,
+        "r3": 15,
+        "mrr": 0.7729,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16
+      },
+      "dual-bilingual-both": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 14,
+        "r3": 16,
+        "mrr": 0.9167,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16
+      },
+      "dual-bilingual-base": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 14,
+        "r3": 16,
+        "mrr": 0.9375,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16
+      }
+    },
+    "prior-it": {
+      "bm25-forward": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 35,
+        "r1": 12,
+        "r3": 22,
+        "mrr": 0.4542,
+        "allRequired": 35,
+        "essentialFound": 35,
+        "essentialTotal": 40
+      },
+      "bm25-both": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 36,
+        "r1": 20,
+        "r3": 22,
+        "mrr": 0.5529,
+        "allRequired": 36,
+        "essentialFound": 36,
+        "essentialTotal": 40
+      },
+      "bm25-base": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 35,
+        "r1": 20,
+        "r3": 23,
+        "mrr": 0.5702,
+        "allRequired": 35,
+        "essentialFound": 35,
+        "essentialTotal": 40
+      },
+      "dual-bilingual-forward": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 36,
+        "r1": 13,
+        "r3": 22,
+        "mrr": 0.4762,
+        "allRequired": 36,
+        "essentialFound": 36,
+        "essentialTotal": 40
+      },
+      "dual-bilingual-both": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 35,
+        "r1": 21,
+        "r3": 23,
+        "mrr": 0.5823,
+        "allRequired": 35,
+        "essentialFound": 35,
+        "essentialTotal": 40
+      },
+      "dual-bilingual-base": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 36,
+        "r1": 21,
+        "r3": 23,
+        "mrr": 0.5976,
+        "allRequired": 36,
+        "essentialFound": 36,
+        "essentialTotal": 40
+      }
+    },
+    "prior-en": {
+      "bm25-forward": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 11,
+        "r1": 6,
+        "r3": 9,
+        "mrr": 0.6143,
+        "allRequired": 11,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "bm25-both": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 11,
+        "r1": 6,
+        "r3": 8,
+        "mrr": 0.5974,
+        "allRequired": 11,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "bm25-base": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 11,
+        "r1": 6,
+        "r3": 8,
+        "mrr": 0.5817,
+        "allRequired": 11,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-forward": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 11,
+        "r1": 7,
+        "r3": 9,
+        "mrr": 0.68,
+        "allRequired": 11,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-both": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 11,
+        "r1": 7,
+        "r3": 8,
+        "mrr": 0.6588,
+        "allRequired": 11,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      },
+      "dual-bilingual-base": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 11,
+        "r1": 7,
+        "r3": 8,
+        "mrr": 0.6531,
+        "allRequired": 11,
+        "essentialFound": 11,
+        "essentialTotal": 12
+      }
+    }
+  }
+}

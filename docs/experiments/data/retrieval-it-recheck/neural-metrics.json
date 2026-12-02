@@ -1,0 +1,344 @@
+{
+  "judges": {
+    "thresholds": {
+      "prompt": -0.723255455493927,
+      "trans": -0.9719125628471375
+    },
+    "dev": {
+      "bm25-top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 14,
+        "r1": 12,
+        "mrr": 0.6842105263157895,
+        "noise": 97,
+        "negNamed": 19
+      },
+      "rerank-top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 14,
+        "r1": 11,
+        "mrr": 0.6403508771929824,
+        "noise": 95,
+        "negNamed": 19
+      },
+      "rerank-thr": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 10,
+        "r1": 9,
+        "mrr": 0.5,
+        "noise": 10,
+        "negNamed": 0
+      },
+      "rerank-thr-trans": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 10,
+        "r1": 10,
+        "mrr": 0.5263157894736842,
+        "noise": 7,
+        "negNamed": 0
+      }
+    },
+    "replay": {
+      "bm25-top3": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 27,
+        "r1": 18,
+        "mrr": 0.46808510638297873,
+        "noise": 205,
+        "negNamed": 33
+      },
+      "rerank-top3": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 38,
+        "r1": 26,
+        "mrr": 0.6595744680851064,
+        "noise": 188,
+        "negNamed": 33
+      },
+      "rerank-thr": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 17,
+        "r1": 17,
+        "mrr": 0.3617021276595745,
+        "noise": 17,
+        "negNamed": 0
+      },
+      "rerank-thr-trans": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 14,
+        "r1": 14,
+        "mrr": 0.2978723404255319,
+        "noise": 13,
+        "negNamed": 0
+      }
+    }
+  },
+  "gated": {
+    "threshold": 0.0046876699000205635,
+    "auc": {
+      "dev": 0.9949874686716792,
+      "replay": 0.890488110137672
+    },
+    "dev": {
+      "gate+rerank-top1": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 11,
+        "r1": 11,
+        "mrr": 0.5789473684210527,
+        "noise": 9,
+        "negNamed": 1
+      },
+      "gate+rerank-top2": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 12,
+        "r1": 11,
+        "mrr": 0.6052631578947368,
+        "noise": 25,
+        "negNamed": 1
+      },
+      "gate+rerank-top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 14,
+        "r1": 11,
+        "mrr": 0.6403508771929824,
+        "noise": 43,
+        "negNamed": 1
+      },
+      "gate+bm25-top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 14,
+        "r1": 12,
+        "mrr": 0.6842105263157895,
+        "noise": 45,
+        "negNamed": 1
+      },
+      "rerank-top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 14,
+        "r1": 11,
+        "mrr": 0.6403508771929824,
+        "noise": 95,
+        "negNamed": 19
+      }
+    },
+    "replay": {
+      "gate+rerank-top1": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 20,
+        "r1": 20,
+        "mrr": 0.425531914893617,
+        "noise": 20,
+        "negNamed": 5
+      },
+      "gate+rerank-top2": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 26,
+        "r1": 20,
+        "mrr": 0.48936170212765956,
+        "noise": 49,
+        "negNamed": 5
+      },
+      "gate+rerank-top3": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 30,
+        "r1": 20,
+        "mrr": 0.5177304964539007,
+        "noise": 82,
+        "negNamed": 5
+      },
+      "gate+bm25-top3": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 23,
+        "r1": 15,
+        "mrr": 0.39361702127659576,
+        "noise": 94,
+        "negNamed": 5
+      },
+      "rerank-top3": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 38,
+        "r1": 26,
+        "mrr": 0.6595744680851064,
+        "noise": 188,
+        "negNamed": 33
+      }
+    }
+  },
+  "reranker_warm_ms": {
+    "n": 20,
+    "p50": 460.16495049997275,
+    "p95": 531.1076607499956
+  },
+  "rrf": {
+    "variants": {
+      "base/matched": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 13,
+        "r1": 12,
+        "r3": 13,
+        "mrr": 0.6578947368421053,
+        "noise": 34,
+        "negNamed": 3
+      },
+      "base/top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 13,
+        "r1": 12,
+        "r3": 13,
+        "mrr": 0.6578947368421053,
+        "noise": 31,
+        "negNamed": 3
+      },
+      "e5/matched": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 10,
+        "r1": 7,
+        "r3": 10,
+        "mrr": 0.4473684210526316,
+        "noise": 36,
+        "negNamed": 3
+      },
+      "e5/top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 11,
+        "r1": 7,
+        "r3": 11,
+        "mrr": 0.46491228070175444,
+        "noise": 106,
+        "negNamed": 21
+      },
+      "rrf-k20/matched": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 12,
+        "r1": 11,
+        "r3": 12,
+        "mrr": 0.5964912280701754,
+        "noise": 34,
+        "negNamed": 3
+      },
+      "rrf-k20/top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 12,
+        "r1": 11,
+        "r3": 12,
+        "mrr": 0.5964912280701754,
+        "noise": 106,
+        "negNamed": 21
+      },
+      "rrf-k40/matched": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 12,
+        "r1": 11,
+        "r3": 12,
+        "mrr": 0.5964912280701754,
+        "noise": 34,
+        "negNamed": 3
+      },
+      "rrf-k40/top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 12,
+        "r1": 11,
+        "r3": 12,
+        "mrr": 0.5964912280701754,
+        "noise": 106,
+        "negNamed": 21
+      },
+      "rrf-k60/matched": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 12,
+        "r1": 11,
+        "r3": 12,
+        "mrr": 0.5964912280701754,
+        "noise": 34,
+        "negNamed": 3
+      },
+      "rrf-k60/top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 12,
+        "r1": 11,
+        "r3": 12,
+        "mrr": 0.5964912280701754,
+        "noise": 106,
+        "negNamed": 21
+      },
+      "union15-e5/matched": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 10,
+        "r1": 7,
+        "r3": 10,
+        "mrr": 0.4473684210526316,
+        "noise": 36,
+        "negNamed": 3
+      },
+      "union15-e5/top3": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 11,
+        "r1": 7,
+        "r3": 11,
+        "mrr": 0.46491228070175444,
+        "noise": 106,
+        "negNamed": 21
+      }
+    },
+    "signals": {
+      "s1": {
+        "auc": 0.43609022556390975,
+        "threshold": 0.8254335443227864,
+        "lost": 0,
+        "excluded": 3,
+        "negatives": 21
+      },
+      "z1": {
+        "auc": 0.3132832080200501,
+        "threshold": 2.9663649453684164,
+        "lost": 0,
+        "excluded": 1,
+        "negatives": 21
+      },
+      "margin": {
+        "auc": 0.47869674185463656,
+        "threshold": 0.01245544257845721,
+        "lost": 0,
+        "excluded": 3,
+        "negatives": 21
+      },
+      "intent": {
+        "auc": 0.9949874686716792,
+        "threshold": 0.012459518291594196,
+        "lost": 0,
+        "excluded": 21,
+        "negatives": 21
+      }
+    }
+  }
+}
