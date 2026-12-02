@@ -1,0 +1,16 @@
+it|agent--kotlin-reviewer;cmd--kotlin-review|Chiedi al subagent Kotlin di revisionare il ViewModel e trova il comando per la review Kotlin del diff.
+it|agent--python-reviewer;python-testing|Delega la review del decoratore al subagent Python e trova una skill per i test pytest parametrizzati.
+it|cmd--cpp-test;agent--cpp-reviewer|Usa il comando di test C++ sul parser e chiedi al subagent C++ di revisionare i costruttori.
+it|redis-patterns;agent--database-reviewer|Carica una skill sulle eviction policy Redis e chiedi al subagent di revisionare gli indici PostgreSQL.
+it|agent--rust-build-resolver;cmd--rust-test|Delega al subagent Rust il guasto del linker e trova il comando per i test Rust.
+it|agent--react-reviewer;cmd--react-build|Per React mi occorrono un subagent di revisione e il comando di build.
+it||Conta le parole nella frase «delega al subagent e trova il comando».
+it||A che ora è la riunione del team Kotlin?
+en|cmd--go-build;agent--go-reviewer|Find the Go command for build errors and ask a Go subagent to review channel ownership.
+en|agent--django-reviewer;django-celery|Ask a Django subagent to review the database transaction and load a skill on Django Celery retries.
+en|cmd--rust-test;agent--rust-reviewer|Find the command to run Rust tests and delegate a borrow checker review to a Rust subagent.
+en|agent--swift-reviewer;cmd--test-coverage|Ask a Swift subagent to review task isolation and use the test coverage command for the project.
+en|docker-patterns;cmd--flutter-build|Load a skill about multistage Docker builds and find the Flutter build command for our mobile app.
+en|agent--python-reviewer;cmd--python-review|I want a Python review subagent plus the Python review command for the release.
+en||Copy the heading “load a Rust skill and use a command”.
+en||How long is the word Docker?

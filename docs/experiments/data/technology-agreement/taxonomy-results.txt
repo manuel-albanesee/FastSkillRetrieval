@@ -1,0 +1,17 @@
+set lang policy complete groups noise falseTriggers multi
+cases.tsv it strict 1 5 20 2 6
+cases.tsv it technology 3 8 15 2 6
+cases.tsv it taxonomy 4 9 13 2 6
+cases.tsv it both 4 9 13 2 6
+cases.tsv en strict 1 7 19 2 6
+cases.tsv en technology 4 10 15 2 6
+cases.tsv en taxonomy 4 10 12 2 6
+cases.tsv en both 5 11 11 2 6
+taxonomy.tsv it strict 0 4 21 1 6
+taxonomy.tsv it technology 2 7 12 1 6
+taxonomy.tsv it taxonomy 5 11 4 1 6
+taxonomy.tsv it both 5 11 4 1 6
+taxonomy.tsv en strict 0 2 23 2 6
+taxonomy.tsv en technology 4 9 9 2 6
+taxonomy.tsv en taxonomy 4 8 12 2 6
+taxonomy.tsv en both 5 10 8 2 6

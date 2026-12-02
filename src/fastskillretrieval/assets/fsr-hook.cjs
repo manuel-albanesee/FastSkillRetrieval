@@ -421,6 +421,47 @@ function promptNotice(loaded, agentNames, hits) {
   return lines.join('\n');
 }
 
+// The optional side index is published atomically by fastskillretrieval.compound.
+function compoundClauses(prompt) {
+  const action = /^(?:delega\w*|affida\w*|chiedi|carica|usa|suggerisci|indicami|trova|seleziona|ask|delegate|load|use|suggest|find|select)\b/i;
+  if (!action.test(prompt) || /["“”«»]/.test(prompt)) return [];
+  const kinds = {agent: /\b(?:subagents?|subagent[ei]|agents?|agente)\b/i,
+    skill: /\bskills?\b/i, command: /\b(?:comand[oi]|commands?)\b/i};
+  for (const boundary of prompt.matchAll(/(?:,?\s+(?:e poi|e|poi|and then|and|then)\s+|;\s*)/gi)) {
+    const pair = [prompt.slice(0, boundary.index), prompt.slice(boundary.index + boundary[0].length)];
+    if (!action.test(pair[1])) continue;
+    const types = pair.map(q => Object.keys(kinds).filter(k => kinds[k].test(q)));
+    if (types.some(t => t.length !== 1) || types[0][0] === types[1][0]) continue;
+    return pair.map((query, i) => {
+      const terms = queryTerms(query);
+      return {query, kind: types[i][0], terms: [...terms, ...[...expansions(terms).values()].flat()]};
+    });
+  }
+  return [];
+}
+
+function compoundHits(db, dir, prompt, env) {
+  if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
+  const clauses = compoundClauses(prompt);
+  if (!clauses.length) return null;
+  try {
+    const proc = require('node:child_process').spawnSync(env.FSR_COMPOUND_PYTHON,
+      ['-I', '-m', 'fastskillretrieval.compound', 'query', dir, '--policy', env.FSR_COMPOUND_POLICY || 'both'],
+      {input: JSON.stringify(clauses), encoding: 'utf8', timeout: 3000, windowsHide: true});
+    if (proc.status !== 0) return null;
+    const names = JSON.parse(proc.stdout);
+    if (!Array.isArray(names) || names.length !== 2 || !names.every(n => typeof n === 'string')) return null;
+    const lookup = db.prepare("SELECT name,kind FROM capabilities WHERE name=? AND status='enabled'");
+    const hits = names.map((name, i) => {
+      const row = lookup.get(name);
+      if (!row) return null;
+      const hit = search(db, clauses[i].query).find(h => h.name === name);
+      return describe(dir, hit || {...row, matched: 0, weighted: 0, terms: clauses[i].terms.length});
+    });
+    return hits.every((h,i) => h && h.kind === clauses[i].kind) ? hits : null;
+  } catch { return null; }
+}
+
 function run(event, agent, env = process.env) {
   const mode = env.FSR_MODE || 'inject';
   if (mode === 'off' || typeof event.prompt !== 'string') return null;
@@ -432,7 +473,7 @@ function run(event, agent, env = process.env) {
     if (!fs.existsSync(file)) return null;
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
-    const hits = search(db, event.prompt).map(h => describe(dir, h));
+    const hits = compoundHits(db, dir, event.prompt, env) || search(db, event.prompt).map(h => describe(dir, h));
     if (mode === 'suggest') {
       // Miss log: only requests that found nothing, and only their search terms (never the prompt text).
       if (!hits.length) {
@@ -503,4 +544,4 @@ function main() {
   if (out) process.stdout.write(JSON.stringify(out));
 }
 if (require.main === module) main();
-module.exports = { queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, run, start, STRONG, EXPAND };
+module.exports = { compoundClauses, queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, run, start, STRONG, EXPAND };

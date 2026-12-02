@@ -1,0 +1,286 @@
+"""Optional bilingual retrieval for explicit requests involving two capability kinds."""
+
+import argparse
+import json
+import os
+import re
+import sqlite3
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+from tokenizers import Tokenizer
+
+FILLER = set(
+    "agent agents skill skills command commands tool tools patterns guide best practices src"
+    .split()
+)
+TECH = (
+    (
+        "SQL PostgreSQL MySQL SQLite Oracle Redis Supabase Prisma Django "
+        "Celery Flask FastAPI Python pytest "
+        "Java Kotlin Spring Maven Gradle JDK Go Golang Rust Cargo "
+        "TypeScript JavaScript Node Bun React Angular "
+        "Vue Next Vercel Cloudflare Wrangler Docker Kubernetes Helm Git GitHub "
+        "Playwright Cypress Jest "
+        "Vitest GraphQL REST Terraform AWS Azure GCP MCP OAuth OIDC JWT ARIA WCAG Bash PowerShell"
+    )
+    .lower()
+    .split()
+)
+ENG_TOKEN = re.compile(r"[^\W_]+", re.UNICODE)
+PURPOSE = re.compile(
+    r"\b(?:use(?: this)? (?:when|for)|triggers? when|applies? when|best for)\b", re.I
+)
+HEADINGS = re.compile(r"^#{2,4}\s+(.*)$", re.M)
+BODY_STOP = re.compile(
+    r"prompt defense|disclaimer|instructions|prompt injection|security baseline", re.I
+)
+
+
+def words(text):
+    return ENG_TOKEN.findall(text.lower())
+
+
+def name_words(name):
+    return [
+        w for w in words(re.sub(r"^(?:agent|cmd)--", "", name).split("--")[0]) if w not in FILLER
+    ]
+
+
+def build_fields(record):
+    raw = re.sub(r"\s+", " ", record["raw"]).strip()
+    found = PURPOSE.search(raw)
+    desc = raw[: found.start()].strip() if found and found.start() >= 25 else raw
+    when = raw[found.end() :].strip() if found and found.start() >= 25 else ""
+    title = " ".join(name_words(record["name"]))
+    headings = [
+        h for h in HEADINGS.findall(record["body"]) if len(h) <= 95 and not BODY_STOP.search(h)
+    ]
+    task_words = set(words(title + " " + desc))
+    tech = " ".join(word for word in TECH if word in task_words)
+    context = " ".join(headings[:6])
+    return title, desc[:500], when[:400], tech, context[:320]
+
+
+class Model:
+    def __init__(self, path):
+        self.tokenizer = Tokenizer.from_file(str(path / "tokenizer.json"))
+        self.tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
+        self.tokenizer.enable_truncation(max_length=256)
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 2
+        options.inter_op_num_threads = 1
+        self.session = ort.InferenceSession(
+            str(path / "model.onnx"), sess_options=options, providers=["CPUExecutionProvider"]
+        )
+        self.inputs = {i.name for i in self.session.get_inputs()}
+
+    def run(self, texts, *, embed=False):
+        for start in range(0, len(texts), 16):
+            batch = self.tokenizer.encode_batch(list(texts[start : start + 16]))
+            inputs = {
+                "input_ids": np.array([x.ids for x in batch], dtype=np.int64),
+                "attention_mask": np.array([x.attention_mask for x in batch], dtype=np.int64),
+                "token_type_ids": np.array([x.type_ids for x in batch], dtype=np.int64),
+            }
+            scores = self.session.run(None, {k: v for k, v in inputs.items() if k in self.inputs})[
+                0
+            ]
+            if embed:
+                mask = inputs["attention_mask"][..., None]
+                pooled = (scores * mask).sum(axis=1) / mask.sum(axis=1)
+                scores = pooled / np.linalg.norm(pooled, axis=-1, keepdims=True)
+            yield scores
+
+    def embed(self, texts):
+        return np.concatenate(list(self.run(texts, embed=True)))
+
+
+ACTIONS = {
+    "review": "review reviewer revisione revisionare rivedi revisiona inspect",
+    "build": "build compilation compile compilazione compilare linker resolver",
+    "test": "test testing tests copertura coverage collaudo pytest",
+    "cache": "cache caching eviction ttl scadenze expiration",
+    "migration": "migration migrations migrazione migrazioni backfill rollback",
+    "deploy": "deploy deployment distribuire rilascio pubblicare",
+}
+ALIASES = {"c++": "cpp", "c#": "csharp", "golang": "go", "postgres": "postgresql"}
+TECH_SET = set(TECH) | {"flutter", "swift", "cpp", "csharp", "dart", "celery"}
+
+
+def tags(text):
+    tokens = {ALIASES.get(w, w) for w in re.findall(r"c\+\+|c#|[a-z0-9]+", text.lower())}
+    return tokens & TECH_SET, {
+        k for k, labels in ACTIONS.items() if tokens.intersection(labels.split())
+    }
+
+
+def fingerprint(directory):
+    return [
+        (p.stat().st_size, p.stat().st_mtime_ns)
+        for p in (directory / "registry.sqlite3", directory / "sources.json")
+    ]
+
+
+def build(directory, model_path):
+    signature = fingerprint(directory)
+    source = json.loads((directory / "sources.json").read_text(encoding="utf-8"))
+    native = sqlite3.connect(
+        (directory / "registry.sqlite3").resolve().as_uri() + "?mode=ro", uri=True
+    )
+    records = []
+    for name, manifest, aliases in native.execute(
+        "SELECT c.name,c.manifest,f.aliases FROM capabilities c JOIN capability_fts f "
+        "ON f.capability_id=c.id WHERE c.status='enabled' ORDER BY c.name"
+    ):
+        meta = json.loads(manifest)
+        fields = build_fields(
+            dict(name=name, raw=meta["description_original"], body=meta["definition"]["body"])
+        )
+        records.append((name, source[name]["kind"], *fields, aliases))
+    native.close()
+    if not records:
+        raise ValueError("Empty catalog")
+    texts = [
+        f"passage: {t}. Function: {d}. When to use: {w}. Technologies: {tech}. Topics: {ctx}"
+        for _, _, t, d, w, tech, ctx, _ in records
+    ]
+    vectors = Model(model_path).embed(texts).astype("float32")
+    fd, tmp = tempfile.mkstemp(dir=directory)
+    os.close(fd)
+    try:
+        db = sqlite3.connect(tmp)
+        try:
+            db.execute(
+                "CREATE VIRTUAL TABLE idx USING fts5(name UNINDEXED, kind UNINDEXED, "
+                "title, purpose, intent, tech, sections, aliases, tokenize='porter unicode61')"
+            )
+            db.executemany("INSERT INTO idx VALUES (?,?,?,?,?,?,?,?)", records)
+            db.execute("CREATE TABLE cards(name PRIMARY KEY, kind, tech, actions, vector BLOB)")
+            for (name, kind, title, desc, *_), vec in zip(records, vectors, strict=True):
+                tech, actions = tags(title)
+                more_tech, more_actions = tags(desc)
+                db.execute(
+                    "INSERT INTO cards VALUES (?,?,?,?,?)",
+                    (
+                        name,
+                        kind,
+                        " ".join(sorted(tech or more_tech)),
+                        " ".join(sorted(actions or more_actions)),
+                        vec.tobytes(),
+                    ),
+                )
+            db.execute("CREATE TABLE metadata(signature, model)")
+            db.execute(
+                "INSERT INTO metadata VALUES (?,?)",
+                (json.dumps(signature), str(model_path.resolve())),
+            )
+            db.commit()
+        finally:
+            db.close()
+        if signature != fingerprint(directory):
+            raise ValueError("Index changed during build")
+        os.replace(tmp, directory / "compound.sqlite3")
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+class Router:
+    def __init__(self, directory):
+        self.db = sqlite3.connect(
+            (directory / "compound.sqlite3").resolve().as_uri() + "?mode=ro", uri=True
+        )
+        signature, path = self.db.execute("SELECT signature,model FROM metadata").fetchone()
+        if signature != json.dumps(fingerprint(directory)):
+            raise ValueError("Rebuild compound index")
+        self.model = Model(Path(path))
+        self.cards = {}
+        vectors = []
+        for n, k, t, a, v in self.db.execute("SELECT * FROM cards ORDER BY name"):
+            self.cards[n] = (k, set(t.split()), set(a.split()))
+            vectors.append(np.frombuffer(v, dtype="float32"))
+        self.names = list(self.cards)
+        self.vectors = np.stack(vectors)
+
+    def ranks(self, clauses):
+        vectors = self.model.embed(["query: " + c["query"] for c in clauses])
+        for c, vec in zip(clauses, vectors, strict=True):
+            terms = [t for t in c["terms"] if t not in FILLER]
+            match = " OR ".join('"' + t.replace('"', '""') + '"' for t in dict.fromkeys(terms))
+            lex = (
+                list(
+                    self.db.execute(
+                        "SELECT name,-bm25(idx,0,0,8,4,4,7,1,2) AS s FROM idx "
+                        "WHERE idx MATCH ? AND kind=? ORDER BY s DESC,name LIMIT 35",
+                        (match, c["kind"]),
+                    )
+                )
+                if match
+                else []
+            )
+            dense = [
+                self.names[i]
+                for i in np.argsort(-(self.vectors @ vec), kind="stable")[:35]
+                if self.cards[self.names[i]][0] == c["kind"]
+            ]
+            yield c, lex, dense
+
+    def choose(self, ranked, policy):
+        c, lex, dense = ranked
+        tech, actions = tags(c["query"])
+        names = [n for n, _ in lex]
+        if policy in ("taxonomy", "both") and tech and actions:
+            options = [
+                n
+                for n in self.names
+                if self.cards[n][0] == c["kind"]
+                and tech & self.cards[n][1]
+                and actions & self.cards[n][2]
+            ]
+            options = [n for n in options if n in names[:20] or n in dense[:8]]
+            if options:
+                return max(
+                    options,
+                    key=lambda n: (
+                        (1 / (2 + names.index(n)) if n in names else 0)
+                        + (1 / (2 + dense.index(n)) if n in dense else 0)
+                    ),
+                )
+        if policy in ("technology", "both"):
+            shared = [n for n in names[:10] if n in dense[:8] and tech & tags(n)[0]]
+            if shared:
+                return min(shared, key=lambda n: names.index(n) + dense.index(n))
+        eligible = [n for n, s in lex[:5] if s >= 12]
+        shared = [n for n in eligible if n in dense[:3]]
+        if shared:
+            return min(shared, key=lambda n: eligible.index(n) + dense.index(n))
+        return next(iter(eligible), None)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operation", choices=("build", "query"))
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--model", type=Path)
+    parser.add_argument(
+        "--policy", choices=("strict", "technology", "taxonomy", "both"), default="both"
+    )
+    args = parser.parse_args()
+    if args.operation == "build":
+        if args.model is None:
+            parser.error("--model is required to build the index")
+        build(args.directory, args.model)
+    else:
+        router = Router(args.directory)
+        print(
+            json.dumps(
+                [router.choose(row, args.policy) for row in router.ranks(json.load(sys.stdin))]
+            )
+        )
+
+
+if __name__ == "__main__":
+    main()

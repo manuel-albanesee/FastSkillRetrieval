@@ -281,3 +281,14 @@ permission enforcement, and automatic planner dispatch is deliberately absent. S
 ## License
 
 [MIT](LICENSE).
+
+### Optional mixed-type retrieval (Italian and English)
+
+For explicit requests such as “ask a Kotlin subagent to review the change and find the Kotlin test command”, the installed prompt hook can retrieve each action separately. The optional selector uses local structured BM25, multilingual e5 and bilingual action tags. It runs only when it recognizes two explicit actions of different kinds.
+
+1. Install the package with the `compound` extra (for a checkout, `uv sync --extra compound`), install or refresh the client hook as usual and run the normal index build.
+2. Prepare a local multilingual-e5-small ONNX encoder with token-level output, saved as `model.onnx` next to its `tokenizer.json`. See the [pinned model recipe](docs/experiments/data/retrieval-it-recheck/README.md).
+3. From that Python environment run `python -m fastskillretrieval.compound build <FSR_HOME>/index/claude --model <model-directory>`. Substitute the correct client index and repeat after rebuilding it or replacing the encoder.
+4. Set `FSR_COMPOUND_PYTHON` in the client's environment to the absolute path of that environment's Python executable. The default enabled policy is `both`. Unset the variable to disable. A missing or stale auxiliary index, timeout, or incomplete pair falls back to the ordinary hook. Queries and model inference stay local.
+
+[Policy comparison on the 590-tool catalog](docs/experiments/data/technology-agreement/README.md)

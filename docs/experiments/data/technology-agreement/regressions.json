@@ -1,0 +1,508 @@
+[
+  {
+    "suite": "fresh-it",
+    "prompt": "Delega il guasto di compilazione Maven al subagent Java e carica una skill di verifica Spring Boot per la regressione.",
+    "expected": [
+      "agent--java-build-resolver",
+      "agent--ecc-java-build-resolver",
+      "springboot-tdd",
+      "springboot-verification"
+    ],
+    "groups": [
+      [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver"
+      ],
+      [
+        "springboot-tdd",
+        "springboot-verification"
+      ]
+    ],
+    "control": [
+      "agent--java-build-resolver",
+      "agent--ecc-java-build-resolver",
+      "springboot-verification"
+    ],
+    "compound": [
+      "agent--java-build-resolver",
+      "springboot-verification"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--java-build-resolver",
+      "springboot-verification"
+    ]
+  },
+  {
+    "suite": "fresh-it",
+    "prompt": "Affida a un agent PostgreSQL la revisione dell'indice e carica una skill sulle migrazioni reversibili per documentare il rollback.",
+    "expected": [
+      "agent--database-reviewer",
+      "database-migrations"
+    ],
+    "groups": [
+      [
+        "agent--database-reviewer"
+      ],
+      [
+        "database-migrations"
+      ]
+    ],
+    "control": [
+      "database-migrations",
+      "agent--database-reviewer",
+      "agent--mle-reviewer"
+    ],
+    "compound": [
+      "database-migrations",
+      "agent--database-reviewer",
+      "agent--mle-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "database-migrations",
+      "agent--database-reviewer",
+      "agent--mle-reviewer"
+    ]
+  },
+  {
+    "suite": "fresh-en",
+    "prompt": "Delegate index review to a PostgreSQL agent and load a reversible migration skill to plan rollback.",
+    "expected": [
+      "agent--database-reviewer",
+      "database-migrations"
+    ],
+    "groups": [
+      [
+        "agent--database-reviewer"
+      ],
+      [
+        "database-migrations"
+      ]
+    ],
+    "control": [
+      "database-migrations",
+      "agent--database-reviewer",
+      "agent--homelab-architect"
+    ],
+    "compound": [
+      "database-migrations",
+      "agent--database-reviewer",
+      "agent--homelab-architect"
+    ],
+    "attempted": true,
+    "technology": [
+      "database-migrations",
+      "agent--database-reviewer",
+      "agent--homelab-architect"
+    ]
+  },
+  {
+    "suite": "recheck-it",
+    "prompt": "Delega la review della concorrenza al subagent Go e suggerisci il comando dedicato ai test del modulo Go.",
+    "expected": [
+      "agent--go-reviewer",
+      "cmd--go-test"
+    ],
+    "groups": [
+      [
+        "agent--go-reviewer"
+      ],
+      [
+        "cmd--go-test"
+      ]
+    ],
+    "control": [
+      "agent--pr-test-analyzer",
+      "agent--fastapi-reviewer"
+    ],
+    "compound": [
+      "agent--pr-test-analyzer",
+      "agent--fastapi-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--go-reviewer",
+      "cmd--go-test"
+    ]
+  },
+  {
+    "suite": "recheck-en",
+    "prompt": "Ask a Rust subagent to review ownership and suggest the installed command that runs the Rust test suite.",
+    "expected": [
+      "agent--rust-reviewer",
+      "cmd--rust-test"
+    ],
+    "groups": [
+      [
+        "agent--rust-reviewer"
+      ],
+      [
+        "cmd--rust-test"
+      ]
+    ],
+    "control": [
+      "agent--rust-reviewer",
+      "agent--e2e-runner"
+    ],
+    "compound": [
+      "agent--rust-reviewer",
+      "cmd--rust-test"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--rust-reviewer",
+      "cmd--rust-test"
+    ]
+  },
+  {
+    "suite": "target-it",
+    "prompt": "Delega il controllo del diff Kotlin al subagent e suggerisci il comando che lancia i test Kotlin.",
+    "expected": [
+      "agent--kotlin-reviewer",
+      "cmd--kotlin-test"
+    ],
+    "groups": [
+      [
+        "agent--kotlin-reviewer"
+      ],
+      [
+        "cmd--kotlin-test"
+      ]
+    ],
+    "control": [
+      "agent--pr-test-analyzer",
+      "agent--fastapi-reviewer"
+    ],
+    "compound": [
+      "agent--commit-reviewer",
+      "cmd--kotlin-test"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--kotlin-reviewer",
+      "cmd--kotlin-test"
+    ]
+  },
+  {
+    "suite": "target-it",
+    "prompt": "Affida l'errore di compilazione Cargo al subagent Rust e indicami il comando per la review Rust prima del merge.",
+    "expected": [
+      "agent--rust-build-resolver",
+      "cmd--rust-review"
+    ],
+    "groups": [
+      [
+        "agent--rust-build-resolver"
+      ],
+      [
+        "cmd--rust-review"
+      ]
+    ],
+    "control": [
+      "agent--rust-build-resolver",
+      "agent--kotlin-build-resolver"
+    ],
+    "compound": [
+      "agent--rust-build-resolver",
+      "agent--kotlin-build-resolver"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--rust-build-resolver",
+      "cmd--rust-review"
+    ]
+  },
+  {
+    "suite": "target-it",
+    "prompt": "Chiedi al subagent Django di revisionare il middleware, poi carica una skill per i task Celery in Django.",
+    "expected": [
+      "agent--django-reviewer",
+      "django-celery"
+    ],
+    "groups": [
+      [
+        "agent--django-reviewer"
+      ],
+      [
+        "django-celery"
+      ]
+    ],
+    "control": [
+      "django-celery",
+      "django-patterns"
+    ],
+    "compound": [
+      "django-celery",
+      "django-patterns"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--django-reviewer",
+      "django-celery"
+    ]
+  },
+  {
+    "suite": "target-it",
+    "prompt": "Carica una skill sui container Docker e delega a un subagent la revisione del codice Python nel worker.",
+    "expected": [
+      "docker-patterns",
+      "agent--python-reviewer"
+    ],
+    "groups": [
+      [
+        "docker-patterns"
+      ],
+      [
+        "agent--python-reviewer"
+      ]
+    ],
+    "control": [
+      "vercel-functions",
+      "platform-factory",
+      "docker-patterns",
+      "agent--python-reviewer"
+    ],
+    "compound": [
+      "docker-patterns",
+      "agent--python-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "docker-patterns",
+      "agent--python-reviewer"
+    ]
+  },
+  {
+    "suite": "target-it",
+    "prompt": "Trova il comando ECC di build per Flutter e chiedi al subagent Flutter di revisionare il widget.",
+    "expected": [
+      "cmd--flutter-build",
+      "agent--flutter-reviewer"
+    ],
+    "groups": [
+      [
+        "cmd--flutter-build"
+      ],
+      [
+        "agent--flutter-reviewer"
+      ]
+    ],
+    "control": [
+      "agent--ecc-code-reviewer",
+      "agent--flutter-reviewer"
+    ],
+    "compound": [
+      "agent--ecc-code-reviewer",
+      "agent--flutter-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "cmd--flutter-build",
+      "agent--flutter-reviewer"
+    ]
+  },
+  {
+    "suite": "target-it",
+    "prompt": "Seleziona una skill sulla cache Redis e usa il comando ECC per i test Go del servizio.",
+    "expected": [
+      "redis-patterns",
+      "cmd--go-test"
+    ],
+    "groups": [
+      [
+        "redis-patterns"
+      ],
+      [
+        "cmd--go-test"
+      ]
+    ],
+    "control": [
+      "cmd--go-test",
+      "cmd--pm2"
+    ],
+    "compound": [
+      "redis-patterns",
+      "cmd--go-test"
+    ],
+    "attempted": true,
+    "technology": [
+      "redis-patterns",
+      "cmd--go-test"
+    ]
+  },
+  {
+    "suite": "target-en",
+    "prompt": "Delegate the broken Go build to a subagent and use the Go code review command on the patch.",
+    "expected": [
+      "agent--go-build-resolver",
+      "cmd--go-review"
+    ],
+    "groups": [
+      [
+        "agent--go-build-resolver"
+      ],
+      [
+        "cmd--go-review"
+      ]
+    ],
+    "control": [
+      "agent--go-reviewer"
+    ],
+    "compound": [
+      "agent--go-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--go-build-resolver",
+      "cmd--go-review"
+    ]
+  },
+  {
+    "suite": "target-en",
+    "prompt": "Ask a React subagent to review the hooks, then find the installed command to run React tests.",
+    "expected": [
+      "agent--react-reviewer",
+      "cmd--react-test"
+    ],
+    "groups": [
+      [
+        "agent--react-reviewer"
+      ],
+      [
+        "cmd--react-test"
+      ]
+    ],
+    "control": [
+      "agent--react-reviewer"
+    ],
+    "compound": [
+      "agent--react-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--react-reviewer",
+      "cmd--react-test"
+    ]
+  },
+  {
+    "suite": "target-en",
+    "prompt": "Load a skill about Kotlin coroutine flows and ask the Kotlin subagent to review the cancellation logic.",
+    "expected": [
+      "kotlin-coroutines-flows",
+      "agent--kotlin-reviewer"
+    ],
+    "groups": [
+      [
+        "kotlin-coroutines-flows"
+      ],
+      [
+        "agent--kotlin-reviewer"
+      ]
+    ],
+    "control": [
+      "kotlin-coroutines-flows",
+      "agent--kotlin-reviewer"
+    ],
+    "compound": [
+      "kotlin-coroutines-flows",
+      "agent--kotlin-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "kotlin-coroutines-flows",
+      "agent--kotlin-reviewer"
+    ]
+  },
+  {
+    "suite": "target-en",
+    "prompt": "Find the Rust build command and delegate the ownership review to a Rust subagent.",
+    "expected": [
+      "cmd--rust-build",
+      "agent--rust-reviewer"
+    ],
+    "groups": [
+      [
+        "cmd--rust-build"
+      ],
+      [
+        "agent--rust-reviewer"
+      ]
+    ],
+    "control": [
+      "agent--rust-reviewer"
+    ],
+    "compound": [
+      "agent--rust-reviewer"
+    ],
+    "attempted": true,
+    "technology": [
+      "cmd--rust-build",
+      "agent--rust-reviewer"
+    ]
+  },
+  {
+    "suite": "target-en",
+    "prompt": "Load a skill on building Docker images and suggest the installed command for Python code review.",
+    "expected": [
+      "docker-patterns",
+      "cmd--python-review"
+    ],
+    "groups": [
+      [
+        "docker-patterns"
+      ],
+      [
+        "cmd--python-review"
+      ]
+    ],
+    "control": [
+      "agent-sort",
+      "vercel-functions",
+      "platform-factory",
+      "agent--performance-optimizer--plugin-vercel",
+      "agent--agent-evaluator"
+    ],
+    "compound": [
+      "agent-sort",
+      "vercel-functions",
+      "platform-factory",
+      "agent--performance-optimizer--plugin-vercel",
+      "agent--agent-evaluator"
+    ],
+    "attempted": true,
+    "technology": [
+      "docker-patterns",
+      "cmd--python-review"
+    ]
+  },
+  {
+    "suite": "target-en",
+    "prompt": "Ask a FastAPI subagent to review the endpoint and load a skill on parametrizing pytest fixtures.",
+    "expected": [
+      "agent--fastapi-reviewer",
+      "python-testing"
+    ],
+    "groups": [
+      [
+        "agent--fastapi-reviewer"
+      ],
+      [
+        "python-testing"
+      ]
+    ],
+    "control": [
+      "fastapi-patterns",
+      "python-testing"
+    ],
+    "compound": [
+      "agent--fastapi-reviewer",
+      "python-testing"
+    ],
+    "attempted": true,
+    "technology": [
+      "agent--fastapi-reviewer",
+      "python-testing"
+    ]
+  }
+]
