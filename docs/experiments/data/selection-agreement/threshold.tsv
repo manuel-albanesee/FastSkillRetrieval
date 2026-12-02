@@ -1,0 +1,24 @@
+it|multi|agent--cpp-reviewer;cmd--cpp-test|Chiedi al subagent C++ di revisionare i puntatori del parser e trova il comando ECC per i test C++.
+it|multi|cmd--kotlin-build;agent--kotlin-reviewer|Usa il comando di build Kotlin per diagnosticare Gradle e delega la review Kotlin delle coroutine a un subagent.
+it|multi|agent--flutter-reviewer;cmd--flutter-review|Affida al subagent Flutter la revisione del lifecycle e usa il comando di review Flutter per il resto del diff.
+it|multi|django-celery;agent--django-build-resolver|Carica una skill sulle code Django Celery e chiedi al subagent Django di correggere il guasto di build.
+it|multi|terraform-patterns;agent--network-architect|Trova una skill sui moduli Terraform e chiedi al subagent di architettura di rete di progettare la topologia delle subnet.
+it|multi|agent--vue-reviewer;cmd--vue-review|Per Vue vorrei prima una revisione del componente dal subagent, poi il comando ECC dedicato alla review Vue.
+it|multi|cmd--cost-report;redis-patterns|Mi servono il comando per generare il report dei costi della sessione e una skill per configurare Redis.
+it|negative||Chiedi solo conferma di lettura e copia questa frase: «trova il comando Kotlin e usa una skill Redis».
+it|negative||Quante lettere ha la parola subagent e quante la parola comando?
+it|negative||Trova le due occorrenze della parola skill nell'appunto e indicami il numero di riga del comando.
+it|agent|agent--react-reviewer|Delega al subagent React la revisione del componente e chiedi di spiegare quale comando ha causato il warning.
+it|command|cmd--rust-build|Usa il comando per sistemare la build Rust e indicami quale parametro Cargo ha selezionato.
+en|multi|agent--swift-reviewer;cmd--test-coverage|Ask a Swift subagent to review actor isolation and use the command that checks test coverage.
+en|multi|cmd--cpp-build;agent--cpp-reviewer|Find the installed C++ build command and ask the C++ subagent to review resource ownership.
+en|multi|agent--react-build-resolver;cmd--react-review|Delegate the broken React build to a subagent and suggest the installed React review command.
+en|multi|agent--database-reviewer;postgres-patterns|Ask a database subagent to review our PostgreSQL indexes and load a skill on Postgres query patterns.
+en|multi|python-testing;cmd--fastapi-review|Load a skill about pytest fixtures and select the FastAPI review command for the API change.
+en|multi|agent--ruby-reviewer;cmd--update-codemaps|For this Ruby change I need a subagent review plus the command for updating the code maps.
+en|multi|redis-patterns;cmd--kotlin-review|I want both a Redis caching skill and the installed command for Kotlin code review.
+en|negative||Find the word subagent in my notes and tell me how many times the word command follows it.
+en|negative||Does the phrase “ask a subagent and find a command” sound natural in English?
+en|negative||Read the command name out loud and spell the word skill backwards.
+en|agent|agent--django-reviewer|Ask the Django subagent to review the database transaction and explain how the existing command calls it.
+en|command|cmd--cpp-test|Find the C++ test command and tell me whether it accepts a coverage flag.

@@ -264,3 +264,9 @@ La prova supplementare genera traduzioni per i 34 prompt IT di conferma con Mari
 Quando serve un compromesso tra copertura e tempo, l'esperimento sostiene **BM25 strutturato con filtro d'intento e tipo esplicito nell'hook**, e **BM25 + e5 come ricerca su richiesta**. I risultati sono locali, su casi sintetici e replay. Il runtime di produzione e la configurazione del client restano quelli della baseline.
 
 [Dataset, ricette, metriche e gate](data/retrieval-combinations/README.md).
+
+## 9. Accordo BM25–e5 e richieste composte
+
+Promuovere un candidato sostenuto da entrambi i ranking porta il primo risultato corretto da 18 a 25 su 47 nel replay italiano. Nella nuova verifica bilingue da 38 casi il contributo incrementale è una richiesta completa in più (17/24 → 18/24), con 5/14 negativi attivati in entrambi i casi. La scomposizione per tipo migliora la completezza delle richieste con due azioni esplicite. Sul test finale da 14 richieste multi, la ricerca sulla frase intera ne completa 2, la scomposizione conservativa 4 e il rilassamento della soglia per accordo 7. Quest'ultimo guadagno riguarda l'inglese e si accompagna a errori di specializzazione nel replay italiano.
+
+[Decisione, casi, predizioni e istruzioni di riproduzione](data/selection-agreement/README.md).

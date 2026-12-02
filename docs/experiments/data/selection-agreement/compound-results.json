@@ -1,0 +1,1013 @@
+{
+  "control": "promote/5/3",
+  "suites": {
+    "dev": {
+      "control": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 15,
+        "r3": 18,
+        "mrr": 0.8684,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19,
+        "noise": 39,
+        "negNamed": 3
+      },
+      "compound": {
+        "positives": 19,
+        "negatives": 21,
+        "named": 18,
+        "r1": 15,
+        "r3": 18,
+        "mrr": 0.8684,
+        "allRequired": 18,
+        "essentialFound": 18,
+        "essentialTotal": 19,
+        "noise": 39,
+        "negNamed": 3
+      }
+    },
+    "it": {
+      "control": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 10,
+        "r3": 12,
+        "mrr": 0.9167,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12,
+        "noise": 19,
+        "negNamed": 0
+      },
+      "compound": {
+        "positives": 12,
+        "negatives": 17,
+        "named": 12,
+        "r1": 10,
+        "r3": 12,
+        "mrr": 0.9167,
+        "allRequired": 12,
+        "essentialFound": 12,
+        "essentialTotal": 12,
+        "noise": 19,
+        "negNamed": 0
+      }
+    },
+    "replay": {
+      "control": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 27,
+        "r1": 25,
+        "r3": 27,
+        "mrr": 0.5461,
+        "allRequired": 27,
+        "essentialFound": 27,
+        "essentialTotal": 47,
+        "noise": 91,
+        "negNamed": 3
+      },
+      "compound": {
+        "positives": 47,
+        "negatives": 34,
+        "named": 27,
+        "r1": 25,
+        "r3": 27,
+        "mrr": 0.5461,
+        "allRequired": 27,
+        "essentialFound": 27,
+        "essentialTotal": 47,
+        "noise": 91,
+        "negNamed": 3
+      }
+    },
+    "agent": {
+      "control": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 42,
+        "r1": 33,
+        "r3": 42,
+        "mrr": 0.8296,
+        "allRequired": 42,
+        "essentialFound": 42,
+        "essentialTotal": 45,
+        "noise": 32,
+        "negNamed": 0
+      },
+      "compound": {
+        "positives": 45,
+        "negatives": 7,
+        "named": 42,
+        "r1": 33,
+        "r3": 42,
+        "mrr": 0.8296,
+        "allRequired": 42,
+        "essentialFound": 42,
+        "essentialTotal": 45,
+        "noise": 32,
+        "negNamed": 0
+      }
+    },
+    "mixed": {
+      "control": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 15,
+        "r3": 16,
+        "mrr": 0.9688,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16,
+        "noise": 24,
+        "negNamed": 1
+      },
+      "compound": {
+        "positives": 16,
+        "negatives": 6,
+        "named": 16,
+        "r1": 15,
+        "r3": 16,
+        "mrr": 0.9688,
+        "allRequired": 16,
+        "essentialFound": 16,
+        "essentialTotal": 16,
+        "noise": 24,
+        "negNamed": 1
+      }
+    },
+    "prior-it": {
+      "control": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 23,
+        "r1": 20,
+        "r3": 22,
+        "mrr": 0.5271,
+        "allRequired": 23,
+        "essentialFound": 23,
+        "essentialTotal": 40,
+        "noise": 130,
+        "negNamed": 16
+      },
+      "compound": {
+        "positives": 40,
+        "negatives": 36,
+        "named": 23,
+        "r1": 20,
+        "r3": 22,
+        "mrr": 0.5271,
+        "allRequired": 23,
+        "essentialFound": 23,
+        "essentialTotal": 40,
+        "noise": 130,
+        "negNamed": 16
+      }
+    },
+    "prior-en": {
+      "control": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 9,
+        "r1": 7,
+        "r3": 8,
+        "mrr": 0.6319,
+        "allRequired": 9,
+        "essentialFound": 9,
+        "essentialTotal": 12,
+        "noise": 39,
+        "negNamed": 6
+      },
+      "compound": {
+        "positives": 12,
+        "negatives": 12,
+        "named": 9,
+        "r1": 7,
+        "r3": 8,
+        "mrr": 0.6319,
+        "allRequired": 9,
+        "essentialFound": 9,
+        "essentialTotal": 12,
+        "noise": 39,
+        "negNamed": 6
+      }
+    },
+    "fresh-it": {
+      "control": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 10,
+        "r1": 10,
+        "r3": 10,
+        "mrr": 0.4545,
+        "allRequired": 10,
+        "essentialFound": 12,
+        "essentialTotal": 24,
+        "noise": 27,
+        "negNamed": 3
+      },
+      "compound": {
+        "positives": 22,
+        "negatives": 12,
+        "named": 10,
+        "r1": 10,
+        "r3": 10,
+        "mrr": 0.4545,
+        "allRequired": 10,
+        "essentialFound": 12,
+        "essentialTotal": 24,
+        "noise": 27,
+        "negNamed": 3
+      }
+    },
+    "fresh-en": {
+      "control": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 9,
+        "r3": 10,
+        "mrr": 0.8485,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12,
+        "noise": 14,
+        "negNamed": 1
+      },
+      "compound": {
+        "positives": 11,
+        "negatives": 8,
+        "named": 10,
+        "r1": 9,
+        "r3": 10,
+        "mrr": 0.8485,
+        "allRequired": 10,
+        "essentialFound": 11,
+        "essentialTotal": 12,
+        "noise": 14,
+        "negNamed": 1
+      }
+    },
+    "recheck-it": {
+      "control": {
+        "positives": 14,
+        "negatives": 8,
+        "named": 10,
+        "r1": 10,
+        "r3": 10,
+        "mrr": 0.7143,
+        "allRequired": 10,
+        "essentialFound": 10,
+        "essentialTotal": 15,
+        "noise": 22,
+        "negNamed": 3
+      },
+      "compound": {
+        "positives": 14,
+        "negatives": 8,
+        "named": 10,
+        "r1": 10,
+        "r3": 10,
+        "mrr": 0.7143,
+        "allRequired": 10,
+        "essentialFound": 10,
+        "essentialTotal": 15,
+        "noise": 22,
+        "negNamed": 3
+      }
+    },
+    "recheck-en": {
+      "control": {
+        "positives": 10,
+        "negatives": 6,
+        "named": 9,
+        "r1": 7,
+        "r3": 9,
+        "mrr": 0.8,
+        "allRequired": 8,
+        "essentialFound": 9,
+        "essentialTotal": 11,
+        "noise": 12,
+        "negNamed": 2
+      },
+      "compound": {
+        "positives": 10,
+        "negatives": 6,
+        "named": 9,
+        "r1": 7,
+        "r3": 9,
+        "mrr": 0.8,
+        "allRequired": 9,
+        "essentialFound": 10,
+        "essentialTotal": 11,
+        "noise": 11,
+        "negNamed": 2
+      }
+    },
+    "target-it": {
+      "control": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 6,
+        "r1": 3,
+        "r3": 6,
+        "mrr": 0.4815,
+        "allRequired": 2,
+        "essentialFound": 7,
+        "essentialTotal": 15,
+        "noise": 15,
+        "negNamed": 1
+      },
+      "compound": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 7,
+        "r1": 4,
+        "r3": 7,
+        "mrr": 0.6111,
+        "allRequired": 3,
+        "essentialFound": 9,
+        "essentialTotal": 15,
+        "noise": 11,
+        "negNamed": 1
+      }
+    },
+    "target-en": {
+      "control": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 6,
+        "r1": 5,
+        "r3": 6,
+        "mrr": 0.6111,
+        "allRequired": 3,
+        "essentialFound": 7,
+        "essentialTotal": 15,
+        "noise": 20,
+        "negNamed": 2
+      },
+      "compound": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 6,
+        "r1": 6,
+        "r3": 6,
+        "mrr": 0.6667,
+        "allRequired": 4,
+        "essentialFound": 8,
+        "essentialTotal": 15,
+        "noise": 19,
+        "negNamed": 2
+      }
+    }
+  },
+  "detail": [
+    {
+      "suite": "fresh-it",
+      "prompt": "Delega il guasto di compilazione Maven al subagent Java e carica una skill di verifica Spring Boot per la regressione.",
+      "expected": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "springboot-tdd",
+        "springboot-verification"
+      ],
+      "groups": [
+        [
+          "agent--java-build-resolver",
+          "agent--ecc-java-build-resolver"
+        ],
+        [
+          "springboot-tdd",
+          "springboot-verification"
+        ]
+      ],
+      "control": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "springboot-verification"
+      ],
+      "compound": [
+        "agent--java-build-resolver",
+        "springboot-verification"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "fresh-it",
+      "prompt": "Affida a un agent PostgreSQL la revisione dell'indice e carica una skill sulle migrazioni reversibili per documentare il rollback.",
+      "expected": [
+        "agent--database-reviewer",
+        "database-migrations"
+      ],
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "database-migrations"
+        ]
+      ],
+      "control": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "compound": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "fresh-en",
+      "prompt": "Delegate index review to a PostgreSQL agent and load a reversible migration skill to plan rollback.",
+      "expected": [
+        "agent--database-reviewer",
+        "database-migrations"
+      ],
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "database-migrations"
+        ]
+      ],
+      "control": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ],
+      "compound": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "recheck-it",
+      "prompt": "Delega la review della concorrenza al subagent Go e suggerisci il comando dedicato ai test del modulo Go.",
+      "expected": [
+        "agent--go-reviewer",
+        "cmd--go-test"
+      ],
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ],
+        [
+          "cmd--go-test"
+        ]
+      ],
+      "control": [
+        "agent--pr-test-analyzer",
+        "agent--fastapi-reviewer"
+      ],
+      "compound": [
+        "agent--pr-test-analyzer",
+        "agent--fastapi-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "recheck-en",
+      "prompt": "Ask a Rust subagent to review ownership and suggest the installed command that runs the Rust test suite.",
+      "expected": [
+        "agent--rust-reviewer",
+        "cmd--rust-test"
+      ],
+      "groups": [
+        [
+          "agent--rust-reviewer"
+        ],
+        [
+          "cmd--rust-test"
+        ]
+      ],
+      "control": [
+        "agent--rust-reviewer",
+        "agent--e2e-runner"
+      ],
+      "compound": [
+        "agent--rust-reviewer",
+        "cmd--rust-test"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Delega il controllo del diff Kotlin al subagent e suggerisci il comando che lancia i test Kotlin.",
+      "expected": [
+        "agent--kotlin-reviewer",
+        "cmd--kotlin-test"
+      ],
+      "groups": [
+        [
+          "agent--kotlin-reviewer"
+        ],
+        [
+          "cmd--kotlin-test"
+        ]
+      ],
+      "control": [
+        "agent--pr-test-analyzer",
+        "agent--fastapi-reviewer"
+      ],
+      "compound": [
+        "agent--commit-reviewer",
+        "cmd--kotlin-test"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Affida l'errore di compilazione Cargo al subagent Rust e indicami il comando per la review Rust prima del merge.",
+      "expected": [
+        "agent--rust-build-resolver",
+        "cmd--rust-review"
+      ],
+      "groups": [
+        [
+          "agent--rust-build-resolver"
+        ],
+        [
+          "cmd--rust-review"
+        ]
+      ],
+      "control": [
+        "agent--rust-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "compound": [
+        "agent--rust-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Chiedi al subagent Django di revisionare il middleware, poi carica una skill per i task Celery in Django.",
+      "expected": [
+        "agent--django-reviewer",
+        "django-celery"
+      ],
+      "groups": [
+        [
+          "agent--django-reviewer"
+        ],
+        [
+          "django-celery"
+        ]
+      ],
+      "control": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "compound": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Carica una skill sui container Docker e delega a un subagent la revisione del codice Python nel worker.",
+      "expected": [
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "groups": [
+        [
+          "docker-patterns"
+        ],
+        [
+          "agent--python-reviewer"
+        ]
+      ],
+      "control": [
+        "vercel-functions",
+        "platform-factory",
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "compound": [
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Trova il comando ECC di build per Flutter e chiedi al subagent Flutter di revisionare il widget.",
+      "expected": [
+        "cmd--flutter-build",
+        "agent--flutter-reviewer"
+      ],
+      "groups": [
+        [
+          "cmd--flutter-build"
+        ],
+        [
+          "agent--flutter-reviewer"
+        ]
+      ],
+      "control": [
+        "agent--ecc-code-reviewer",
+        "agent--flutter-reviewer"
+      ],
+      "compound": [
+        "agent--ecc-code-reviewer",
+        "agent--flutter-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Seleziona una skill sulla cache Redis e usa il comando ECC per i test Go del servizio.",
+      "expected": [
+        "redis-patterns",
+        "cmd--go-test"
+      ],
+      "groups": [
+        [
+          "redis-patterns"
+        ],
+        [
+          "cmd--go-test"
+        ]
+      ],
+      "control": [
+        "cmd--go-test",
+        "cmd--pm2"
+      ],
+      "compound": [
+        "redis-patterns",
+        "cmd--go-test"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Leggi a voce alta questa frase: «carica una skill su Redis e usa il comando Go».",
+      "expected": [],
+      "groups": [],
+      "control": [],
+      "compound": [],
+      "attempted": false
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Nella nota «chiedi al subagent Python e trova il comando per i test» quante parole ci sono?",
+      "expected": [],
+      "groups": [],
+      "control": [
+        "agent--Explore",
+        "agent--fastapi-reviewer"
+      ],
+      "compound": [
+        "agent--Explore",
+        "agent--fastapi-reviewer"
+      ],
+      "attempted": false
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Scrivi solo il titolo «Skill Docker e comando Flutter».",
+      "expected": [],
+      "groups": [],
+      "control": [],
+      "compound": [],
+      "attempted": false
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Chiedi al subagent Rust di revisionare l'ownership e di spiegare l'output del comando cargo check.",
+      "expected": [
+        "agent--rust-reviewer"
+      ],
+      "groups": [
+        [
+          "agent--rust-reviewer"
+        ]
+      ],
+      "control": [
+        "agent--rust-build-resolver",
+        "agent--rust-reviewer"
+      ],
+      "compound": [
+        "agent--rust-build-resolver",
+        "agent--rust-reviewer"
+      ],
+      "attempted": false
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Mi serve una skill su Redis e voglio capire che cosa fa il comando EXPIRE.",
+      "expected": [
+        "redis-patterns"
+      ],
+      "groups": [
+        [
+          "redis-patterns"
+        ]
+      ],
+      "control": [],
+      "compound": [],
+      "attempted": false
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Trova il comando di build Flutter e indicami le opzioni che posso passargli.",
+      "expected": [
+        "cmd--flutter-build"
+      ],
+      "groups": [
+        [
+          "cmd--flutter-build"
+        ]
+      ],
+      "control": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "compound": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "attempted": false
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Delegate the broken Go build to a subagent and use the Go code review command on the patch.",
+      "expected": [
+        "agent--go-build-resolver",
+        "cmd--go-review"
+      ],
+      "groups": [
+        [
+          "agent--go-build-resolver"
+        ],
+        [
+          "cmd--go-review"
+        ]
+      ],
+      "control": [
+        "agent--go-reviewer"
+      ],
+      "compound": [
+        "agent--go-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Ask a React subagent to review the hooks, then find the installed command to run React tests.",
+      "expected": [
+        "agent--react-reviewer",
+        "cmd--react-test"
+      ],
+      "groups": [
+        [
+          "agent--react-reviewer"
+        ],
+        [
+          "cmd--react-test"
+        ]
+      ],
+      "control": [
+        "agent--react-reviewer"
+      ],
+      "compound": [
+        "agent--react-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Load a skill about Kotlin coroutine flows and ask the Kotlin subagent to review the cancellation logic.",
+      "expected": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "groups": [
+        [
+          "kotlin-coroutines-flows"
+        ],
+        [
+          "agent--kotlin-reviewer"
+        ]
+      ],
+      "control": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "compound": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Find the Rust build command and delegate the ownership review to a Rust subagent.",
+      "expected": [
+        "cmd--rust-build",
+        "agent--rust-reviewer"
+      ],
+      "groups": [
+        [
+          "cmd--rust-build"
+        ],
+        [
+          "agent--rust-reviewer"
+        ]
+      ],
+      "control": [
+        "agent--rust-reviewer"
+      ],
+      "compound": [
+        "agent--rust-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Load a skill on building Docker images and suggest the installed command for Python code review.",
+      "expected": [
+        "docker-patterns",
+        "cmd--python-review"
+      ],
+      "groups": [
+        [
+          "docker-patterns"
+        ],
+        [
+          "cmd--python-review"
+        ]
+      ],
+      "control": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ],
+      "compound": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Ask a FastAPI subagent to review the endpoint and load a skill on parametrizing pytest fixtures.",
+      "expected": [
+        "agent--fastapi-reviewer",
+        "python-testing"
+      ],
+      "groups": [
+        [
+          "agent--fastapi-reviewer"
+        ],
+        [
+          "python-testing"
+        ]
+      ],
+      "control": [
+        "fastapi-patterns",
+        "python-testing"
+      ],
+      "compound": [
+        "agent--fastapi-reviewer",
+        "python-testing"
+      ],
+      "attempted": true
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Read out the heading “Ask the Rust subagent and use the build command”.",
+      "expected": [],
+      "groups": [],
+      "control": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ],
+      "compound": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ],
+      "attempted": false
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Copy the sentence “load a skill about Docker and suggest a command to run tests”.",
+      "expected": [],
+      "groups": [],
+      "control": [],
+      "compound": [],
+      "attempted": false
+    },
+    {
+      "suite": "target-en",
+      "prompt": "How many words are there in “delegate to a subagent and find the Go command”?",
+      "expected": [],
+      "groups": [],
+      "control": [
+        "skill-stocktake",
+        "cmd--marketing-campaign",
+        "orch-pipeline"
+      ],
+      "compound": [
+        "skill-stocktake",
+        "cmd--marketing-campaign",
+        "orch-pipeline"
+      ],
+      "attempted": false
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Ask a Go subagent to review this goroutine leak and explain the command output already in the ticket.",
+      "expected": [
+        "agent--go-reviewer"
+      ],
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ]
+      ],
+      "control": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ],
+      "compound": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ],
+      "attempted": false
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Find a skill on Terraform modules and explain what the plan command means in the guide.",
+      "expected": [
+        "terraform-patterns"
+      ],
+      "groups": [
+        [
+          "terraform-patterns"
+        ]
+      ],
+      "control": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ],
+      "compound": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ],
+      "attempted": false
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Find the Rust test command and tell me what coverage it reports.",
+      "expected": [
+        "cmd--rust-test"
+      ],
+      "groups": [
+        [
+          "cmd--rust-test"
+        ]
+      ],
+      "control": [
+        "cmd--rust-test",
+        "cmd--test-coverage"
+      ],
+      "compound": [
+        "cmd--rust-test",
+        "cmd--test-coverage"
+      ],
+      "attempted": false
+    }
+  ]
+}

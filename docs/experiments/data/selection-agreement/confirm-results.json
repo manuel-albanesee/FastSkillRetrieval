@@ -1,0 +1,886 @@
+{
+  "winner": "promote/5/3",
+  "suites": {
+    "it": {
+      "fields-typed-type-only12": {
+        "positives": 14,
+        "negatives": 8,
+        "named": 9,
+        "r1": 9,
+        "r3": 9,
+        "mrr": 0.6429,
+        "allRequired": 9,
+        "essentialFound": 9,
+        "essentialTotal": 15,
+        "noise": 23,
+        "negNamed": 3
+      },
+      "promote/5/3": {
+        "positives": 14,
+        "negatives": 8,
+        "named": 10,
+        "r1": 10,
+        "r3": 10,
+        "mrr": 0.7143,
+        "allRequired": 10,
+        "essentialFound": 10,
+        "essentialTotal": 15,
+        "noise": 22,
+        "negNamed": 3
+      },
+      "hook": {
+        "positives": 14,
+        "negatives": 8,
+        "named": 10,
+        "r1": 7,
+        "r3": 10,
+        "mrr": 0.5952,
+        "allRequired": 9,
+        "essentialFound": 10,
+        "essentialTotal": 15,
+        "noise": 39,
+        "negNamed": 4
+      }
+    },
+    "en": {
+      "fields-typed-type-only12": {
+        "positives": 10,
+        "negatives": 6,
+        "named": 9,
+        "r1": 7,
+        "r3": 9,
+        "mrr": 0.8,
+        "allRequired": 8,
+        "essentialFound": 9,
+        "essentialTotal": 11,
+        "noise": 12,
+        "negNamed": 2
+      },
+      "promote/5/3": {
+        "positives": 10,
+        "negatives": 6,
+        "named": 9,
+        "r1": 7,
+        "r3": 9,
+        "mrr": 0.8,
+        "allRequired": 8,
+        "essentialFound": 9,
+        "essentialTotal": 11,
+        "noise": 12,
+        "negNamed": 2
+      },
+      "hook": {
+        "positives": 10,
+        "negatives": 6,
+        "named": 8,
+        "r1": 5,
+        "r3": 6,
+        "mrr": 0.6,
+        "allRequired": 7,
+        "essentialFound": 8,
+        "essentialTotal": 11,
+        "noise": 27,
+        "negNamed": 3
+      }
+    }
+  },
+  "predictions": [
+    {
+      "prompt": "Delega a chi revisiona Kotlin il controllo della cancellazione delle coroutine nel diff Android.",
+      "lang": "it",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--kotlin-reviewer"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--kotlin-reviewer",
+          "agent--commit-reviewer"
+        ],
+        "promote/5/3": [
+          "agent--kotlin-reviewer",
+          "agent--commit-reviewer"
+        ]
+      },
+      "hook": [
+        "agent--kotlin-reviewer",
+        "kotlin-coroutines-flows",
+        "kotlin-testing"
+      ]
+    },
+    {
+      "prompt": "Il linker di Xcode fallisce dopo aver aggiunto un package Swift. Serve un subagent che rimetta in piedi la build.",
+      "lang": "it",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--swift-build-resolver"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--swift-build-resolver",
+          "agent--react-build-resolver"
+        ],
+        "promote/5/3": [
+          "agent--swift-build-resolver",
+          "agent--react-build-resolver"
+        ]
+      },
+      "hook": [
+        "agent--swift-build-resolver",
+        "agent--react-build-resolver",
+        "agent--cpp-build-resolver"
+      ]
+    },
+    {
+      "prompt": "Affida la revisione del servizio FastAPI a uno specialista, soprattutto dependency injection e validazione Pydantic.",
+      "lang": "it",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--fastapi-reviewer"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--fastapi-reviewer"
+        ],
+        "promote/5/3": [
+          "agent--fastapi-reviewer"
+        ]
+      },
+      "hook": [
+        "fastapi-patterns",
+        "agent--fastapi-reviewer",
+        "cmd--fastapi-review"
+      ]
+    },
+    {
+      "prompt": "Chiedi al subagent Go una review delle goroutine che restano appese dopo la chiusura del canale.",
+      "lang": "it",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    },
+    {
+      "prompt": "Vorrei delegare la semplificazione del codice duplicato a uno specialista del refactoring.",
+      "lang": "it",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--code-simplifier",
+          "agent--refactor-cleaner"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--code-simplifier"
+        ],
+        "promote/5/3": [
+          "agent--code-simplifier"
+        ]
+      },
+      "hook": [
+        "agent--code-simplifier",
+        "cmd--review-pr"
+      ]
+    },
+    {
+      "prompt": "Usa il comando ECC che esegue i test dei widget Flutter e controlla la copertura.",
+      "lang": "it",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--flutter-test"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "cmd--flutter-test",
+          "cmd--flutter-review"
+        ],
+        "promote/5/3": [
+          "cmd--flutter-test",
+          "cmd--flutter-review"
+        ]
+      },
+      "hook": [
+        "dart-flutter-patterns",
+        "cmd--flutter-test",
+        "agent--flutter-reviewer",
+        "agent--pr-test-analyzer"
+      ]
+    },
+    {
+      "prompt": "Cerco il comando per esportare gli instinct che ho raccolto e condividerli con il team.",
+      "lang": "it",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--instinct-export"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "competitive-report-structure",
+          "skill-scout",
+          "scientific-thinking-literature-review"
+        ],
+        "promote/5/3": [
+          "competitive-report-structure",
+          "skill-scout",
+          "scientific-thinking-literature-review"
+        ]
+      },
+      "hook": [
+        "competitive-report-structure",
+        "skill-scout",
+        "scientific-thinking-literature-review"
+      ]
+    },
+    {
+      "prompt": "Mi trovi il comando che rigenera le mappe del codice dopo lo spostamento dei moduli?",
+      "lang": "it",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--update-codemaps"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--Explore",
+          "agent--ecc-code-reviewer",
+          "skill-scout"
+        ],
+        "promote/5/3": [
+          "agent--Explore",
+          "agent--ecc-code-reviewer",
+          "skill-scout"
+        ]
+      },
+      "hook": [
+        "agent--Explore",
+        "agent--ecc-code-reviewer",
+        "skill-scout"
+      ]
+    },
+    {
+      "prompt": "Qual è il comando di review per codice Rust con problemi di ownership e borrowing?",
+      "lang": "it",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--rust-review"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "cmd--rust-review",
+          "cmd--rust-build"
+        ],
+        "promote/5/3": [
+          "cmd--rust-review",
+          "cmd--rust-build"
+        ]
+      },
+      "hook": [
+        "cmd--rust-review",
+        "rust-patterns",
+        "agent--rust-reviewer",
+        "agent--rust-build-resolver"
+      ]
+    },
+    {
+      "prompt": "La cache Redis continua a crescere. Scegliamo TTL ed eviction policy per le chiavi usate dalle sessioni.",
+      "lang": "it",
+      "kind": "skill",
+      "groups": [
+        [
+          "redis-patterns"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "continuous-learning-v2",
+          "continuous-learning",
+          "cmd--learn"
+        ],
+        "promote/5/3": [
+          "redis-patterns",
+          "continuous-learning-v2",
+          "continuous-learning"
+        ]
+      },
+      "hook": [
+        "continuous-learning-v2",
+        "continuous-learning",
+        "cmd--learn"
+      ]
+    },
+    {
+      "prompt": "I task Celery del progetto Django vengono eseguiti due volte dopo un retry. Come li rendo idempotenti?",
+      "lang": "it",
+      "kind": "skill",
+      "groups": [
+        [
+          "django-celery"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "django-celery",
+          "agent--django-reviewer"
+        ],
+        "promote/5/3": [
+          "django-celery",
+          "agent--django-reviewer"
+        ]
+      },
+      "hook": [
+        "django-celery",
+        "agent--django-reviewer"
+      ]
+    },
+    {
+      "prompt": "Mi serve una skill per passare da callback a Flow con cancellazione strutturata nelle coroutine Kotlin.",
+      "lang": "it",
+      "kind": "skill",
+      "groups": [
+        [
+          "kotlin-coroutines-flows"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "kotlin-coroutines-flows",
+          "kotlin-testing"
+        ],
+        "promote/5/3": [
+          "kotlin-coroutines-flows",
+          "kotlin-testing"
+        ]
+      },
+      "hook": [
+        "kotlin-coroutines-flows",
+        "kotlin-testing",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ]
+    },
+    {
+      "prompt": "Organizza i moduli Terraform e lo state remoto per due ambienti distinti.",
+      "lang": "it",
+      "kind": "skill",
+      "groups": [
+        [
+          "terraform-patterns"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "terraform-patterns"
+        ],
+        "promote/5/3": [
+          "terraform-patterns"
+        ]
+      },
+      "hook": [
+        "terraform-patterns"
+      ]
+    },
+    {
+      "prompt": "Delega la review della concorrenza al subagent Go e suggerisci il comando dedicato ai test del modulo Go.",
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ],
+        [
+          "cmd--go-test"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--pr-test-analyzer",
+          "agent--fastapi-reviewer"
+        ],
+        "promote/5/3": [
+          "agent--pr-test-analyzer",
+          "agent--fastapi-reviewer"
+        ]
+      },
+      "hook": [
+        "typescript-patterns",
+        "product-lens",
+        "cmd--go-test",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ]
+    },
+    {
+      "prompt": "In questa frase cambia «Kotlin review» in «riunione del lunedì».",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    },
+    {
+      "prompt": "Il relatore ha detto Redis o Radis? Puoi riascoltare l'audio?",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    },
+    {
+      "prompt": "Dammi soltanto il numero di lettere della parola Terraform.",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "terraform-patterns"
+        ],
+        "promote/5/3": [
+          "terraform-patterns"
+        ]
+      },
+      "hook": [
+        "terraform-patterns"
+      ]
+    },
+    {
+      "prompt": "Traduci il titolo «Rust ownership review» per la slide.",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": [
+        "cmd--rust-review",
+        "rust-patterns",
+        "agent--rust-reviewer"
+      ]
+    },
+    {
+      "prompt": "Il treno delle diciassette ferma anche a Parma?",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    },
+    {
+      "prompt": "Metti tra virgolette il nome del comando Flutter che ho appena scritto.",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    },
+    {
+      "prompt": "Copiami solo la seconda riga del messaggio sulle coroutine Kotlin.",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "kotlin-testing",
+          "cmd--kotlin-review",
+          "kotlin-coroutines-flows",
+          "agent--kotlin-reviewer"
+        ],
+        "promote/5/3": [
+          "kotlin-coroutines-flows",
+          "kotlin-testing",
+          "cmd--kotlin-review",
+          "agent--kotlin-reviewer"
+        ]
+      },
+      "hook": [
+        "kotlin-testing",
+        "cmd--kotlin-review",
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ]
+    },
+    {
+      "prompt": "Quante vocali ci sono in «contenitore Docker»?",
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "deployment-patterns"
+        ],
+        "promote/5/3": [
+          "deployment-patterns"
+        ]
+      },
+      "hook": [
+        "deployment-patterns"
+      ]
+    },
+    {
+      "prompt": "Delegate the broken C++ CMake build to a specialist who can untangle the linker errors.",
+      "lang": "en",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--cpp-build-resolver"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--cpp-build-resolver",
+          "agent--kotlin-build-resolver"
+        ],
+        "promote/5/3": [
+          "agent--cpp-build-resolver",
+          "agent--kotlin-build-resolver"
+        ]
+      },
+      "hook": [
+        "agent--cpp-build-resolver",
+        "cmd--cpp-build"
+      ]
+    },
+    {
+      "prompt": "Ask a Vue subagent to review the watcher cleanup in our composition API component.",
+      "lang": "en",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--vue-reviewer"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--vue-reviewer"
+        ],
+        "promote/5/3": [
+          "agent--vue-reviewer"
+        ]
+      },
+      "hook": [
+        "vue-patterns",
+        "agent--vue-reviewer",
+        "cmd--vue-review"
+      ]
+    },
+    {
+      "prompt": "Have a Python subagent review this change to generators and context managers.",
+      "lang": "en",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--python-reviewer"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--python-reviewer"
+        ],
+        "promote/5/3": [
+          "agent--python-reviewer"
+        ]
+      },
+      "hook": [
+        "iterative-retrieval",
+        "wrangler",
+        "skill-stocktake",
+        "agent--python-reviewer"
+      ]
+    },
+    {
+      "prompt": "Which installed command runs Kotlin tests for the Gradle module and checks coverage?",
+      "lang": "en",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--kotlin-test"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "cmd--kotlin-build",
+          "cmd--kotlin-test"
+        ],
+        "promote/5/3": [
+          "cmd--kotlin-build",
+          "cmd--kotlin-test"
+        ]
+      },
+      "hook": [
+        "kotlin-testing",
+        "springboot-verification",
+        "ecc-guide",
+        "agent--kotlin-build-resolver"
+      ]
+    },
+    {
+      "prompt": "Use the command that imports a teammate's exported instincts into this project.",
+      "lang": "en",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--instinct-import"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "cmd--instinct-export",
+          "cmd--instinct-import"
+        ],
+        "promote/5/3": [
+          "cmd--instinct-export",
+          "cmd--instinct-import"
+        ]
+      },
+      "hook": [
+        "cmd--instinct-import",
+        "cmd--instinct-export",
+        "cmd--prune"
+      ]
+    },
+    {
+      "prompt": "Find the command to refresh project documentation after the API changed.",
+      "lang": "en",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--update-docs"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "cmd--refactor-clean"
+        ],
+        "promote/5/3": [
+          "cmd--refactor-clean"
+        ]
+      },
+      "hook": [
+        "change-impact",
+        "cf-cli",
+        "module-regression",
+        "agent--doc-updater"
+      ]
+    },
+    {
+      "prompt": "Slim down our Docker image with a multi-stage build and fix the compose healthcheck.",
+      "lang": "en",
+      "kind": "skill",
+      "groups": [
+        [
+          "docker-patterns"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "docker-patterns",
+          "platform-factory",
+          "recsys-pipeline-architect"
+        ],
+        "promote/5/3": [
+          "docker-patterns",
+          "platform-factory",
+          "recsys-pipeline-architect"
+        ]
+      },
+      "hook": [
+        "docker-patterns",
+        "platform-factory",
+        "recsys-pipeline-architect"
+      ]
+    },
+    {
+      "prompt": "I need a skill on building reusable pytest fixtures and parametrizing the integration suite.",
+      "lang": "en",
+      "kind": "skill",
+      "groups": [
+        [
+          "python-testing"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "python-testing",
+          "healthcare-eval-harness"
+        ],
+        "promote/5/3": [
+          "python-testing",
+          "healthcare-eval-harness"
+        ]
+      },
+      "hook": [
+        "python-testing"
+      ]
+    },
+    {
+      "prompt": "Rewrite this query using Kotlin Exposed DSL and manage the enclosing transaction.",
+      "lang": "en",
+      "kind": "skill",
+      "groups": [
+        [
+          "kotlin-exposed-patterns"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "kotlin-exposed-patterns"
+        ],
+        "promote/5/3": [
+          "kotlin-exposed-patterns"
+        ]
+      },
+      "hook": [
+        "kotlin-exposed-patterns"
+      ]
+    },
+    {
+      "prompt": "Ask a Rust subagent to review ownership and suggest the installed command that runs the Rust test suite.",
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--rust-reviewer"
+        ],
+        [
+          "cmd--rust-test"
+        ]
+      ],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "agent--rust-reviewer",
+          "agent--e2e-runner"
+        ],
+        "promote/5/3": [
+          "agent--rust-reviewer",
+          "agent--e2e-runner"
+        ]
+      },
+      "hook": [
+        "godot-testing",
+        "offload-to-sandbox",
+        "nasiko-control-plane",
+        "agent--rust-reviewer",
+        "agent--e2e-runner"
+      ]
+    },
+    {
+      "prompt": "Spell the word Kubernetes backwards.",
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "kubernetes-patterns"
+        ],
+        "promote/5/3": [
+          "kubernetes-patterns"
+        ]
+      },
+      "hook": [
+        "kubernetes-patterns"
+      ]
+    },
+    {
+      "prompt": "Rewrite the title “Django Celery retries” as a question.",
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": [
+        "django-celery"
+      ]
+    },
+    {
+      "prompt": "What day of the week was my Docker meeting?",
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    },
+    {
+      "prompt": "Copy the first line of the note about Terraform modules.",
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [
+          "terraform-patterns",
+          "brand-voice",
+          "agent--opensource-forker"
+        ],
+        "promote/5/3": [
+          "terraform-patterns",
+          "brand-voice",
+          "agent--opensource-forker"
+        ]
+      },
+      "hook": [
+        "terraform-patterns",
+        "brand-voice",
+        "agent--opensource-forker"
+      ]
+    },
+    {
+      "prompt": "Is Redis written in capitals on the cover of my book?",
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    },
+    {
+      "prompt": "Convert 42 minutes to seconds.",
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "outputs": {
+        "fields-typed-type-only12": [],
+        "promote/5/3": []
+      },
+      "hook": []
+    }
+  ]
+}

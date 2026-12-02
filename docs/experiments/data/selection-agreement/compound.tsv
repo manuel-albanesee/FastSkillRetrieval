@@ -1,0 +1,24 @@
+it|multi|agent--kotlin-reviewer;cmd--kotlin-test|Delega il controllo del diff Kotlin al subagent e suggerisci il comando che lancia i test Kotlin.
+it|multi|agent--rust-build-resolver;cmd--rust-review|Affida l'errore di compilazione Cargo al subagent Rust e indicami il comando per la review Rust prima del merge.
+it|multi|agent--django-reviewer;django-celery|Chiedi al subagent Django di revisionare il middleware, poi carica una skill per i task Celery in Django.
+it|multi|docker-patterns;agent--python-reviewer|Carica una skill sui container Docker e delega a un subagent la revisione del codice Python nel worker.
+it|multi|cmd--flutter-build;agent--flutter-reviewer|Trova il comando ECC di build per Flutter e chiedi al subagent Flutter di revisionare il widget.
+it|multi|redis-patterns;cmd--go-test|Seleziona una skill sulla cache Redis e usa il comando ECC per i test Go del servizio.
+it|negative||Leggi a voce alta questa frase: «carica una skill su Redis e usa il comando Go».
+it|negative||Nella nota «chiedi al subagent Python e trova il comando per i test» quante parole ci sono?
+it|negative||Scrivi solo il titolo «Skill Docker e comando Flutter».
+it|agent|agent--rust-reviewer|Chiedi al subagent Rust di revisionare l'ownership e di spiegare l'output del comando cargo check.
+it|skill|redis-patterns|Mi serve una skill su Redis e voglio capire che cosa fa il comando EXPIRE.
+it|command|cmd--flutter-build|Trova il comando di build Flutter e indicami le opzioni che posso passargli.
+en|multi|agent--go-build-resolver;cmd--go-review|Delegate the broken Go build to a subagent and use the Go code review command on the patch.
+en|multi|agent--react-reviewer;cmd--react-test|Ask a React subagent to review the hooks, then find the installed command to run React tests.
+en|multi|kotlin-coroutines-flows;agent--kotlin-reviewer|Load a skill about Kotlin coroutine flows and ask the Kotlin subagent to review the cancellation logic.
+en|multi|cmd--rust-build;agent--rust-reviewer|Find the Rust build command and delegate the ownership review to a Rust subagent.
+en|multi|docker-patterns;cmd--python-review|Load a skill on building Docker images and suggest the installed command for Python code review.
+en|multi|agent--fastapi-reviewer;python-testing|Ask a FastAPI subagent to review the endpoint and load a skill on parametrizing pytest fixtures.
+en|negative||Read out the heading “Ask the Rust subagent and use the build command”.
+en|negative||Copy the sentence “load a skill about Docker and suggest a command to run tests”.
+en|negative||How many words are there in “delegate to a subagent and find the Go command”?
+en|agent|agent--go-reviewer|Ask a Go subagent to review this goroutine leak and explain the command output already in the ticket.
+en|skill|terraform-patterns|Find a skill on Terraform modules and explain what the plan command means in the guide.
+en|command|cmd--rust-test|Find the Rust test command and tell me what coverage it reports.
