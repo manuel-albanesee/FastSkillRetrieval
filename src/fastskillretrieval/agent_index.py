@@ -22,7 +22,8 @@ from pathlib import Path
 
 from .agent_quality import MAX_LENGTH, QUALITY_VERSION, alias_lines, correct, search_terms
 from .capabilities import parse_definition
-from .registry import Registry
+from .learning_agents import COMMANDS, PROFILES
+from .registry import SCHEMA_VERSION, Registry
 
 AGENTS = ("claude", "codex")
 PREFIX = {"skill": "", "agent": "agent--", "command": "cmd--"}
@@ -98,8 +99,8 @@ def collect_claude(home: Path, project: Path | None = None) -> list[Source]:
     base = home / ".claude"
     found = [
         *_skills(base / "skills", "user"),
-        *_files(base / "agents", "agent", "user"),
-        *_files(base / "commands", "command", "user"),
+        *(item for item in _files(base / "agents", "agent", "user") if item.name not in PROFILES),
+        *(item for item in _files(base / "commands", "command", "user") if item.name not in COMMANDS),
     ]
     if project:
         local = project / ".claude"
@@ -199,7 +200,7 @@ def focus(folder: str) -> str:
     return " ".join(words) + (f" ({' '.join(verbs)})" if verbs else "")
 
 
-def _candidate(root: Path, item: dict) -> dict:
+def _candidate(root: Path, item: dict, overrides: dict | None = None) -> dict:
     """Bounded candidate metadata derived from the definition itself, without a model.
 
     The description is prefixed with the name's own words (see ``focus``): a definition whose name says
@@ -216,11 +217,29 @@ def _candidate(root: Path, item: dict) -> dict:
         description = source.read_text(encoding="utf-8").replace("\n", " ").strip()[:1000]
     if len(description) < 40:
         raise ValueError("source_description_too_short")
+    is_agent = item["name"].startswith(PREFIX["agent"])
+    override = (overrides or {}).get(item["name"]) if is_agent else None
     label = focus(item["name"])
+    if override:  # reviewed by the agent in use: shorter description, clearer name label
+        description = override["description"]
+        label = focus(PREFIX["agent"] + override["label"])
     aliases = [item["name"]]
-    if item["name"].startswith(PREFIX["agent"]):
+    if is_agent:  # bilingual aliases help agents only; on skills and commands they measured as noise
+        seen = {alias.lower() for alias in aliases}
+        keywords = override.get("keywords") if override else None
+        keyword_terms = [k for k in keywords if isinstance(k, str)] if isinstance(keywords, list) else []
+        for line in alias_lines(keyword_terms) if keyword_terms else []:
+            if len(aliases) < 32 and line.lower() not in seen:
+                seen.add(line.lower())
+                aliases.append(line)
+        for line in alias_lines(search_terms(item["name"], description, stems=True)):
+            if len(aliases) >= 32:
+                break
+            if line.lower() not in seen:
+                seen.add(line.lower())
+                aliases.append(line)
+    if is_agent:
         room = MAX_LENGTH - len(label) - 2 if label else MAX_LENGTH
-        aliases += alias_lines(search_terms(item["name"], description))
         description = correct(item["name"], description, room, keywords=False)
     if label:
         description = f"{label}: {description}"
@@ -254,7 +273,7 @@ def _inventory(store: Registry) -> list[dict]:
 
 
 def build_registry(
-    state: Path, root: Path, log=lambda message: None, progress=None
+    state: Path, root: Path, log=lambda message: None, progress=None, overrides: dict | None = None
 ) -> list[dict]:
     """Discover, submit and publish every staged folder. Returns the skipped items.
 
@@ -271,7 +290,7 @@ def build_registry(
             todo = [i for i in _inventory(store) if i["state"] in ("discovered", "needs_revision")]
             for position, item in enumerate(todo, 1):
                 try:
-                    candidate = _candidate(root, item)
+                    candidate = _candidate(root, item, overrides)
                 except Exception as error:  # noqa: BLE001 - one bad definition must not stop the index
                     skipped.append({"name": item["name"], "reason": str(error)[:80]})
                     if progress:
@@ -303,10 +322,12 @@ def build_registry(
     return skipped
 
 
-def signature(sources: list[Source]) -> str:
-    """Cheap fingerprint of what is installed: kind, name and definition file stat."""
+def signature(sources: list[Source], extra: str = "") -> str:
+    """Cheap fingerprint of what is installed: kind, name and definition file stat (plus ``extra``)."""
     digest = hashlib.sha256()
     digest.update(f"agent-quality:{QUALITY_VERSION}\n".encode())
+    if extra:
+        digest.update(f"review:{extra}\n".encode())
     for source in sorted(sources, key=lambda s: (s.kind, s.display, str(s.path))):
         file = source.path / "SKILL.md" if source.kind == "skill" else source.path
         try:
@@ -335,7 +356,9 @@ def init_index(
     started = time.time()
     home = home or Path.home()
     sources = collect(agent, home, project)
-    fingerprint = signature(sources)
+    from . import agent_review  # late: agent_review imports this module
+
+    fingerprint = signature(sources, agent_review.digest(agent, env))
     root, state = sources_dir(agent, env), index_dir(agent, env)
     if if_stale and (state / "registry.sqlite3").is_file():
         try:
@@ -348,10 +371,11 @@ def init_index(
         f"{sum(1 for s in sources if s.kind == kind)} {kind}s" for kind in PREFIX
     ))
     staged = stage(sources, root, on_stage)
+    state.parent.mkdir(parents=True, exist_ok=True)
+    live, state = state, state.with_name(state.name + ".building")  # the hook keeps the old index until the swap
     if state.exists():
         shutil.rmtree(state)
-    state.parent.mkdir(parents=True, exist_ok=True)
-    skipped = build_registry(state, root, log, on_item)
+    skipped = build_registry(state, root, log, on_item, agent_review.overrides(agent, env))
     db = sqlite3.connect(state / "registry.sqlite3")
     try:
         published = db.execute("SELECT COUNT(*) FROM capability_fts").fetchone()[0]
@@ -364,7 +388,7 @@ def init_index(
         "agent": agent,
         "signature": fingerprint,
         "rebuilt": True,
-        "index": str(state),
+        "index": str(live),
         "found": kinds,
         "published": published,
         "skipped": skipped[:20],
@@ -372,4 +396,7 @@ def init_index(
         "seconds": round(time.time() - started, 1),
     }
     (state / "index.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+    if live.exists():
+        shutil.rmtree(live)
+    os.replace(state, live)
     return summary

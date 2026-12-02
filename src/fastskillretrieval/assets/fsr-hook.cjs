@@ -9,6 +9,10 @@
 //        FSR_INJECT_LIMIT total bytes of injected context (default 12000, min 1000)
 //        FSR_STRONG_COVERAGE share of request terms a hit must match for its text to be injected (default 0.3)
 //        FSR_STRONG_CAP max request terms counted for that share (default 12)
+//        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
+//        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
+//        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
+//        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
 // Any problem results in no output: the hook never blocks the prompt.
@@ -21,7 +25,9 @@ dallo dei del dell della delle dello di due e è ed fra gia già gli ha hanno ho
 le lo ma mi ne nei nel nell nella nelle nello non o per perche perché piu più quale quali
 quest se si sia sono su sui sul sull sulla sulle sullo ti tra un una uno cosi così
 the of to and for with an is are was were be been on at by from in as or its this that
-these those into about my your our their please can you i me it do does how what`.split(/\s+/));
+these those into about my your our their please can you i me it do does how what
+did show add undo last file files
+continue next step steps three lines explain again choose approach just`.split(/\s+/));
 const ELISION = /\b(?:c|l|d|dov|cos|com|quell|quest|dell|all|dall|nell|sull|un|anch)['’](?=[\p{L}\p{N}_])/gu;
 const WEIGHTS = '0,5,4,4,3,2'; // capability_id, description, capabilities, use_when, aliases, technologies
 const LIMITS = { threshold: -12, relative: 0.6, limit: 3, minTerms: 2 };
@@ -44,45 +50,92 @@ function queryTerms(text) {
 // or translation). A key ending in '*' is a prefix, otherwise an exact word. Deterministic, no model involved.
 const EXPAND = new Map(Object.entries({
   'semplific*': 'simplify simplifier simplification', 'semplice': 'simple simplify', 'complicat*': 'complex complicated',
-  'progett*': 'design architect', 'architettur*': 'architecture design architect',
+  'progetta progettare progettazione progettiamo progettato': 'design architect','architettur*': 'architecture design architect',
   'rete reti': 'network connectivity', 'connettivit*': 'connectivity network troubleshoot',
   'diagnos* diagnostic*': 'diagnose troubleshoot diagnostic', 'libreria librerie': 'library libraries docs',
   'lent*': 'slow performance', 'prestazion*': 'performance slow optimize', 'bottiglia': 'bottleneck performance',
   'colli': 'bottleneck', 'compil*': 'build compile compilation', 'errore errori': 'error errors fix',
   'pulisc* pulizi*': 'clean cleanup', 'mort* inutilizz*': 'dead unused cleanup',
   'spieg*': 'explain understand', 'esistent*': 'existing codebase', 'esplor*': 'explore codebase',
-  'memoria': 'memory', 'caricament*': 'loading load', 'carico': 'load',
+  'memoria': 'memory', 'caricament*': 'loading load',
   'sicurezza': 'security vulnerability', 'vulnerabil*': 'vulnerability security', 'segret*': 'secret secrets security',
   'revision*': 'review', 'rivedi rivedere': 'review', 'controll*': 'review check',
   'ottimizz*': 'optimize optimization performance', 'ricerca': 'search find', 'cerc*': 'search find',
   'trov* trovare': 'find search', 'flusso flussi': 'flow trace', 'traccia': 'trace flow',
   'sessione sessioni': 'session sessions', 'dipendenz*': 'dependencies dependency', 'documentazion*': 'documentation docs',
-  'pianific*': 'plan planning', 'piano piani': 'plan planning', 'ristruttur*': 'refactor refactoring',
+  'pianific*': 'plan planning', 'piani': 'plan planning', 'ristruttur*': 'refactor refactoring',
   'implement*': 'implement implementation', 'aggiorn*': 'update updated latest', 'codice': 'code',
   'comportament*': 'behavior behaviour', 'notific*': 'notification notifications', 'servizio servizi': 'service services',
   'sito': 'website web', 'progetto': 'project', 'guidat*': 'driven tdd', 'sviluppo': 'development develop',
   'correggi correggere': 'fix correct', 'fallisce fallire': 'fail failing failure',
-  'esempio esempi': 'example examples', 'migliora*': 'improve', 'sicuro': 'secure safe',
-  'dati': 'data', 'database': 'database db', 'distribuzion*': 'deploy deployment', 'rilascio': 'release deploy',
+  'esempio esempi': 'example examples', 'sicuro': 'secure safe',
+  'dati': 'data', 'distribuzion*': 'deploy deployment', 'rilascio': 'release deploy',
+  'coda': 'queue queues', 'tentativ* ripetut* riprov*': 'retry retries', 'idempotenz*': 'idempotency idempotent',
+  'ridisegn*': 're render rendering', 'integrazion*': 'ci cd integration', 'continua': 'continuous',
+  'test': 'tests testing', 'pytest': 'python testing', 'modulo': 'module',
+  'risolv*': 'resolve resolver fix', 'revisore revisori': 'reviewer review',
+  'automatizz* automazion*': 'automation automate', 'monitoragg*': 'monitoring monitor',
+  'architetto architetti': 'architect', 'pianificatore': 'planner plan', 'verific*': 'verify verification check',
+  'ciclo cicli': 'loop cycle', 'convenzional*': 'conventional',
+  'debugg*': 'debugging', 'lint*': 'linting',
 }).flatMap(([keys, en]) => keys.split(' ').map(k => [k, en.split(' ')])));
+// English technical verbs conjugated the Italian way (deploya, committare, debugga, mergia): word = base
+// [+ doubled last consonant] [+ i, only after g/c] + suffix, base being the root without its final 'e'.
+const ANGLO_ROOTS = ('deploy merge commit push pull debug refactor fix lint build test check log cache split patch rebase '
+  + 'stash scrape parse mock profile format benchmark trigger track scale monitor fetch install configure squash crash '
+  + 'hook script').split(' ');
+const ANGLO_SUFFIXES = 'a o i e are ato ata ati ate ando iamo ano alo ala ali ale arlo arla arli azione azioni'.split(' ');
+const ANGLO_EXCLUDED = new Set('logo loghi testa teste testi scala scali loggia logge'.split(' '));
+function anglicisms(word) {
+  if (ANGLO_EXCLUDED.has(word)) return [];
+  const found = [];
+  for (const r of ANGLO_ROOTS) {
+    if (word === r) continue;
+    const base = r.endsWith('e') ? r.slice(0, -1) : r;
+    if (!word.startsWith(base)) continue;
+    const last = base[base.length - 1];
+    const rest = word.slice(base.length);
+    const tails = [rest];
+    if (rest.startsWith(last)) tails.push(rest.slice(1));
+    const ok = tails.some(t => ANGLO_SUFFIXES.includes(t) || (/[gc]$/.test(base) && t.startsWith('i') && ANGLO_SUFFIXES.includes(t.slice(1))));
+    if (ok) found.push(r);
+  }
+  return found;
+}
 const EXPAND_CAP = 24;
+const EXPANDED_WEIGHT = 0.7;
 
-// English terms to add for the Italian words of a request; never duplicates or terms already in the request.
-function expandTerms(terms) {
+// Request word -> English terms added for it; never duplicates or terms already in the request, EXPAND_CAP in total.
+function expansions(terms, table = EXPAND) {
   const present = new Set(terms);
-  const added = [];
+  const byWord = new Map();
+  let total = 0;
   for (const t of terms) {
-    for (const [key, en] of EXPAND) {
+    for (const [key, en] of table) {
       const hit = key.endsWith('*') ? t.startsWith(key.slice(0, -1)) : t === key;
       if (!hit) continue;
       for (const e of en) {
-        if (present.has(e)) continue;
+        if (present.has(e) || total >= EXPAND_CAP) continue;
         present.add(e);
-        added.push(e);
+        total++;
+        if (!byWord.has(t)) byWord.set(t, []);
+        byWord.get(t).push(e);
       }
     }
+    for (const e of anglicisms(t)) {
+      if (present.has(e) || total >= EXPAND_CAP) continue;
+      present.add(e);
+      total++;
+      if (!byWord.has(t)) byWord.set(t, []);
+      byWord.get(t).push(e);
+    }
   }
-  return added.slice(0, EXPAND_CAP);
+  return byWord;
+}
+
+// English terms to add for the Italian words of a request (flattened `expansions`).
+function expandTerms(terms, table = EXPAND) {
+  return [...expansions(terms, table).values()].flat();
 }
 
 function quoted(term) { return `"${term.replaceAll('"', '')}"`; }
@@ -92,12 +145,32 @@ function quoted(term) { return `"${term.replaceAll('"', '')}"`; }
 // pushes every agent out of the shared top-3 by the relative cut.
 const AGENT_SLOTS = 2;
 
-function search(db, query) {
+// Rows of capability_fts containing `term`, cached per connection (one query per term).
+const DF_CACHE = new WeakMap();
+function docFreq(db, term) {
+  let c = DF_CACHE.get(db);
+  if (!c) { c = { total: null, terms: new Map() }; DF_CACHE.set(db, c); }
+  if (c.total === null) c.total = db.prepare('SELECT COUNT(*) AS n FROM capability_fts').get().n;
+  if (!c.terms.has(term)) c.terms.set(term, db.prepare('SELECT COUNT(*) AS n FROM capability_fts WHERE capability_fts MATCH ?').get(quoted(term)).n);
+  return { df: c.terms.get(term), total: c.total };
+}
+
+function search(db, query, opts = {}) {
   const { threshold, relative, limit, minTerms } = LIMITS;
   const terms = queryTerms(query);
   if (terms.length < minTerms) return [];
-  // Expansion only widens the FTS query; coverage (`matched`/`terms` below) stays on the request's own terms.
-  const match = terms.concat(expandTerms(terms)).map(quoted).join(' OR ');
+  // Coverage stays measured on the request's own words: a word counts 1 if the hit contains it, EXPANDED_WEIGHT
+  // if only one of its translations is there (see `expansions`).
+  const expanded = expansions(terms, opts.expand || EXPAND);
+  // Optional IDF-like filter: expanded terms present in more than maxDf of the rows are dropped (off by default).
+  const maxDf = Number.parseFloat(opts.maxDf ?? process.env.FSR_EXPAND_MAX_DF ?? '');
+  if (maxDf > 0) {
+    for (const [w, list] of [...expanded]) {
+      const kept = list.filter(e => { const { df, total } = docFreq(db, e); return df <= maxDf * total; });
+      if (kept.length) expanded.set(w, kept); else expanded.delete(w);
+    }
+  }
+  const match = terms.concat([...expanded.values()].flat()).map(quoted).join(' OR ');
   const run = (only, n) => db.prepare(
     `SELECT f.capability_id AS id, c.name AS name, c.kind AS kind, bm25(capability_fts,${WEIGHTS}) AS score
      FROM capability_fts f JOIN capabilities c ON c.id = f.capability_id
@@ -110,7 +183,13 @@ function search(db, query) {
   for (const r of keep(run(true, AGENT_SLOTS * 3)).filter(r => !named.has(r.id)).slice(0, Math.max(0, AGENT_SLOTS - have))) hits.push(r);
   const probe = db.prepare('SELECT 1 FROM capability_fts WHERE capability_fts MATCH ? AND capability_id = ?');
   for (const hit of hits) {
-    hit.matched = terms.filter(t => probe.get(quoted(t), hit.id)).length;
+    let matched = 0, weighted = 0;
+    for (const t of terms) {
+      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; continue; }
+      if ((expanded.get(t) || []).some(e => probe.get(quoted(e), hit.id))) { matched++; weighted += EXPANDED_WEIGHT; }
+    }
+    hit.matched = matched;
+    hit.weighted = weighted;
     hit.terms = terms.length;
   }
   return hits;
@@ -121,18 +200,19 @@ function strong(hit, env = {}) {
   const cap = Number.parseInt(env.FSR_STRONG_CAP ?? '', 10);
   const need = Number.isFinite(coverage) ? coverage : STRONG.coverage;
   return hit.matched >= STRONG.minMatched
-    && hit.matched / Math.min(hit.terms, cap > 0 ? cap : STRONG.cap) >= need;
+    && (hit.weighted ?? hit.matched) / Math.min(hit.terms, cap > 0 ? cap : STRONG.cap) >= need;
 }
 
 function describe(dir, hit) {
   // Staged folders are named agent--<name> / cmd--<name>; sources.json maps them back to the real name.
+  const { name: staged, matched, weighted, terms } = hit;
+  const coverage = { staged, matched, weighted, terms };
   try {
     const map = JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8'));
-    const entry = map[hit.name];
-    if (entry) return { name: entry.name, kind: entry.kind, staged: hit.name, matched: hit.matched, terms: hit.terms };
+    const entry = map[staged];
+    if (entry) return { name: entry.name, kind: entry.kind, ...coverage };
   } catch { /* fall through */ }
-  return { name: hit.name.replace(/^(?:agent|cmd)--/, ''), kind: hit.kind, staged: hit.name, matched: hit.matched,
-    terms: hit.terms };
+  return { name: staged.replace(/^(?:agent|cmd)--/, ''), kind: hit.kind, ...coverage };
 }
 
 const BODY_KINDS = new Set(['skill', 'command']);
@@ -155,9 +235,10 @@ function indexTag(dir) {
 
 // Caps the whole additionalContext at `limit` bytes (cut on a UTF-8 boundary, fixed notice appended).
 function capTotal(text, limit) {
-  if (Buffer.byteLength(text, 'utf8') <= limit) return text;
+  if (Buffer.byteLength(text, 'utf8') <= limit) return { text, visibleLength: text.length };
   const notice = `\n[output truncated at ${limit} bytes]`;
-  return clip(text, limit - Buffer.byteLength(notice, 'utf8')).text + notice;
+  const prefix = clip(text, limit - Buffer.byteLength(notice, 'utf8')).text;
+  return { text: prefix + notice, visibleLength: prefix.length };
 }
 
 // Frontmatter keys with a runtime effect that plain injected text cannot reproduce (permissions, model, forked
@@ -211,24 +292,38 @@ function frontmatterField(raw, key) {
   return value.trim().replace(/^(['"])([\s\S]*)\1$/, '$2').replace(/\s+/g, ' ');
 }
 
-function agentDescription(home, agent, hit) {
+function indexProfile(home, agent, event, env) {
+  if (agent === 'claude' && env.FSR_DISTILLED_INDEX === '1') {
+    try { return require('./fsr-index-profile.cjs').resolveIndexProfile(home, agent, event, env); }
+    catch { /* Older installs retain lookup in the base index. */ }
+  }
+  return {home, profile: 'base'};
+}
+
+function readSource(home, agent, hit, safeSources) {
+  const file = safeSources ? require('./fsr-index-profile.cjs').stagedSource(home, agent, hit.staged)
+    : path.join(home, 'sources', agent, hit.staged, 'SKILL.md');
+  return file ? fs.readFileSync(file, 'utf8') : '';
+}
+
+function agentDescription(home, agent, hit, safeSources) {
   let raw;
-  try { raw = fs.readFileSync(path.join(home, 'sources', agent, hit.staged, 'SKILL.md'), 'utf8'); } catch { return ''; }
+  try { raw = readSource(home, agent, hit, safeSources); } catch { return ''; }
   return clip(frontmatterField(raw, 'description'), 300).text;
 }
 
 // Each agent is described once per session (key `agent:<name>` in the session file shared with bodies()):
 // the line stays in the conversation, so repeating it would only add tokens.
-function agentBlock(home, agent, hits, event, env) {
+function agentBlock(home, agent, hits, event, env, options) {
   const flag = String(env.FSR_AGENT_DESC ?? 'on').toLowerCase();
   if (['off', '0', 'false', 'no'].includes(flag)) return { text: '', names: [] };
-  const file = sessionFile(home, event.session_id);
-  const seen = readInjected(file);
+  const file = sessionFile(options.stateHome || home, event.session_id);
+  const seen = options.seen ?? readInjected(file);
   const rows = hits.filter(h => h.kind === 'agent' && !seen.has(`agent:${h.name}`))
-    .map(h => [h.name, agentDescription(home, agent, h)]).filter(([, d]) => d);
+    .map(h => [h.name, agentDescription(home, agent, h, options.safeSources)]).filter(([, d]) => d);
   if (!rows.length) return { text: '', names: [] };
   for (const [n] of rows) seen.add(`agent:${n}`);
-  writeInjected(file, seen);
+  if (!options.seen) writeInjected(file, seen);
   return {
     text: '\nAgents for this request (Agent tool, subagent_type = name):\n' + rows.map(([n, d]) => `- ${n}: ${d}`).join('\n'),
     names: rows.map(([n]) => n),
@@ -236,21 +331,21 @@ function agentBlock(home, agent, hits, event, env) {
 }
 
 // Full SKILL.md text (frontmatter removed, size-capped) for the top hits, once per session.
-function bodies(home, agent, hits, event, env) {
+function bodies(home, agent, hits, event, env, options) {
   const native = new Set();
   const flag = String(env.FSR_INJECT_BODY ?? 'on').toLowerCase();
   if (['off', '0', 'false', 'no'].includes(flag)) return { out: [], native, injected: [] };
   const injected = [];
   const maxHits = Math.max(0, Number.parseInt(env.FSR_BODY_HITS ?? '2', 10) || 0);
   const limit = Math.max(500, Number.parseInt(env.FSR_BODY_LIMIT ?? '8000', 10) || 8000);
-  const file = sessionFile(home, event.session_id);
-  const seen = readInjected(file);
+  const file = sessionFile(options.stateHome || home, event.session_id);
+  const seen = options.seen ?? readInjected(file);
   const out = [];
   for (const [i, hit] of hits.entries()) {
-    if (!BODY_KINDS.has(hit.kind)) continue;
+    if (!BODY_KINDS.has(hit.kind) || (options.bodyIds && !options.bodyIds.has(hit.staged))) continue;
     const skillDir = path.join(home, 'sources', agent, hit.staged);
     let raw;
-    try { raw = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8'); } catch { continue; }
+    try { raw = readSource(home, agent, hit, options.safeSources); } catch { continue; }
     // Skills are hidden from Claude's own list (see hide_skills.py), so every one is injected here. Frontmatter
     // fields that only Claude Code could enforce are declared in the header instead.
     const runtime = runtimeKeys(raw);
@@ -262,9 +357,10 @@ function bodies(home, agent, hits, event, env) {
       + (runtime.length ? ` [declared but not enforced: ${runtime.join(', ')}; stay within them]` : '') + ` ---\n${text}`
       + (cut ? `\n[truncated at ${limit} bytes; read ${posix(path.join(skillDir, 'SKILL.md'))} for the rest]` : ''));
     seen.add(hit.name);
-    injected.push({ name: hit.name.replace(/^(?:agent|cmd)--/, ''), kind: hit.kind, tokens: tokens(text) });
+    injected.push({ name: hit.name.replace(/^(?:agent|cmd)--/, ''), staged: hit.staged,
+      kind: hit.kind, tokens: tokens(text), bodyLength: text.length, clipped: cut });
   }
-  if (out.length) writeInjected(file, seen);
+  if (out.length && !options.seen) writeInjected(file, seen);
   return { out, native, injected };
 }
 
@@ -344,57 +440,212 @@ function promptNotice(loaded, agentNames, hits) {
   return lines.join('\n');
 }
 
-function run(event, agent, env = process.env) {
+// The optional side index is published atomically by fastskillretrieval.compound.
+function compoundClauses(prompt) {
+  const action = /^(?:delega\w*|affida\w*|chiedi|carica|usa|suggerisci|indicami|trova|seleziona|ask|delegate|load|use|suggest|find|select)\b/i;
+  if (!action.test(prompt) || /["“”«»]/.test(prompt)) return [];
+  const kinds = {agent: /\b(?:subagents?|subagent[ei]|agents?|agente)\b/i,
+    skill: /\bskills?\b/i, command: /\b(?:comand[oi]|commands?)\b/i};
+  for (const boundary of prompt.matchAll(/(?:,?\s+(?:e poi|e|poi|and then|and|then)\s+|;\s*)/gi)) {
+    const pair = [prompt.slice(0, boundary.index), prompt.slice(boundary.index + boundary[0].length)];
+    if (!action.test(pair[1])) continue;
+    const types = pair.map(q => Object.keys(kinds).filter(k => kinds[k].test(q)));
+    if (types.some(t => t.length !== 1) || types[0][0] === types[1][0]) continue;
+    return pair.map((query, i) => {
+      const terms = queryTerms(query);
+      return {query, kind: types[i][0], terms: [...terms, ...[...expansions(terms).values()].flat()]};
+    });
+  }
+  return [];
+}
+
+function compoundHits(db, dir, prompt, env) {
+  if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
+  const clauses = compoundClauses(prompt);
+  if (!clauses.length) return null;
+  try {
+    const proc = require('node:child_process').spawnSync(env.FSR_COMPOUND_PYTHON,
+      ['-I', '-m', 'fastskillretrieval.compound', 'query', dir, '--policy', env.FSR_COMPOUND_POLICY || 'both'],
+      {input: JSON.stringify(clauses), encoding: 'utf8', timeout: 3000, windowsHide: true});
+    if (proc.status !== 0) return null;
+    const names = JSON.parse(proc.stdout);
+    if (!Array.isArray(names) || names.length !== 2 || !names.every(n => typeof n === 'string')) return null;
+    const lookup = db.prepare("SELECT name,kind FROM capabilities WHERE name=? AND status='enabled'");
+    const hits = names.map((name, i) => {
+      const row = lookup.get(name);
+      if (!row) return null;
+      const hit = search(db, clauses[i].query).find(h => h.name === name);
+      return describe(dir, hit || {...row, matched: 0, weighted: 0, terms: clauses[i].terms.length});
+    });
+    return hits.every((h,i) => h && h.kind === clauses[i].kind) ? hits : null;
+  } catch { return null; }
+}
+
+// Render a selected list through the same delivery path used by UserPromptSubmit.
+function renderHits(home, agent, hits, event, env, audit, options = {}) {
+  const { out: loaded, native, injected } = bodies(home, agent, hits, event, env, options);
+  const dir = path.join(home, 'index', agent);
+  let context = `FastSkillRetrieval${indexTag(dir)}: installed tools possibly relevant to this request (use only if they fit): `
+    + hits.map(h => `${h.name} (${h.kind}${native.has(h.name) ? ', invoke with the Skill tool' : ''})`).join(', ');
+  const described = agentBlock(home, agent, hits, event, env, options);
+  context += described.text;
+  let firstBlock = 0;
+  if (loaded.length) {
+    context += '\nTheir instructions follow; apply them directly instead of calling the Skill tool.\n\n';
+    firstBlock = context.length;
+    context += loaded.join('\n\n');
+  }
+  const limit = Math.max(1000, Number.parseInt(env.FSR_INJECT_LIMIT ?? '12000', 10) || 12000);
+  const { text, visibleLength } = capTotal(context, limit);
+  const out = { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } };
+  const notice = uiOn(env) ? promptNotice(injected, described.names, hits) : '';
+  if (notice) out.systemMessage = notice;
+  if (audit) {
+    let offset = firstBlock;
+    const delivery = loaded.map((block, i) => {
+      const item = injected[i];
+      const start = offset + block.indexOf('\n') + 1;
+      offset += block.length + 2;
+      const visible = Math.max(0, Math.min(item.bodyLength, visibleLength - start));
+      return { name: item.staged, status: visible === 0 ? 'absent' :
+        (visible === item.bodyLength && !item.clipped ? 'full' : 'partial') };
+    });
+    audit({ bodies: delivery, contextBytes: Buffer.byteLength(text), capped: visibleLength < context.length });
+  }
+  return out;
+}
+
+function intentDecision(prompt, agent, mode, hits, env) {
+  const setting = env.FSR_INTENT_MODE ?? 'enforce';
+  if (!hits.length) return {mode: setting, decision: 'skip', reason: 'no_candidates'};
+  if (agent !== 'claude' || mode !== 'inject' || !['shadow', 'enforce'].includes(setting)) {
+    return {mode: setting, decision: 'skip', reason: 'disabled'};
+  }
+  try {
+    return {mode: setting, ...require('./fsr-intent.cjs').evaluate(prompt)};
+  } catch {
+    // Older installs and missing assets leave retrieval available.
+    return {mode: setting, decision: 'skip', reason: 'model_unavailable'};
+  }
+}
+
+function emptyDelivery() {
+  return {bodies: [], contextBytes: 0, capped: false};
+}
+
+function shadowDelivery(dataHome, home, agent, hits, event, env, intent, route, safeSources) {
+  const seen = readInjected(sessionFile(home, event.session_id));
+  return require('./fsr-candidate-shadow.cjs').previewCandidates(hits, intent, route, strong, env,
+    (projected, bodyIds) => {
+      let delivery = emptyDelivery();
+      if (projected.length) renderHits(dataHome, agent, projected, event, {...env, FSR_UI: 'off'},
+        info => { delivery = info; }, {stateHome: home, seen, bodyIds, safeSources});
+      return delivery;
+    });
+}
+
+function run(event, agent, env = process.env, capture) {
   const mode = env.FSR_MODE || 'inject';
   if (mode === 'off' || typeof event.prompt !== 'string') return null;
   const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
-  const dir = path.join(home, 'index', agent);
-  const file = path.join(dir, 'registry.sqlite3');
-  let db;
-  try {
-    if (!fs.existsSync(file)) return null;
+  let active = indexProfile(home, agent, event, env);
+  let db, dir;
+  function lookup() {
+    dir = path.join(active.home, 'index', agent);
+    const file = path.join(dir, 'registry.sqlite3');
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
-    const hits = search(db, event.prompt).map(h => describe(dir, h));
+    const compound = compoundHits(db, dir, event.prompt, env);
+    return {hits: compound || search(db, event.prompt).map(h => describe(dir, h)),
+      route: compound ? 'compound' : 'lexical'};
+  }
+  try {
+    let result;
+    try {
+      result = lookup();
+    } catch (error) {
+      if (active.profile === 'base') throw error;
+      db?.close();
+      db = null;
+      active = {home, profile: 'base'};
+      result = lookup();
+    }
+    const {hits, route} = result;
+    const intent = intentDecision(event.prompt, agent, mode, hits, env);
+    const suppressed = intent.mode === 'enforce' && intent.decision === 'suppress';
+    const shown = mode !== 'suggest' && !suppressed ? hits : [];
+    const safeSources = active.profile === 'distilled';
+    let snapshot;
+    if (capture) {
+      const description = db.prepare('SELECT f.description FROM capability_fts f JOIN capabilities c ON c.id=f.capability_id WHERE c.name=? LIMIT 1');
+      snapshot = {
+        schema_version: 2,
+        retrieval_mode: mode,
+        index_version: indexTag(dir),
+        index_profile: active.profile,
+        retrieval_route: route,
+        candidates: hits.map(hit => ({
+          name: hit.name, kind: hit.kind, id: hit.staged,
+          description: description.get(hit.staged)?.description || ''
+        })),
+        shown_candidates: shown.map(hit => hit.staged),
+        intent_filter: {...intent, applied: suppressed},
+        injected_context: '',
+        delivery: emptyDelivery()
+      };
+      if (agent === 'claude' && env.FSR_CANDIDATE_MODE === 'shadow') {
+        try {
+          snapshot.candidate_shadow = shadowDelivery(active.home, home, agent, mode === 'suggest' ? [] : hits,
+            event, env, intent, route, safeSources);
+        } catch { /* Optional forecasts cannot interrupt the real delivery. */ }
+      }
+    }
+    if (!shown.length) capture?.(snapshot);
     if (mode === 'suggest') {
-      fs.appendFileSync(path.join(home, 'suggestions.jsonl'),
-        JSON.stringify({ at: new Date().toISOString(), agent, query: event.prompt.slice(0, 200),
-          hits: hits.map(({ name, kind }) => ({ name, kind })) }) + '\n');
+      // Miss log: only requests that found nothing, and only their search terms (never the prompt text).
+      if (!hits.length) {
+        fs.appendFileSync(path.join(home, 'suggestions.jsonl'),
+          JSON.stringify({ at: new Date().toISOString(), agent, terms: queryTerms(event.prompt).slice(0, 12),
+            hits: hits.map(({ name, kind }) => ({ name, kind })) }) + '\n');
+      }
       return null;
     }
-    if (!hits.length) return null;
-    const note = h => (native.has(h.name) ? ', invoke with the Skill tool' : '');
-    const { out: loaded, native, injected } = bodies(home, agent, hits, event, env);
-    let context = `FastSkillRetrieval${indexTag(dir)}: installed tools possibly relevant to this request (use only if they fit): `
-      + hits.map(h => `${h.name} (${h.kind}${note(h)})`).join(', ');
-    const described = agentBlock(home, agent, hits, event, env);
-    context += described.text;
-    if (loaded.length) {
-      context += '\nTheir instructions follow; apply them directly instead of calling the Skill tool.\n\n' + loaded.join('\n\n');
-    }
-    const injectLimit = Math.max(1000, Number.parseInt(env.FSR_INJECT_LIMIT ?? '12000', 10) || 12000);
-    const out = { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: capTotal(context, injectLimit) } };
-    const notice = uiOn(env) ? promptNotice(injected, described.names, hits) : '';
-    if (notice) out.systemMessage = notice;
+    if (!shown.length) return null;
+    const audit = snapshot ? info => { snapshot.delivery = info; } : undefined;
+    const out = renderHits(active.home, agent, shown, event, env, audit, {stateHome: home, safeSources});
+    capture?.({...snapshot, injected_context: out.hookSpecificOutput.additionalContext});
     return out;
   } catch { return null; } finally { try { db?.close(); } catch { /* ignore */ } }
 }
+
+const learningEnabled = mode => ['collect', 'auto', 'manual'].includes(mode);
+const learningTip = 'Usa /fsr-learn-auto per distillare tutto il catalogo attivo e poi analizzare i casi d’uso '
+  + 'raccolti nella sessione. Usa /fsr-learn-manual per rivedere i casi incerti.';
 
 // SessionStart: a banner for the user only (systemMessage), nothing is added to the model's context.
 function start(event, agent, env = process.env) {
   if (!uiOn(env) || (env.FSR_MODE || 'inject') === 'off' || event.source === 'compact') return null;
   const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
-  const dir = path.join(home, 'index', agent);
-  const file = path.join(dir, 'registry.sqlite3');
-  let db;
-  try {
-    if (!fs.existsSync(file)) return null;
-    const { DatabaseSync } = require('node:sqlite');
-    db = new DatabaseSync(file, { readOnly: true });
-    // Claude Code prefixes "SessionStart:<source> says: " on the same line and trims leading whitespace, which
-    // would shift the box's first row. A plain first line takes the prefix; the box then starts at column 0.
-    return { systemMessage: 'FastSkillRetrieval ready:\n' + sessionBanner(home, agent, dir, db, env) };
-  } catch { return null; } finally { try { db?.close(); } catch { /* ignore */ } }
+  const active = indexProfile(home, agent, event, env);
+  const profiles = active.profile === 'distilled' ? [active, {home, profile: 'base'}] : [active];
+  for (const candidate of profiles) {
+    const dir = path.join(candidate.home, 'index', agent);
+    const file = path.join(dir, 'registry.sqlite3');
+    let db;
+    try {
+      if (!fs.existsSync(file)) continue;
+      const { DatabaseSync } = require('node:sqlite');
+      db = new DatabaseSync(file, { readOnly: true });
+      // Keep the prefix on its own line so the banner's box stays at column zero.
+      const tip = agent === 'claude' && learningEnabled(env.FSR_LEARNING_MODE ?? 'collect')
+        ? '\n' + learningTip : '';
+      const notice = candidate.profile === 'distilled' ? 'FastSkillRetrieval ready (distilled index):\n' :
+        'FastSkillRetrieval ready:\n';
+      return { systemMessage: notice + sessionBanner(home, agent, dir, db, env) + tip };
+    } catch { /* Try the base catalogue if an experimental index disappeared. */ }
+    finally { try { db?.close(); } catch { /* ignore */ } }
+  }
+  return null;
 }
 
 // `install` leaves a marker file; the first session or prompt afterwards tells the user, once, what to do next.
@@ -416,11 +667,26 @@ function main() {
   try { event = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
   const agent = process.argv[2] || 'claude';
   let out = null;
+  const learningMode = process.env.FSR_LEARNING_MODE ?? 'collect';
   if (event.hook_event_name === 'SessionStart') out = start(event, agent);
-  else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') out = run(event, agent);
+  else if (agent === 'claude' && process.env.FSR_MODE !== 'off' && learningEnabled(learningMode)) {
+    let retrieved = false;
+    const retrieve = capture => {
+      out = run(event, agent, process.env, capture);
+      retrieved = true;
+      return out;
+    };
+    try {
+      out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve);
+    } catch (error) {
+      if (learningMode !== 'collect') throw error;
+      if (!retrieved && (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit')) retrieve();
+      out = {...out, systemMessage: 'FSR: local learning storage unavailable (' + (error.code || 'error') + ').'};
+    }
+  } else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') out = run(event, agent);
   const note = installNotice(agent);
   if (note) out = { ...out, systemMessage: out && out.systemMessage ? `${note}\n\n${out.systemMessage}` : note };
   if (out) process.stdout.write(JSON.stringify(out));
 }
 if (require.main === module) main();
-module.exports = { queryTerms, expandTerms, search, strong, run, start, STRONG };
+module.exports = { compoundClauses, queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, describe, renderHits, run, start, STRONG, EXPAND };

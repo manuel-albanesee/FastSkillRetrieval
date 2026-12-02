@@ -130,6 +130,26 @@ def agent_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Skip the rebuild when installed skills/agents/commands are unchanged",
             )
+            command.add_argument(
+                "--distilled",
+                action="store_true",
+                help="Build a project-local experimental Claude index with distilled cues",
+            )
+            command.add_argument(
+                "--compound-model", type=Path,
+                help="Local E5 model directory for the distilled index's optional compound index",
+            )
+    review = commands.add_parser(
+        "review-agents", help="Guided review of agent descriptions and names (run after init-index)"
+    )
+    review.add_argument("action", choices=["list", "show", "apply", "status"])
+    review.add_argument("folder", nargs="?", help="Staged agent folder, e.g. agent--name (show, apply)")
+    review.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    review.add_argument("--description", help="Reviewed description (apply)")
+    review.add_argument("--label", help="Reviewed name label (apply)")
+    review.add_argument("--keywords", help="Up to 16 Italian keywords, comma separated (apply)")
+    review.add_argument("--description-vs-prompt", type=int, help="Score 1-5 (apply)")
+    review.add_argument("--name-vs-description", type=int, help="Score 1-5 (apply)")
     hide = commands.add_parser(
         "hide-skills", help="Hide plugin skills from Claude's resident list (FSR injects them instead)"
     )
@@ -174,6 +194,23 @@ def agent_main(argv) -> int:
         from .install_agent import uninstall
 
         result = uninstall(args.agent)
+    elif args.command == "review-agents":
+        from . import agent_review
+
+        if args.action in ("show", "apply") and not args.folder:
+            agent_parser().error(f"review-agents {args.action} requires the agent folder")
+        if args.action == "list":
+            result = {"status": "ok", "agent": args.agent, "agents": agent_review.list_agents(args.agent)}
+        elif args.action == "show":
+            result = agent_review.show(args.agent, args.folder)
+        elif args.action == "apply":
+            result = agent_review.apply(
+                args.agent, args.folder, args.description or "", args.label or "",
+                args.description_vs_prompt, args.name_vs_description,
+                keywords=args.keywords,
+            )
+        else:
+            result = agent_review.summary(args.agent)
     elif args.command == "hide-skills":
         from .hide_skills import hide, restore
 
@@ -193,15 +230,25 @@ def agent_main(argv) -> int:
         from . import console_ui
         from .agent_index import init_index
 
+        if args.distilled and args.agent != "claude":
+            agent_parser().error("--distilled requires --agent claude")
+        if args.compound_model and not args.distilled:
+            agent_parser().error("--compound-model requires --distilled")
         console_ui.banner(args.agent)
-        result = init_index(
-            args.agent,
-            project=args.project,
+        options = dict(
             log=lambda m: print(f"  {m}", file=sys.stderr, flush=True),
             if_stale=args.if_stale,
             on_stage=console_ui.on_stage,
             on_item=console_ui.on_item,
         )
+        if args.distilled:
+            from .distilled_index import build_distilled_index
+
+            result = build_distilled_index(
+                args.project or Path.cwd(), model=args.compound_model, **options,
+            )
+        else:
+            result = init_index(args.agent, project=args.project, **options)
         console_ui.done(result)
     sys.stdout.write(serialized(result) + "\n")
     return 0
@@ -209,7 +256,7 @@ def agent_main(argv) -> int:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    if argv and argv[0] in ("install", "uninstall", "init-index", "hide-skills", "hide-agents"):
+    if argv and argv[0] in ("install", "uninstall", "init-index", "hide-skills", "hide-agents", "review-agents"):
         return agent_main(argv)
     args = vars(parser().parse_args(argv))
     source, state = args.pop("source_root"), args.pop("state")

@@ -13,9 +13,14 @@ import sys
 from pathlib import Path
 
 from .agent_index import fsr_home
+from . import learning_agents
 
 MARKER = "fsr-hook.cjs"
 ASSETS = Path(__file__).parent / "assets"
+CLAUDE_HOOK_ASSETS = (
+    "fsr-learning.cjs", "fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json",
+    "fsr-index-profile.cjs", "fsr-candidate-shadow.cjs",
+)
 # Claude Code mod that shrinks the agent listing to the built-in agents (the prompt hook names the relevant
 # others). Loaded through CLAUDE_CODE_PLUGIN_DIRS in the `env` block of ~/.claude/settings.json.
 LISTING_MOD = "fsr-agent-listing"
@@ -55,6 +60,42 @@ Run this command, wait for it to finish and report its JSON summary
 The index is rebuilt from scratch only when the installed skills/agents/commands changed since the last
 build (status "current" means the existing index was reused). It is used by the prompt hook to suggest
 relevant tools before a request reaches you. To force a rebuild, run the command without `--if-stale`. If the command fails, show the error and stop.
+
+## Review agents (optional, resumable)
+
+After the index is built you can review the subagent descriptions and names, one agent at a time.
+Work only on agents whose status is "pending" or "stale"; stop whenever the user asks, because every
+outcome is saved and the review resumes later.
+
+1. List the agents and their status:
+
+```
+"{python}" -m fastskillretrieval review-agents list --agent {agent}
+```
+
+2. For each pending or stale agent, read its description and prompt (the folder looks like `agent--name`):
+
+```
+"{python}" -m fastskillretrieval review-agents show agent--name --agent {agent}
+```
+
+3. Judge the description against the prompt (what the agent really does) and the name against the
+description, scoring each from 1 to 5. If a score is 3 or lower, rewrite the description and/or the name
+label. Limits: name label at most 40 characters, description at most 300 characters (and at least 60);
+shorter means fewer tokens and less noise in the listings. Record the outcome, even when nothing changed
+(then pass the current description and name):
+
+```
+"{python}" -m fastskillretrieval review-agents apply agent--name --agent {agent} --description "..." --label "..." --keywords "..." --description-vs-prompt 4 --name-vs-description 5
+```
+
+`--keywords` takes up to 16 Italian words or short phrases (comma separated, each at most 40 characters)
+that a user would type when asking for this job and that the English description does not contain; no
+proper names of other tools.
+
+A "rejected" status names the broken limit: fix the value and apply again. Originals are never modified.
+When the review is finished, the next `init-index --if-stale` rebuilds the index by itself, because its
+signature includes the review.
 """
 
 
@@ -128,6 +169,16 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
         config["hooks"].pop("SessionStart", None)
     mod = None
     if agent == "claude":
+        learning_agents.commands(home)
+        learning_agents.profiles(home, env)
+        for asset in CLAUDE_HOOK_ASSETS:
+            shutil.copy2(ASSETS / asset, hook.parent / asset)
+        for event, matcher in learning_agents.EVENTS.items():
+            kept = [entry for entry in _entries(config, event) if not _ours(entry)]
+            entry = {"hooks": [{"type": "command", "command": f'node "{hook}" claude', "timeout": 5}]}
+            if matcher:
+                entry["matcher"] = matcher
+            config["hooks"][event] = [*kept, entry]
         mod_dir = fsr_home(env) / "mods" / LISTING_MOD
         if agent_listing:
             # The user's config.json (mode, keep) in the installed copy survives a reinstall.
@@ -161,7 +212,7 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
     if config_file.exists():
         config = _load(config_file)
         removed = False
-        for event in ("UserPromptSubmit", "SessionStart"):
+        for event in ("UserPromptSubmit", "SessionStart", *(learning_agents.EVENTS if agent == "claude" else ())):
             entries = _entries(config, event)
             kept = [entry for entry in entries if not _ours(entry)]
             removed = removed or len(kept) != len(entries)
@@ -176,7 +227,14 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
         _save(config_file, config)
     if command_file.exists():
         command_file.unlink()
-    (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
+    if agent == "claude":
+        learning_agents.commands(home, remove=True)
+        learning_agents.profiles(home, remove=True)
+        for asset in CLAUDE_HOOK_ASSETS:
+            (fsr_home(env) / "hooks" / asset).unlink(missing_ok=True)
+    other_settings, _ = _targets("claude" if agent == "codex" else "codex", home)
+    if not any(_ours(entry) for entry in _entries(_load(other_settings))):
+        (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
     (fsr_home(env) / f"installed-{agent}").unlink(missing_ok=True)
     shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
     return {"status": "ok", "agent": agent, "hook_removed": removed}

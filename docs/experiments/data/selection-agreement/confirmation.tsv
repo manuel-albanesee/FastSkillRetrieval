@@ -1,0 +1,38 @@
+it|agent|agent--kotlin-reviewer|Delega a chi revisiona Kotlin il controllo della cancellazione delle coroutine nel diff Android.
+it|agent|agent--swift-build-resolver|Il linker di Xcode fallisce dopo aver aggiunto un package Swift. Serve un subagent che rimetta in piedi la build.
+it|agent|agent--fastapi-reviewer|Affida la revisione del servizio FastAPI a uno specialista, soprattutto dependency injection e validazione Pydantic.
+it|agent|agent--go-reviewer|Chiedi al subagent Go una review delle goroutine che restano appese dopo la chiusura del canale.
+it|agent|agent--code-simplifier,agent--refactor-cleaner|Vorrei delegare la semplificazione del codice duplicato a uno specialista del refactoring.
+it|command|cmd--flutter-test|Usa il comando ECC che esegue i test dei widget Flutter e controlla la copertura.
+it|command|cmd--instinct-export|Cerco il comando per esportare gli instinct che ho raccolto e condividerli con il team.
+it|command|cmd--update-codemaps|Mi trovi il comando che rigenera le mappe del codice dopo lo spostamento dei moduli?
+it|command|cmd--rust-review|Qual è il comando di review per codice Rust con problemi di ownership e borrowing?
+it|skill|redis-patterns|La cache Redis continua a crescere. Scegliamo TTL ed eviction policy per le chiavi usate dalle sessioni.
+it|skill|django-celery|I task Celery del progetto Django vengono eseguiti due volte dopo un retry. Come li rendo idempotenti?
+it|skill|kotlin-coroutines-flows|Mi serve una skill per passare da callback a Flow con cancellazione strutturata nelle coroutine Kotlin.
+it|skill|terraform-patterns|Organizza i moduli Terraform e lo state remoto per due ambienti distinti.
+it|multi|agent--go-reviewer;cmd--go-test|Delega la review della concorrenza al subagent Go e suggerisci il comando dedicato ai test del modulo Go.
+it|negative||In questa frase cambia «Kotlin review» in «riunione del lunedì».
+it|negative||Il relatore ha detto Redis o Radis? Puoi riascoltare l'audio?
+it|negative||Dammi soltanto il numero di lettere della parola Terraform.
+it|negative||Traduci il titolo «Rust ownership review» per la slide.
+it|negative||Il treno delle diciassette ferma anche a Parma?
+it|negative||Metti tra virgolette il nome del comando Flutter che ho appena scritto.
+it|negative||Copiami solo la seconda riga del messaggio sulle coroutine Kotlin.
+it|negative||Quante vocali ci sono in «contenitore Docker»?
+en|agent|agent--cpp-build-resolver|Delegate the broken C++ CMake build to a specialist who can untangle the linker errors.
+en|agent|agent--vue-reviewer|Ask a Vue subagent to review the watcher cleanup in our composition API component.
+en|agent|agent--python-reviewer|Have a Python subagent review this change to generators and context managers.
+en|command|cmd--kotlin-test|Which installed command runs Kotlin tests for the Gradle module and checks coverage?
+en|command|cmd--instinct-import|Use the command that imports a teammate's exported instincts into this project.
+en|command|cmd--update-docs|Find the command to refresh project documentation after the API changed.
+en|skill|docker-patterns|Slim down our Docker image with a multi-stage build and fix the compose healthcheck.
+en|skill|python-testing|I need a skill on building reusable pytest fixtures and parametrizing the integration suite.
+en|skill|kotlin-exposed-patterns|Rewrite this query using Kotlin Exposed DSL and manage the enclosing transaction.
+en|multi|agent--rust-reviewer;cmd--rust-test|Ask a Rust subagent to review ownership and suggest the installed command that runs the Rust test suite.
+en|negative||Spell the word Kubernetes backwards.
+en|negative||Rewrite the title “Django Celery retries” as a question.
+en|negative||What day of the week was my Docker meeting?
+en|negative||Copy the first line of the note about Terraform modules.
+en|negative||Is Redis written in capitals on the cover of my book?
+en|negative||Convert 42 minutes to seconds.

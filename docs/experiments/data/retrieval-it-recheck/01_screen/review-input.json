@@ -1,0 +1,9 @@
+{
+  "java-build-resolver": ["java build resolver", "Fix Java, Maven and Gradle compilation failures, dependency conflicts and incompatible JDK or compiler versions.", "compilazione java, dipendenze maven, errore gradle, versione jdk"],
+  "typescript-reviewer": ["typescript code reviewer", "Review TypeScript and JavaScript diffs for type safety, asynchronous correctness, validation and idiomatic patterns.", "revisione typescript, sicurezza dei tipi, controllo tipi, operazioni asincrone"],
+  "database-reviewer": ["postgres database reviewer", "Review PostgreSQL migrations, indexes, query plans, schema and row policies for safety and performance.", "revisione postgresql, migrazione database, revisione indici, piano di esecuzione"],
+  "django-reviewer": ["django code reviewer", "Review Django changes for ORM and QuerySet correctness, inefficient queries, migrations, testing and secure defaults.", "revisione django, interrogazioni django, migrazioni django, query lente"],
+  "e2e-runner": ["playwright e2e runner", "Write and run browser end-to-end tests with Playwright, covering user flows, selectors, fixtures and flaky test diagnosis.", "prove end to end, test flusso utente, collaudo browser"],
+  "commit-reviewer": ["conventional commit message", "Draft or check a Conventional Commits message based on staged changes and the repository history.", "messaggio commit, titolo commit, messaggio modifiche staged"],
+  "refactor-cleaner": ["refactor dead code cleaner", "Find and safely remove unreachable code, unused imports, exports and dependencies without changing public behavior.", "codice morto, codice inutilizzato, rimuovere duplicati, import inutilizzati"]
+}

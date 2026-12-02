@@ -1,0 +1,1252 @@
+{
+  "suites": {
+    "it-all": {
+      "single": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 6,
+        "r1": 4,
+        "r3": 6,
+        "mrr": 0.5556,
+        "allRequired": 2,
+        "essentialFound": 7,
+        "essentialTotal": 16,
+        "noise": 17,
+        "negNamed": 2
+      },
+      "control": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 6,
+        "r1": 6,
+        "r3": 6,
+        "mrr": 0.6667,
+        "allRequired": 3,
+        "essentialFound": 8,
+        "essentialTotal": 16,
+        "noise": 13,
+        "negNamed": 2
+      },
+      "proposal": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 7,
+        "r1": 5,
+        "r3": 7,
+        "mrr": 0.6667,
+        "allRequired": 3,
+        "essentialFound": 9,
+        "essentialTotal": 16,
+        "noise": 12,
+        "negNamed": 2
+      }
+    },
+    "it-multi": {
+      "single": {
+        "positives": 7,
+        "negatives": 0,
+        "named": 5,
+        "r1": 3,
+        "r3": 5,
+        "mrr": 0.5714,
+        "allRequired": 1,
+        "essentialFound": 6,
+        "essentialTotal": 14,
+        "noise": 10,
+        "negNamed": 0
+      },
+      "control": {
+        "positives": 7,
+        "negatives": 0,
+        "named": 5,
+        "r1": 5,
+        "r3": 5,
+        "mrr": 0.7143,
+        "allRequired": 2,
+        "essentialFound": 7,
+        "essentialTotal": 14,
+        "noise": 6,
+        "negNamed": 0
+      },
+      "proposal": {
+        "positives": 7,
+        "negatives": 0,
+        "named": 6,
+        "r1": 4,
+        "r3": 6,
+        "mrr": 0.7143,
+        "allRequired": 2,
+        "essentialFound": 8,
+        "essentialTotal": 14,
+        "noise": 5,
+        "negNamed": 0
+      }
+    },
+    "it-single": {
+      "single": {
+        "positives": 2,
+        "negatives": 0,
+        "named": 1,
+        "r1": 1,
+        "r3": 1,
+        "mrr": 0.5,
+        "allRequired": 1,
+        "essentialFound": 1,
+        "essentialTotal": 2,
+        "noise": 1,
+        "negNamed": 0
+      },
+      "control": {
+        "positives": 2,
+        "negatives": 0,
+        "named": 1,
+        "r1": 1,
+        "r3": 1,
+        "mrr": 0.5,
+        "allRequired": 1,
+        "essentialFound": 1,
+        "essentialTotal": 2,
+        "noise": 1,
+        "negNamed": 0
+      },
+      "proposal": {
+        "positives": 2,
+        "negatives": 0,
+        "named": 1,
+        "r1": 1,
+        "r3": 1,
+        "mrr": 0.5,
+        "allRequired": 1,
+        "essentialFound": 1,
+        "essentialTotal": 2,
+        "noise": 1,
+        "negNamed": 0
+      }
+    },
+    "it-negative": {
+      "single": {
+        "positives": 0,
+        "negatives": 3,
+        "named": 0,
+        "r1": 0,
+        "r3": 0,
+        "mrr": 0.0,
+        "allRequired": 0,
+        "essentialFound": 0,
+        "essentialTotal": 0,
+        "noise": 6,
+        "negNamed": 2
+      },
+      "control": {
+        "positives": 0,
+        "negatives": 3,
+        "named": 0,
+        "r1": 0,
+        "r3": 0,
+        "mrr": 0.0,
+        "allRequired": 0,
+        "essentialFound": 0,
+        "essentialTotal": 0,
+        "noise": 6,
+        "negNamed": 2
+      },
+      "proposal": {
+        "positives": 0,
+        "negatives": 3,
+        "named": 0,
+        "r1": 0,
+        "r3": 0,
+        "mrr": 0.0,
+        "allRequired": 0,
+        "essentialFound": 0,
+        "essentialTotal": 0,
+        "noise": 6,
+        "negNamed": 2
+      }
+    },
+    "en-all": {
+      "single": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 4,
+        "r1": 4,
+        "r3": 4,
+        "mrr": 0.4444,
+        "allRequired": 2,
+        "essentialFound": 5,
+        "essentialTotal": 16,
+        "noise": 17,
+        "negNamed": 2
+      },
+      "control": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 4,
+        "r1": 4,
+        "r3": 4,
+        "mrr": 0.4444,
+        "allRequired": 3,
+        "essentialFound": 6,
+        "essentialTotal": 16,
+        "noise": 17,
+        "negNamed": 2
+      },
+      "proposal": {
+        "positives": 9,
+        "negatives": 3,
+        "named": 7,
+        "r1": 7,
+        "r3": 7,
+        "mrr": 0.7778,
+        "allRequired": 6,
+        "essentialFound": 12,
+        "essentialTotal": 16,
+        "noise": 9,
+        "negNamed": 2
+      }
+    },
+    "en-multi": {
+      "single": {
+        "positives": 7,
+        "negatives": 0,
+        "named": 3,
+        "r1": 3,
+        "r3": 3,
+        "mrr": 0.4286,
+        "allRequired": 1,
+        "essentialFound": 4,
+        "essentialTotal": 14,
+        "noise": 9,
+        "negNamed": 0
+      },
+      "control": {
+        "positives": 7,
+        "negatives": 0,
+        "named": 3,
+        "r1": 3,
+        "r3": 3,
+        "mrr": 0.4286,
+        "allRequired": 2,
+        "essentialFound": 5,
+        "essentialTotal": 14,
+        "noise": 9,
+        "negNamed": 0
+      },
+      "proposal": {
+        "positives": 7,
+        "negatives": 0,
+        "named": 6,
+        "r1": 6,
+        "r3": 6,
+        "mrr": 0.8571,
+        "allRequired": 5,
+        "essentialFound": 11,
+        "essentialTotal": 14,
+        "noise": 1,
+        "negNamed": 0
+      }
+    },
+    "en-single": {
+      "single": {
+        "positives": 2,
+        "negatives": 0,
+        "named": 1,
+        "r1": 1,
+        "r3": 1,
+        "mrr": 0.5,
+        "allRequired": 1,
+        "essentialFound": 1,
+        "essentialTotal": 2,
+        "noise": 4,
+        "negNamed": 0
+      },
+      "control": {
+        "positives": 2,
+        "negatives": 0,
+        "named": 1,
+        "r1": 1,
+        "r3": 1,
+        "mrr": 0.5,
+        "allRequired": 1,
+        "essentialFound": 1,
+        "essentialTotal": 2,
+        "noise": 4,
+        "negNamed": 0
+      },
+      "proposal": {
+        "positives": 2,
+        "negatives": 0,
+        "named": 1,
+        "r1": 1,
+        "r3": 1,
+        "mrr": 0.5,
+        "allRequired": 1,
+        "essentialFound": 1,
+        "essentialTotal": 2,
+        "noise": 4,
+        "negNamed": 0
+      }
+    },
+    "en-negative": {
+      "single": {
+        "positives": 0,
+        "negatives": 3,
+        "named": 0,
+        "r1": 0,
+        "r3": 0,
+        "mrr": 0.0,
+        "allRequired": 0,
+        "essentialFound": 0,
+        "essentialTotal": 0,
+        "noise": 4,
+        "negNamed": 2
+      },
+      "control": {
+        "positives": 0,
+        "negatives": 3,
+        "named": 0,
+        "r1": 0,
+        "r3": 0,
+        "mrr": 0.0,
+        "allRequired": 0,
+        "essentialFound": 0,
+        "essentialTotal": 0,
+        "noise": 4,
+        "negNamed": 2
+      },
+      "proposal": {
+        "positives": 0,
+        "negatives": 3,
+        "named": 0,
+        "r1": 0,
+        "r3": 0,
+        "mrr": 0.0,
+        "allRequired": 0,
+        "essentialFound": 0,
+        "essentialTotal": 0,
+        "noise": 4,
+        "negNamed": 2
+      }
+    }
+  },
+  "predictions": [
+    {
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--cpp-reviewer"
+        ],
+        [
+          "cmd--cpp-test"
+        ]
+      ],
+      "expect": [
+        "agent--cpp-reviewer",
+        "cmd--cpp-test"
+      ],
+      "prompt": "Chiedi al subagent C++ di revisionare i puntatori del parser e trova il comando ECC per i test C++.",
+      "single": [
+        "agent--ecc-code-reviewer",
+        "agent--ecc-tdd-guide"
+      ],
+      "control": [
+        "agent--ecc-code-reviewer",
+        "agent--ecc-tdd-guide"
+      ],
+      "proposal": [
+        "agent--ecc-csharp-reviewer",
+        "cmd--cpp-test"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "cmd--kotlin-build"
+        ],
+        [
+          "agent--kotlin-reviewer"
+        ]
+      ],
+      "expect": [
+        "cmd--kotlin-build",
+        "agent--kotlin-reviewer"
+      ],
+      "prompt": "Usa il comando di build Kotlin per diagnosticare Gradle e delega la review Kotlin delle coroutine a un subagent.",
+      "single": [
+        "agent--kotlin-build-resolver",
+        "agent--kotlin-reviewer"
+      ],
+      "control": [
+        "cmd--kotlin-build",
+        "agent--kotlin-reviewer"
+      ],
+      "proposal": [
+        "cmd--kotlin-build",
+        "agent--kotlin-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--flutter-reviewer"
+        ],
+        [
+          "cmd--flutter-review"
+        ]
+      ],
+      "expect": [
+        "agent--flutter-reviewer",
+        "cmd--flutter-review"
+      ],
+      "prompt": "Affida al subagent Flutter la revisione del lifecycle e usa il comando di review Flutter per il resto del diff.",
+      "single": [
+        "agent--flutter-reviewer",
+        "agent--ecc-csharp-reviewer"
+      ],
+      "control": [
+        "agent--flutter-reviewer",
+        "agent--ecc-csharp-reviewer"
+      ],
+      "proposal": [
+        "agent--ecc-csharp-reviewer",
+        "cmd--flutter-review"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "django-celery"
+        ],
+        [
+          "agent--django-build-resolver"
+        ]
+      ],
+      "expect": [
+        "django-celery",
+        "agent--django-build-resolver"
+      ],
+      "prompt": "Carica una skill sulle code Django Celery e chiedi al subagent Django di correggere il guasto di build.",
+      "single": [
+        "agent--django-build-resolver",
+        "django-celery",
+        "agent--django-reviewer",
+        "eve"
+      ],
+      "control": [
+        "django-celery",
+        "agent--django-build-resolver"
+      ],
+      "proposal": [
+        "django-celery",
+        "agent--django-build-resolver"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "terraform-patterns"
+        ],
+        [
+          "agent--network-architect"
+        ]
+      ],
+      "expect": [
+        "terraform-patterns",
+        "agent--network-architect"
+      ],
+      "prompt": "Trova una skill sui moduli Terraform e chiedi al subagent di architettura di rete di progettare la topologia delle subnet.",
+      "single": [
+        "agent--ai-architect",
+        "agent--network-architect",
+        "agent--homelab-architect"
+      ],
+      "control": [
+        "terraform-patterns",
+        "agent--architect"
+      ],
+      "proposal": [
+        "terraform-patterns",
+        "agent--architect"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--vue-reviewer"
+        ],
+        [
+          "cmd--vue-review"
+        ]
+      ],
+      "expect": [
+        "agent--vue-reviewer",
+        "cmd--vue-review"
+      ],
+      "prompt": "Per Vue vorrei prima una revisione del componente dal subagent, poi il comando ECC dedicato alla review Vue.",
+      "single": [
+        "agent--vue-reviewer"
+      ],
+      "control": [
+        "agent--vue-reviewer"
+      ],
+      "proposal": [
+        "agent--vue-reviewer"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "it",
+      "kind": "multi",
+      "groups": [
+        [
+          "cmd--cost-report"
+        ],
+        [
+          "redis-patterns"
+        ]
+      ],
+      "expect": [
+        "cmd--cost-report",
+        "redis-patterns"
+      ],
+      "prompt": "Mi servono il comando per generare il report dei costi della sessione e una skill per configurare Redis.",
+      "single": [
+        "cmd--learn",
+        "cmd--sessions"
+      ],
+      "control": [
+        "cmd--learn",
+        "cmd--sessions"
+      ],
+      "proposal": [
+        "cmd--learn",
+        "cmd--sessions"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "expect": [],
+      "prompt": "Chiedi solo conferma di lettura e copia questa frase: «trova il comando Kotlin e usa una skill Redis».",
+      "single": [
+        "agent--ricerca-haiku",
+        "skill-scout",
+        "agent--conversation-analyzer"
+      ],
+      "control": [
+        "agent--ricerca-haiku",
+        "skill-scout",
+        "agent--conversation-analyzer"
+      ],
+      "proposal": [
+        "agent--ricerca-haiku",
+        "skill-scout",
+        "agent--conversation-analyzer"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "expect": [],
+      "prompt": "Quante lettere ha la parola subagent e quante la parola comando?",
+      "single": [],
+      "control": [],
+      "proposal": [],
+      "attempted": false
+    },
+    {
+      "lang": "it",
+      "kind": "negative",
+      "groups": [],
+      "expect": [],
+      "prompt": "Trova le due occorrenze della parola skill nell'appunto e indicami il numero di riga del comando.",
+      "single": [
+        "agent--ricerca-haiku",
+        "skill-scout",
+        "agent--conversation-analyzer"
+      ],
+      "control": [
+        "agent--ricerca-haiku",
+        "skill-scout",
+        "agent--conversation-analyzer"
+      ],
+      "proposal": [
+        "agent--ricerca-haiku",
+        "skill-scout",
+        "agent--conversation-analyzer"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "it",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--react-reviewer"
+        ]
+      ],
+      "expect": [
+        "agent--react-reviewer"
+      ],
+      "prompt": "Delega al subagent React la revisione del componente e chiedi di spiegare quale comando ha causato il warning.",
+      "single": [
+        "agent--react-reviewer"
+      ],
+      "control": [
+        "agent--react-reviewer"
+      ],
+      "proposal": [
+        "agent--react-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "it",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--rust-build"
+        ]
+      ],
+      "expect": [
+        "cmd--rust-build"
+      ],
+      "prompt": "Usa il comando per sistemare la build Rust e indicami quale parametro Cargo ha selezionato.",
+      "single": [
+        "cmd--rust-test"
+      ],
+      "control": [
+        "cmd--rust-test"
+      ],
+      "proposal": [
+        "cmd--rust-test"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--swift-reviewer"
+        ],
+        [
+          "cmd--test-coverage"
+        ]
+      ],
+      "expect": [
+        "agent--swift-reviewer",
+        "cmd--test-coverage"
+      ],
+      "prompt": "Ask a Swift subagent to review actor isolation and use the command that checks test coverage.",
+      "single": [
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ],
+      "control": [
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ],
+      "proposal": [
+        "agent--swift-reviewer",
+        "cmd--test-coverage"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "cmd--cpp-build"
+        ],
+        [
+          "agent--cpp-reviewer"
+        ]
+      ],
+      "expect": [
+        "cmd--cpp-build",
+        "agent--cpp-reviewer"
+      ],
+      "prompt": "Find the installed C++ build command and ask the C++ subagent to review resource ownership.",
+      "single": [
+        "cf-cli",
+        "nasiko-control-plane",
+        "ito-compute"
+      ],
+      "control": [
+        "cf-cli",
+        "nasiko-control-plane",
+        "ito-compute"
+      ],
+      "proposal": [
+        "cmd--cpp-build",
+        "agent--cpp-reviewer"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--react-build-resolver"
+        ],
+        [
+          "cmd--react-review"
+        ]
+      ],
+      "expect": [
+        "agent--react-build-resolver",
+        "cmd--react-review"
+      ],
+      "prompt": "Delegate the broken React build to a subagent and suggest the installed React review command.",
+      "single": [
+        "orch-fix-defect",
+        "orch-pipeline",
+        "cmd--marketing-campaign"
+      ],
+      "control": [
+        "orch-fix-defect",
+        "orch-pipeline",
+        "cmd--marketing-campaign"
+      ],
+      "proposal": [
+        "agent--react-build-resolver",
+        "cmd--react-review"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "postgres-patterns"
+        ]
+      ],
+      "expect": [
+        "agent--database-reviewer",
+        "postgres-patterns"
+      ],
+      "prompt": "Ask a database subagent to review our PostgreSQL indexes and load a skill on Postgres query patterns.",
+      "single": [
+        "postgres-patterns",
+        "agent--database-reviewer"
+      ],
+      "control": [
+        "agent--database-reviewer",
+        "postgres-patterns"
+      ],
+      "proposal": [
+        "agent--database-reviewer",
+        "postgres-patterns"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "python-testing"
+        ],
+        [
+          "cmd--fastapi-review"
+        ]
+      ],
+      "expect": [
+        "python-testing",
+        "cmd--fastapi-review"
+      ],
+      "prompt": "Load a skill about pytest fixtures and select the FastAPI review command for the API change.",
+      "single": [
+        "cmd--fastapi-review"
+      ],
+      "control": [
+        "python-testing",
+        "cmd--fastapi-review"
+      ],
+      "proposal": [
+        "python-testing",
+        "cmd--fastapi-review"
+      ],
+      "attempted": true
+    },
+    {
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "agent--ruby-reviewer"
+        ],
+        [
+          "cmd--update-codemaps"
+        ]
+      ],
+      "expect": [
+        "agent--ruby-reviewer",
+        "cmd--update-codemaps"
+      ],
+      "prompt": "For this Ruby change I need a subagent review plus the command for updating the code maps.",
+      "single": [
+        "agent--ruby-reviewer"
+      ],
+      "control": [
+        "agent--ruby-reviewer"
+      ],
+      "proposal": [
+        "agent--ruby-reviewer"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "en",
+      "kind": "multi",
+      "groups": [
+        [
+          "redis-patterns"
+        ],
+        [
+          "cmd--kotlin-review"
+        ]
+      ],
+      "expect": [
+        "redis-patterns",
+        "cmd--kotlin-review"
+      ],
+      "prompt": "I want both a Redis caching skill and the installed command for Kotlin code review.",
+      "single": [
+        "cmd--santa-loop"
+      ],
+      "control": [
+        "cmd--santa-loop"
+      ],
+      "proposal": [
+        "cmd--santa-loop"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "expect": [],
+      "prompt": "Find the word subagent in my notes and tell me how many times the word command follows it.",
+      "single": [
+        "skill-stocktake"
+      ],
+      "control": [
+        "skill-stocktake"
+      ],
+      "proposal": [
+        "skill-stocktake"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "expect": [],
+      "prompt": "Does the phrase “ask a subagent and find a command” sound natural in English?",
+      "single": [
+        "cmd--prp-commit",
+        "skill-stocktake",
+        "ui-demo"
+      ],
+      "control": [
+        "cmd--prp-commit",
+        "skill-stocktake",
+        "ui-demo"
+      ],
+      "proposal": [
+        "cmd--prp-commit",
+        "skill-stocktake",
+        "ui-demo"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "en",
+      "kind": "negative",
+      "groups": [],
+      "expect": [],
+      "prompt": "Read the command name out loud and spell the word skill backwards.",
+      "single": [],
+      "control": [],
+      "proposal": [],
+      "attempted": false
+    },
+    {
+      "lang": "en",
+      "kind": "agent",
+      "groups": [
+        [
+          "agent--django-reviewer"
+        ]
+      ],
+      "expect": [
+        "agent--django-reviewer"
+      ],
+      "prompt": "Ask the Django subagent to review the database transaction and explain how the existing command calls it.",
+      "single": [
+        "skill-stocktake",
+        "eve",
+        "database-migrations"
+      ],
+      "control": [
+        "skill-stocktake",
+        "eve",
+        "database-migrations"
+      ],
+      "proposal": [
+        "skill-stocktake",
+        "eve",
+        "database-migrations"
+      ],
+      "attempted": false
+    },
+    {
+      "lang": "en",
+      "kind": "command",
+      "groups": [
+        [
+          "cmd--cpp-test"
+        ]
+      ],
+      "expect": [
+        "cmd--cpp-test"
+      ],
+      "prompt": "Find the C++ test command and tell me whether it accepts a coverage flag.",
+      "single": [
+        "cmd--cpp-test",
+        "cmd--test-coverage"
+      ],
+      "control": [
+        "cmd--cpp-test",
+        "cmd--test-coverage"
+      ],
+      "proposal": [
+        "cmd--cpp-test",
+        "cmd--test-coverage"
+      ],
+      "attempted": false
+    }
+  ],
+  "replayChanges": [
+    {
+      "suite": "fresh-it",
+      "prompt": "Affida a un agent PostgreSQL la revisione dell'indice e carica una skill sulle migrazioni reversibili per documentare il rollback.",
+      "expected": [
+        "agent--database-reviewer",
+        "database-migrations"
+      ],
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "database-migrations"
+        ]
+      ],
+      "control": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "proposal": [
+        "agent--ecc-csharp-reviewer",
+        "database-migrations"
+      ]
+    },
+    {
+      "suite": "fresh-en",
+      "prompt": "Delegate index review to a PostgreSQL agent and load a reversible migration skill to plan rollback.",
+      "expected": [
+        "agent--database-reviewer",
+        "database-migrations"
+      ],
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "database-migrations"
+        ]
+      ],
+      "control": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ],
+      "proposal": [
+        "agent--database-reviewer",
+        "database-migrations"
+      ]
+    },
+    {
+      "suite": "recheck-it",
+      "prompt": "Delega la review della concorrenza al subagent Go e suggerisci il comando dedicato ai test del modulo Go.",
+      "expected": [
+        "agent--go-reviewer",
+        "cmd--go-test"
+      ],
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ],
+        [
+          "cmd--go-test"
+        ]
+      ],
+      "control": [
+        "agent--pr-test-analyzer",
+        "agent--fastapi-reviewer"
+      ],
+      "proposal": [
+        "agent--go-reviewer",
+        "cmd--go-test"
+      ]
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Delega il controllo del diff Kotlin al subagent e suggerisci il comando che lancia i test Kotlin.",
+      "expected": [
+        "agent--kotlin-reviewer",
+        "cmd--kotlin-test"
+      ],
+      "groups": [
+        [
+          "agent--kotlin-reviewer"
+        ],
+        [
+          "cmd--kotlin-test"
+        ]
+      ],
+      "control": [
+        "agent--commit-reviewer",
+        "cmd--kotlin-test"
+      ],
+      "proposal": [
+        "agent--ecc-csharp-reviewer",
+        "cmd--kotlin-test"
+      ]
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Affida l'errore di compilazione Cargo al subagent Rust e indicami il comando per la review Rust prima del merge.",
+      "expected": [
+        "agent--rust-build-resolver",
+        "cmd--rust-review"
+      ],
+      "groups": [
+        [
+          "agent--rust-build-resolver"
+        ],
+        [
+          "cmd--rust-review"
+        ]
+      ],
+      "control": [
+        "agent--rust-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "proposal": [
+        "agent--rust-build-resolver",
+        "cmd--rust-review"
+      ]
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Chiedi al subagent Django di revisionare il middleware, poi carica una skill per i task Celery in Django.",
+      "expected": [
+        "agent--django-reviewer",
+        "django-celery"
+      ],
+      "groups": [
+        [
+          "agent--django-reviewer"
+        ],
+        [
+          "django-celery"
+        ]
+      ],
+      "control": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "proposal": [
+        "agent--django-reviewer",
+        "django-celery"
+      ]
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Carica una skill sui container Docker e delega a un subagent la revisione del codice Python nel worker.",
+      "expected": [
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "groups": [
+        [
+          "docker-patterns"
+        ],
+        [
+          "agent--python-reviewer"
+        ]
+      ],
+      "control": [
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "proposal": [
+        "docker-patterns",
+        "agent--ecc-code-reviewer"
+      ]
+    },
+    {
+      "suite": "target-it",
+      "prompt": "Trova il comando ECC di build per Flutter e chiedi al subagent Flutter di revisionare il widget.",
+      "expected": [
+        "cmd--flutter-build",
+        "agent--flutter-reviewer"
+      ],
+      "groups": [
+        [
+          "cmd--flutter-build"
+        ],
+        [
+          "agent--flutter-reviewer"
+        ]
+      ],
+      "control": [
+        "agent--ecc-code-reviewer",
+        "agent--flutter-reviewer"
+      ],
+      "proposal": [
+        "cmd--flutter-build",
+        "agent--flutter-reviewer"
+      ]
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Delegate the broken Go build to a subagent and use the Go code review command on the patch.",
+      "expected": [
+        "agent--go-build-resolver",
+        "cmd--go-review"
+      ],
+      "groups": [
+        [
+          "agent--go-build-resolver"
+        ],
+        [
+          "cmd--go-review"
+        ]
+      ],
+      "control": [
+        "agent--go-reviewer"
+      ],
+      "proposal": [
+        "agent--go-build-resolver",
+        "cmd--go-review"
+      ]
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Ask a React subagent to review the hooks, then find the installed command to run React tests.",
+      "expected": [
+        "agent--react-reviewer",
+        "cmd--react-test"
+      ],
+      "groups": [
+        [
+          "agent--react-reviewer"
+        ],
+        [
+          "cmd--react-test"
+        ]
+      ],
+      "control": [
+        "agent--react-reviewer"
+      ],
+      "proposal": [
+        "agent--react-reviewer",
+        "cmd--react-test"
+      ]
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Find the Rust build command and delegate the ownership review to a Rust subagent.",
+      "expected": [
+        "cmd--rust-build",
+        "agent--rust-reviewer"
+      ],
+      "groups": [
+        [
+          "cmd--rust-build"
+        ],
+        [
+          "agent--rust-reviewer"
+        ]
+      ],
+      "control": [
+        "agent--rust-reviewer"
+      ],
+      "proposal": [
+        "cmd--rust-build",
+        "agent--rust-reviewer"
+      ]
+    },
+    {
+      "suite": "target-en",
+      "prompt": "Load a skill on building Docker images and suggest the installed command for Python code review.",
+      "expected": [
+        "docker-patterns",
+        "cmd--python-review"
+      ],
+      "groups": [
+        [
+          "docker-patterns"
+        ],
+        [
+          "cmd--python-review"
+        ]
+      ],
+      "control": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ],
+      "proposal": [
+        "docker-patterns",
+        "cmd--python-review"
+      ]
+    }
+  ]
+}

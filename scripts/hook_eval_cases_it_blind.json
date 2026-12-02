@@ -1,0 +1,551 @@
+{
+  "_comment": "Holdout cieco IT (it-mt-001): scritto senza eseguire l'hook ne leggere EXPAND; da non usare per scegliere dizionari o soglie. Etichette dal catalogo (nome + descrizione).",
+  "cases": [
+    {
+      "split": "holdout",
+      "prompt": "Controlla questa pull request prima che la unisca a main",
+      "expect": [
+        "cmd--review-pr",
+        "cmd--code-review",
+        "agent--code-reviewer",
+        "agent--ecc-code-reviewer"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Puoi verificare la sicurezza dell'endpoint di login che ho scritto?",
+      "expect": [
+        "security-review",
+        "agent--security-reviewer",
+        "cmd--security-scan"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Sistema l'errore di compilazione nel mio progetto Rust",
+      "expect": [
+        "agent--rust-build-resolver",
+        "cmd--rust-build"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Preparami un piano per aggiungere la paginazione alle API",
+      "expect": [
+        "cmd--plan",
+        "agent--planner",
+        "api-design"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Voglio scrivere prima i test e poi l'implementazione del calcolo degli sconti",
+      "expect": [
+        "tdd-workflow",
+        "agent--tdd-guide",
+        "agent--ecc-tdd-guide"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Mi serve una migrazione dello schema su Postgres senza fermare il servizio",
+      "expect": [
+        "database-migrations",
+        "postgres-patterns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Come imposto una VPN WireGuard per accedere al mio homelab da fuori casa?",
+      "expect": [
+        "homelab-wireguard-vpn"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Configura Pi-hole come DNS di tutta la rete domestica",
+      "expect": [
+        "homelab-pihole-dns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Vorrei separare la rete di casa in VLAN, una per gli ospiti e una per i dispositivi smart",
+      "expect": [
+        "homelab-vlan-segmentation"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Le sessioni BGP con il provider sembrano instabili, controlla cosa succede",
+      "expect": [
+        "network-bgp-diagnostics",
+        "agent--network-troubleshooter"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Il mio componente React si ridisegna troppe volte, rendilo più veloce",
+      "expect": [
+        "react-performance",
+        "react-best-practices"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Pubblica l'applicazione in produzione",
+      "expect": [
+        "cmd--deploy",
+        "deployment-patterns",
+        "agent--deployment-expert"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Scrivi i test end-to-end per il flusso di pagamento",
+      "expect": [
+        "e2e-testing",
+        "agent--e2e-runner"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Dai un'occhiata al codice Go che ho appena scritto e dimmi cosa migliorare",
+      "expect": [
+        "agent--go-reviewer",
+        "cmd--go-review"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Aggiorna la documentazione dopo le ultime modifiche al codice",
+      "expect": [
+        "cmd--update-docs",
+        "agent--doc-updater"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Le query sul mio database MySQL sono lente, vorrei migliorarle",
+      "expect": [
+        "mysql-patterns",
+        "agent--database-reviewer"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Prepara un Dockerfile e un compose per far girare questa app",
+      "expect": [
+        "docker-patterns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Come strutturo la cache per le sessioni utente con Redis?",
+      "expect": [
+        "redis-patterns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Controlla il mio codice Python e segnala i problemi di stile",
+      "expect": [
+        "agent--python-reviewer",
+        "cmd--python-review",
+        "python-patterns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Verifica che lo schema Prisma sia scritto bene",
+      "expect": [
+        "prisma-patterns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Devo creare una funzione serverless sull'edge di Cloudflare che risponda alle richieste",
+      "expect": [
+        "workers-development",
+        "workers-best-practices",
+        "cloudflare"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Fai in modo che quest'attività parta in automatico ogni ora su Vercel",
+      "expect": [
+        "vercel-schedules"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Portami la mia app Next.js su Cloudflare",
+      "expect": [
+        "nextjs-on-cloudflare",
+        "frameworks-on-cloudflare"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Controlla se la pagina è usabile da chi si affida a uno screen reader",
+      "expect": [
+        "accessibility",
+        "frontend-a11y",
+        "agent--a11y-architect"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Mi serve un sistema di design coerente per i componenti dell'interfaccia",
+      "expect": [
+        "design-system",
+        "frontend-design-direction"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Controlla il codice della mia app Flutter",
+      "expect": [
+        "agent--flutter-reviewer",
+        "cmd--flutter-review",
+        "flutter-dart-code-review"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Salva lo stato di questa sessione così domani riprendo da dove ero",
+      "expect": [
+        "cmd--save-session",
+        "cmd--resume-session"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Prepara il commit con un messaggio nello stile convenzionale",
+      "expect": [
+        "conventional-commit-review",
+        "git-workflow",
+        "cmd--prp-commit"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Cerca falle di sicurezza nel mio progetto Laravel",
+      "expect": [
+        "laravel-security"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Non conosco questo codebase, aiutami a capire come è organizzato",
+      "expect": [
+        "codebase-onboarding",
+        "agent--code-explorer",
+        "code-tour"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Elimina il codice morto e semplifica le parti troppo complicate",
+      "expect": [
+        "agent--refactor-cleaner",
+        "cmd--refactor-clean",
+        "agent--code-simplifier"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Vorrei aggiungere una nuova funzionalità seguendo un flusso guidato",
+      "expect": [
+        "cmd--feature-dev",
+        "orch-add-feature",
+        "cmd--orch-add-feature"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Prima del rilascio controlla che il progetto Spring Boot compili e passi i test",
+      "expect": [
+        "springboot-verification"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Come gestisco gli errori in modo uniforme nel backend?",
+      "expect": [
+        "error-handling",
+        "backend-patterns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "La mia app Swift ha problemi di concorrenza e corse sui dati",
+      "expect": [
+        "swift-concurrency-6-2"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Allinea le chiavi di traduzione tra le lingue dell'app",
+      "expect": [
+        "i18n-sync"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Il sito si carica lentamente, misura le prestazioni e trova i colli di bottiglia",
+      "expect": [
+        "web-perf"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Creami un video animato programmando con Remotion",
+      "expect": [
+        "remotion-video-creation"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Voglio una ricerca approfondita sul mercato dei lettori di e-book",
+      "expect": [
+        "deep-research",
+        "market-research"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Devo realizzare un server MCP per esporre i miei strumenti",
+      "expect": [
+        "mcp-server-patterns"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Scrivi un articolo per il blog sulle tue idee di architettura software",
+      "expect": [
+        "article-writing"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Sistema le variabili d'ambiente del progetto su Vercel",
+      "expect": [
+        "env-vars",
+        "vercel-cli"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Rivedi i test unitari che ho scritto in Kotlin",
+      "expect": [
+        "kotlin-testing",
+        "agent--kotlin-reviewer"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "La build Java con Gradle si rompe, risolvi",
+      "expect": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "cmd--gradle-build"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Aiutami a scegliere con una valutazione ponderata tra due architetture",
+      "expect": [
+        "decisione",
+        "agent--decisione-opus",
+        "council"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Imposta una pipeline di integrazione e rilascio continuo",
+      "expect": [
+        "deployments-cicd"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Dopo il refactoring controlla che non ci siano regressioni e che la qualità sia a posto",
+      "expect": [
+        "cmd--quality-gate",
+        "verification-loop"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "Grazie mille, sei stato molto utile!",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Ciao, come stai oggi?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Perfetto, ci sentiamo domani",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Ok, ho capito",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Che cosa sai fare esattamente?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Puoi rispondermi in modo più breve?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Non mi è chiaro quello che hai detto, puoi ripetere?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Buongiorno, ho una domanda veloce",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Sì, procedi pure",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "No, lascia stare, ci penso io",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Scusa, ho sbagliato a scrivere",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Quanto è lunga la tua risposta precedente?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Che ore sono a Tokyo adesso?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Mi consigli un buon libro di fantascienza?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Qual è la capitale dell'Australia?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Mi racconti una barzelletta?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Cosa significa la parola serendipità?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Sono stanco, oggi è stata una giornata lunga",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Come posso organizzare meglio il mio tempo la mattina?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Perfetto, il test è passato, grazie",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Il commit è andato a buon fine, bene così",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Il server è in produzione da ieri e funziona benissimo",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Ho finito di leggere il codice, mi sembra tutto chiaro",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Il database è quello che usiamo da anni, non mi serve altro",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Python è il mio linguaggio preferito, ma oggi non lavoro",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Il mio collega ha parlato di Docker e Kubernetes alla riunione",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Ho mangiato una pizza mentre il build girava",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Ieri ho discusso di sicurezza con il team, è stato interessante",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "La riunione sul frontend è stata spostata a giovedì",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Il deploy di ieri è andato bene, grazie per l'aiuto",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Cosa ne pensi in generale dei linguaggi tipizzati?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Mi spieghi la differenza tra un array e una lista?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Quanto costa in media un abbonamento a un server?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "Ti ricordi di cosa abbiamo parlato prima?",
+      "expect": []
+    }
+  ]
+}

@@ -505,7 +505,7 @@
       "sha256": "8887afa786ef30de834e7567115d3df71934b343c3d9d849714f8ea43f979ee0"
     }
   ],
-  "config_sha256": "c3389f67b8fd690e82fca0603530cdc7e45cf2b9bf179ffa1ae6453005b8e64d",
+  "config_sha256": "0a6aee9fb0fe5570ccdffba67efe26ac0ada6076ebe5701b3eeba46326102580",
   "client": {
     "name": "claude-code",
     "version": "REPLACE_WITH_OBSERVED_VERSION",

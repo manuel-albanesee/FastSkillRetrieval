@@ -1,0 +1,20 @@
+it|agent--java-reviewer,agent--ecc-java-reviewer;cmd--gradle-build|Chiedi al subagent Java di revisionare il mapper e trova il comando Gradle per ripristinare la build.
+it|agent--flutter-reviewer;cmd--flutter-test|Affida i widget al subagent Flutter per la review e suggerisci il comando Flutter per testare le schermate.
+it|agent--python-reviewer;redis-patterns|Delega la review dei generatori al subagent Python e carica una skill sulle scadenze delle chiavi Redis.
+it|agent--cpp-reviewer;cmd--cpp-build|Chiedi al subagent C++ di revisionare i distruttori e usa il comando C++ per correggere la build.
+it|agent--database-reviewer;docker-patterns|Affida a un subagent la revisione degli indici PostgreSQL e trova una skill per ottimizzare il Dockerfile.
+it|agent--go-reviewer;cmd--go-build|Per il modulo Go servono un subagent per la review e il comando per la build.
+it|agent--swift-reviewer|Chiedi al subagent Swift una review delle modifiche all'actor.
+it||Scrivi solo «comando Flutter e subagent Dart».
+it||Conta le sillabe di Python e del nome Kotlin.
+it||Traduci il titolo «Kotlin subagent and Rust command».
+en|agent--python-reviewer;cmd--python-review|Ask a Python subagent to inspect a generator and find the Python review command for the same change.
+en|agent--kotlin-reviewer;cmd--kotlin-build|Delegate a Kotlin coroutine review to a subagent and suggest the installed Kotlin build command.
+en|agent--swift-build-resolver;docker-patterns|Ask a Swift subagent to fix an Xcode linker failure and load a skill on Docker image layering.
+en|agent--rust-reviewer;cmd--rust-build|Ask a Rust subagent to check the lifetimes and select the Rust command for correcting compilation failures.
+en|agent--database-reviewer;redis-patterns|Ask a subagent to review the PostgreSQL query plan and find a skill for Redis cache expiration.
+en|agent--cpp-reviewer;cmd--cpp-test|I need both the C++ subagent for a code review and the C++ test command.
+en|agent--vue-reviewer|Ask a Vue subagent for a second opinion on our watcher cleanup.
+en||Copy the sentence “ask a Java subagent and use the Kotlin build command”.
+en||How many characters are in the word Swift?
+en||Repeat the title about the Python command and the Redis skill.

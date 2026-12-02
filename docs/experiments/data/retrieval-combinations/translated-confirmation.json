@@ -1,0 +1,210 @@
+{
+  "modelLoadMs": 2610.228670999959,
+  "translationP95Ms": 1106.6810471999697,
+  "variants": {
+    "bm25": {
+      "positives": 22,
+      "negatives": 12,
+      "named": 18,
+      "r1": 7,
+      "r3": 9,
+      "mrr": 0.4266,
+      "allRequired": 18,
+      "essentialFound": 20,
+      "essentialTotal": 24
+    },
+    "concat": {
+      "positives": 22,
+      "negatives": 12,
+      "named": 17,
+      "r1": 8,
+      "r3": 12,
+      "mrr": 0.4732,
+      "allRequired": 17,
+      "essentialFound": 19,
+      "essentialTotal": 24
+    },
+    "separate-rrf": {
+      "positives": 22,
+      "negatives": 12,
+      "named": 21,
+      "r1": 9,
+      "r3": 14,
+      "mrr": 0.5721,
+      "allRequired": 21,
+      "essentialFound": 23,
+      "essentialTotal": 24
+    },
+    "separate-quota": {
+      "positives": 22,
+      "negatives": 12,
+      "named": 20,
+      "r1": 7,
+      "r3": 14,
+      "mrr": 0.4934,
+      "allRequired": 20,
+      "essentialFound": 22,
+      "essentialTotal": 24
+    },
+    "lexical-e5": {
+      "positives": 22,
+      "negatives": 12,
+      "named": 20,
+      "r1": 13,
+      "r3": 15,
+      "mrr": 0.6769,
+      "allRequired": 20,
+      "essentialFound": 22,
+      "essentialTotal": 24
+    },
+    "lexical-e5-mt": {
+      "positives": 22,
+      "negatives": 12,
+      "named": 21,
+      "r1": 14,
+      "r3": 18,
+      "mrr": 0.7443,
+      "allRequired": 21,
+      "essentialFound": 23,
+      "essentialTotal": 24
+    }
+  },
+  "translations": [
+    {
+      "prompt": "Delega a un revisore TypeScript il controllo del diff: il tipo del payload cambia dopo la validazione?",
+      "translation": "Delegation to a TypeScript auditor controlling diff: Does the type of the payload change after validation?"
+    },
+    {
+      "prompt": "Fai intervenire il subagent che sistema le build Java: Maven non risolve la versione del parent nel reactor.",
+      "translation": "Have the subagent that fixes the Java builds intervene: Maven doesn't solve the parent version in the reactor."
+    },
+    {
+      "prompt": "Affida a un agente specializzato in PostgreSQL la revisione dell'indice parziale e del piano EXPLAIN.",
+      "translation": "Entrust a PostgreSQL specialist to revise the partial index and the EXPLAIN plan."
+    },
+    {
+      "prompt": "Chiedi al subagent Playwright di riprodurre il carrello che perde una riga dopo il refresh con due schede aperte.",
+      "translation": "Ask the Playwright subagent to play the cart that loses a line after refresh with two tabs open."
+    },
+    {
+      "prompt": "Mi serve il subagente che revisiona Django: verifica i signal e le transazioni nel diff.",
+      "translation": "I need the subagent reviewing Django, checking the signs and transactions in the diff."
+    },
+    {
+      "prompt": "Delega la correzione al subagent Rust: Cargo non trova il linker della nuova target triple nella CI.",
+      "translation": "Delegate the correction to the subagent Rust: Cargo does not find the linker of the new triple target in the CI."
+    },
+    {
+      "prompt": "Fai scegliere al subagent dei commit un subject che rispecchi il diff staged e il formato Conventional Commits.",
+      "translation": "Have the commit subagent choose a subject that reflects the diff staged and the Conventional Commits format."
+    },
+    {
+      "prompt": "Assegna a un agente specializzato in React la review del diff sui componenti controllati e sullo stato del form.",
+      "translation": "Assign to an agent specialized in React the review of the diff on the controlled components and the status of the form."
+    },
+    {
+      "prompt": "Prepara una migrazione delle fatture reversibile con una colonna in più e backfill a piccoli lotti.",
+      "translation": "Prepare a reversible bill migration with an extra column and backfill to small batches."
+    },
+    {
+      "prompt": "Verifica che l'utente possa raggiungere il menu e chiuderlo usando soltanto Tab ed Escape.",
+      "translation": "Verify that the user can reach the menu and close it using only Tab and Escape."
+    },
+    {
+      "prompt": "Su Vercel fai partire un job alle 06:00 UTC tutti i lunedì e documenta la configurazione.",
+      "translation": "On Vercel start a job at 06:00 UTC every Monday and document the configuration."
+    },
+    {
+      "prompt": "Su Cloudflare dobbiamo tenere un contatore coerente per ogni stanza con Durable Objects. Prepara un esempio.",
+      "translation": "On Cloudflare we must keep a consistent counter for each room with Durable Objects. Prepare an example."
+    },
+    {
+      "prompt": "Registra in un ADR perché abbiamo scelto il polling al posto dei webhook e quali compromessi abbiamo accettato.",
+      "translation": "Register in an ADR because we chose polling instead of webhooks and what compromises we accepted."
+    },
+    {
+      "prompt": "Definisci risorse, codici HTTP e paginazione del nuovo contratto REST per le prenotazioni.",
+      "translation": "Define resources, HTTP codes and pagination of the new REST contract for bookings."
+    },
+    {
+      "prompt": "La latenza è raddoppiata. Prepara un benchmark ripetibile per confrontare il p95 prima e dopo la correzione.",
+      "translation": "Latency is doubled. Prepares a repeatable benchmark to compare p95 before and after correction."
+    },
+    {
+      "prompt": "Prepara un percorso iniziale per chi entra nel repository: punti di ingresso, moduli chiave e comandi per orientarsi.",
+      "translation": "Prepare an initial path for those who enter the repository: input points, key modules and commands to orient themselves."
+    },
+    {
+      "prompt": "Quale comando del catalogo mi fa esaminare una pull request su GitHub prima del merge?",
+      "translation": "What command in the catalog lets me examine a pull request on GitHub before the merge?"
+    },
+    {
+      "prompt": "Mi serve il comando installato che diagnostica una build Gradle fallita dopo l'aggiornamento del wrapper.",
+      "translation": "I need the installed command that diagnoses a failed build Gradle after updating the wrapper."
+    },
+    {
+      "prompt": "Usa il comando specializzato per correggere gli errori di compilazione e vet del modulo Go.",
+      "translation": "Use the specialized command to correct the compile and vet errors of the Go module."
+    },
+    {
+      "prompt": "Suggerisci il comando per rilevare ed eliminare codice morto e import inutilizzati.",
+      "translation": "Suggest the command to detect and delete dead code and unused import."
+    },
+    {
+      "prompt": "Delega il guasto di compilazione Maven al subagent Java e carica una skill di verifica Spring Boot per la regressione.",
+      "translation": "Delegate Maven build failure to subagent Java and charge a Spring Boot verification skill for regression."
+    },
+    {
+      "prompt": "Affida a un agent PostgreSQL la revisione dell'indice e carica una skill sulle migrazioni reversibili per documentare il rollback.",
+      "translation": "Entrust a PostgreSQL agent to review the index and load a skill on reversible migrations to document the rollback."
+    },
+    {
+      "prompt": "Non sistemare la build Gradle. Riporta soltanto la riga che contiene il nome del plugin.",
+      "translation": "Do not fix the Gradle build. It only shows the line containing the plugin name."
+    },
+    {
+      "prompt": "Nell'invito alla riunione sostituisci «review TypeScript» con «revisione rinviata».",
+      "translation": "In the invitation to the meeting, replace \"review TypeScript\" with \"revision postponed.\""
+    },
+    {
+      "prompt": "Ho scritto che la migrazione era già finita o che doveva ancora partire?",
+      "translation": "Did I write that the migration was already over or that it still had to leave?"
+    },
+    {
+      "prompt": "Metti in ordine alfabetico queste etichette: agent, comando, skill, test, Docker.",
+      "translation": "Put these labels in alphabetical order: agent, command, skill, test, Docker."
+    },
+    {
+      "prompt": "Rendi più gentile la frase «correggi subito la build Java».",
+      "translation": "Make the phrase \"correct the Java\" more gentle."
+    },
+    {
+      "prompt": "Come si traduce «rilascio di emergenza» in inglese?",
+      "translation": "How do you translate emergency release into English?"
+    },
+    {
+      "prompt": "Trascrivi il numero della pull request visibile nella schermata.",
+      "translation": "Transcribe the number of the pull request visible on the screen."
+    },
+    {
+      "prompt": "Fai una riga di riepilogo del messaggio precedente e cita le parole cron e Vercel.",
+      "translation": "Make a summary line of the previous message and quote cron and Vercel words."
+    },
+    {
+      "prompt": "Cambia il titolo da «Gradle Debug Session» a «Riunione di giovedì».",
+      "translation": "Change title from \"Gradle Debug Session\" to \"Thursday Reunion.\""
+    },
+    {
+      "prompt": "Il mio collega ha nominato una skill REST durante il pranzo. Scrivi solo «ricevuto».",
+      "translation": "My colleague named a REST skill during lunch."
+    },
+    {
+      "prompt": "Quanto fa il 18 per cento di 340?",
+      "translation": "How much is 18 percent of 340?"
+    },
+    {
+      "prompt": "Duplicami la seconda frase di questo paragrafo su Cloudflare Durable Objects.",
+      "translation": "Duplicate the second sentence of this paragraph on Cloudflare Durable Objects."
+    }
+  ]
+}

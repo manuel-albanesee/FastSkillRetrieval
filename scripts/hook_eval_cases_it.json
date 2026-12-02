@@ -1,0 +1,434 @@
+{
+  "_comment": "Italian prompts for English skills, plus negatives (it/en). Use: node scripts/hook_eval.cjs scripts/hook_eval_cases_it.json. expect: staged index names, any is a correct hit; [] means nothing should be injected. 'split' (dev|holdout) is ignored by hook_eval.cjs: tune on dev, confirm on holdout. Names refer to the maintainer's installed set; labels are manual, review before trusting.",
+  "cases": [
+    {
+      "split": "dev",
+      "prompt": "scrivi un Dockerfile multi-stage per il servizio node",
+      "expect": [
+        "docker-patterns"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "ottimizza questa query postgres lenta aggiungendo un indice",
+      "expect": [
+        "postgres-patterns",
+        "agent--database-reviewer"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "scrivi un manifest kubernetes con le liveness probe e i limiti di risorse",
+      "expect": [
+        "kubernetes-patterns"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "prepara una migrazione del database per aggiungere una colonna senza downtime",
+      "expect": [
+        "database-migrations"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "usa la cache a runtime con invalidazione per tag nelle funzioni vercel",
+      "expect": [
+        "runtime-cache"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "aggiungi regole waf e limitazione delle richieste al firewall di vercel",
+      "expect": [
+        "vercel-firewall"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "voglio un rilascio graduale con feature flag e percentuale di utenti",
+      "expect": [
+        "vercel-flags",
+        "flags-sdk"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "scrivi test end to end con playwright per il flusso di login",
+      "expect": [
+        "e2e-testing",
+        "agent--e2e-runner"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "configura un vpn wireguard sul router di casa",
+      "expect": [
+        "homelab-wireguard-vpn"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "separa la rete di casa in vlan distinte per ospiti e dispositivi iot",
+      "expect": [
+        "homelab-vlan-segmentation"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "diagnostica perché il peering bgp tra i due router non sale",
+      "expect": [
+        "network-bgp-diagnostics",
+        "agent--network-troubleshooter"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "scrivi i test con pytest per il modulo parser",
+      "expect": [
+        "python-testing",
+        "tdd-workflow",
+        "agent--tdd-guide",
+        "agent--ecc-tdd-guide"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "fai una revisione di sicurezza del codice prima del rilascio",
+      "expect": [
+        "security-review",
+        "security-scan",
+        "agent--security-reviewer"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "mantieni lo stato di una chat con un durable object su cloudflare workers",
+      "expect": [
+        "durable-objects",
+        "workers-development"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "metti in coda l'invio delle email con tentativi ripetuti e chiavi di idempotenza",
+      "expect": [
+        "queues"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "implementa l'autenticazione con clerk in un'app next",
+      "expect": [
+        "auth"
+      ]
+    },
+    {
+      "split": "holdout",
+      "prompt": "questo componente react si ridisegna troppo spesso, trova il collo di bottiglia",
+      "expect": [
+        "react-performance",
+        "react-best-practices"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "configura una pipeline di integrazione continua per il deploy automatico",
+      "expect": [
+        "deployments-cicd",
+        "cmd--deploy"
+      ]
+    },
+    {
+      "split": "dev",
+      "prompt": "grazie, perfetto così",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "ok vai avanti con il prossimo passo",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "cosa intendi con l'ultimo punto?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "riassumi in tre righe quello che hai appena fatto",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "traduci questo paragrafo in inglese",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "rinomina la variabile x in count",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "mostrami il contenuto del file readme",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "aggiungi una riga vuota alla fine del file",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "puoi spiegarmi meglio il motivo di questa scelta?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "annulla l'ultima modifica che hai fatto",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "quanto tempo ci vuole ancora?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "sì, procedi pure con quello che hai proposto",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "thanks, that works",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "continue with the next step",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "what did you change in the last commit?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "rename this variable to count",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "show me the readme file",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "add a blank line at the end of the file",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "summarize what you just did in three lines",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "why did you choose that approach?",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "can you explain that again?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "undo the last edit",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "print the current directory",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "yes please go ahead",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "come si può migliorare il retrivial delle skill e degli agenti da italiano a inglese ? cosa non sto considerando ancora ?",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "continua pure con il prossimo passo",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "va bene, procediamo piano piano",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "me ne faccio carico io, tu aspetta",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "ok sì, fallo",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "controlla di aver capito bene prima di rispondere",
+      "expect": []
+    },
+    {
+      "split": "dev",
+      "prompt": "il progetto mi piace, grazie",
+      "expect": []
+    },
+    {
+      "split": "holdout",
+      "prompt": "questi dati mi sembrano giusti",
+      "expect": []
+    },
+    {
+      "prompt": "monitora il rilascio in produzione e torna indietro se le metriche peggiorano",
+      "expect": [
+        "canary-watch",
+        "deployment-patterns"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "prepara il rilascio open source del repository togliendo i segreti",
+      "expect": [
+        "opensource-pipeline"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "il rilascio di ieri è andato bene, grazie",
+      "expect": [],
+      "split": "dev"
+    },
+    {
+      "prompt": "la pagina è lenta sotto carico, migliora le prestazioni web",
+      "expect": [
+        "web-perf",
+        "agent--performance-optimizer"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "prendo io in carico la revisione, tu fermati",
+      "expect": [],
+      "split": "dev"
+    },
+    {
+      "prompt": "deploya l'app su vercel in produzione",
+      "expect": [
+        "cmd--deploy",
+        "deployments-cicd",
+        "vercel-cli"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "mergia il branch e risolvi i conflitti",
+      "expect": [
+        "git-workflow"
+      ],
+      "split": "holdout"
+    },
+    {
+      "prompt": "committa le modifiche con un messaggio convenzionale",
+      "expect": [
+        "conventional-commit-review",
+        "cmd--prp-commit",
+        "git-workflow"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "refactora questo modulo eliminando il codice morto",
+      "expect": [
+        "agent--refactor-cleaner",
+        "cmd--refactor-clean"
+      ],
+      "split": "holdout"
+    },
+    {
+      "prompt": "debugga l'agente che si blocca in un ciclo infinito",
+      "expect": [
+        "agent-introspection-debugging"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "pusha il branch e apri una pull request",
+      "expect": [
+        "cmd--pr"
+      ],
+      "split": "holdout"
+    },
+    {
+      "prompt": "fixa gli errori di compilazione in rust",
+      "expect": [
+        "agent--rust-build-resolver",
+        "cmd--rust-build"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "linta il codice e sistema gli avvisi",
+      "expect": [
+        "plankton-code-quality",
+        "verification-loop"
+      ],
+      "split": "holdout"
+    },
+    {
+      "prompt": "fermati e aspettami un attimo",
+      "expect": [],
+      "split": "dev"
+    },
+    {
+      "prompt": "ripetimelo con parole più semplici",
+      "expect": [],
+      "split": "holdout"
+    },
+    {
+      "prompt": "correggi gli avvisi del compilatore go",
+      "expect": [
+        "agent--go-build-resolver",
+        "cmd--go-build"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "valuta l'impatto delle modifiche prima del merge",
+      "expect": [
+        "change-impact"
+      ],
+      "split": "dev"
+    },
+    {
+      "prompt": "annulla le modifiche di prima",
+      "expect": [],
+      "split": "dev"
+    },
+    {
+      "prompt": "ho ricevuto il tuo messaggio, grazie",
+      "expect": [],
+      "split": "dev"
+    }
+  ]
+}

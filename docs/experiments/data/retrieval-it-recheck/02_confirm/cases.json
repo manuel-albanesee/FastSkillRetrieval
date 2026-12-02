@@ -1,0 +1,345 @@
+{
+  "cases": [
+    {
+      "language": "it",
+      "expect": [
+        "docker-patterns"
+      ],
+      "prompt": "Metti l'app Node in un container Docker con due stadi e un'immagine finale senza dipendenze di sviluppo."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "database-migrations",
+        "postgres-patterns"
+      ],
+      "prompt": "Come aggiungiamo una colonna obbligatoria alla tabella PostgreSQL degli ordini senza bloccare le scritture durante la migrazione?"
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "cmd--gradle-build"
+      ],
+      "prompt": "Da quando abbiamo cambiato JDK, gradlew si ferma su Unsupported class file major version. Sistemami la build."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--typescript-reviewer",
+        "agent--ecc-typescript-reviewer"
+      ],
+      "prompt": "Nel diff TypeScript controlla se l'unione discriminata è esaustiva e se abbiamo introdotto qualche cast insicuro."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "accessibility",
+        "frontend-a11y"
+      ],
+      "prompt": "Il focus sparisce quando chiudo la modale. Verifica il percorso da tastiera e correggi il ripristino del focus."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "e2e-testing",
+        "agent--e2e-runner"
+      ],
+      "prompt": "Copri con Playwright la modifica della password e verifica che le vecchie credenziali vengano rifiutate."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "django-patterns",
+        "agent--django-reviewer"
+      ],
+      "prompt": "La lista ordini Django fa una query per cliente su ogni riga. Rivedi le QuerySet e risolvi l'N+1."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "rust-testing",
+        "rust-patterns",
+        "agent--rust-reviewer"
+      ],
+      "prompt": "In Rust il test fallisce perché la closure sposta il valore. Controlla ownership e borrow nel diff."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "api-design",
+        "contract-first"
+      ],
+      "prompt": "Definisci il contratto REST per la ricerca dei pagamenti, inclusi cursori di paginazione ed errori."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "architecture-decision-records"
+      ],
+      "prompt": "Documenta la scelta fra coda persistente e chiamata sincrona in un ADR con vincoli e conseguenze."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--go-build-resolver",
+        "cmd--go-build"
+      ],
+      "prompt": "Compila il servizio Go. Dopo il cambio di modulo abbiamo errori di import e avvisi di go vet da risolvere."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "python-testing",
+        "tdd-workflow",
+        "agent--tdd-guide",
+        "agent--ecc-tdd-guide"
+      ],
+      "prompt": "Aggiungi con pytest un test parametrizzato per i decimali che arrivano come stringhe vuote."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "benchmark-optimization-loop",
+        "benchmark",
+        "latency-critical-systems"
+      ],
+      "prompt": "Il p95 del servizio è salito dopo l'ultimo deploy. Imposta un benchmark riproducibile e misura le varianti di ottimizzazione."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "kubernetes-patterns"
+      ],
+      "prompt": "Il container Kubernetes riparte durante l'avvio a freddo. Scrivi le probe di startup e readiness nel manifest."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--commit-reviewer",
+        "conventional-commit-review",
+        "cmd--prp-commit"
+      ],
+      "prompt": "Dalle modifiche staged ricava un messaggio Conventional Commit che indichi il breaking change."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "codebase-onboarding",
+        "code-tour",
+        "agent--explore"
+      ],
+      "prompt": "Fammi una guida per un nuovo collega che deve orientarsi nella codebase e trovare i punti d'ingresso."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent-eval",
+        "eval-harness"
+      ],
+      "prompt": "Mi serve un protocollo per confrontare due agenti di coding con casi ripetibili e criteri pass/fail."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--react-reviewer",
+        "cmd--react-review",
+        "react-performance"
+      ],
+      "prompt": "Rivedi questa modifica React. Un useEffect si riattiva a ogni render e la pagina inizia a scattare."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "database-migrations"
+      ],
+      "prompt": "Prepariamo il rollback della migrazione: il rilascio deve poter tornare al vecchio schema senza perdere le righe scritte."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--refactor-cleaner",
+        "cmd--refactor-clean"
+      ],
+      "prompt": "Pulisci il codice morto e gli import inutilizzati senza alterare il comportamento pubblico."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Ok, tieni per buona la seconda proposta. Aspetta a fare modifiche."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Il nome del progetto è già nel messaggio precedente?"
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Aggiungi una virgola alla frase «il rilascio slitta a domani»."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Ho detto che il deploy è finito? Riportami la frase esatta."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Da questo screenshot trascrivi il totale, grazie."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Quanto fa il 12 per cento di 253?"
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "L'errore che hai citato era nel primo log o nel secondo? Rispondi solo primo o secondo."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Traduci in inglese «la rete del treno va e viene»."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Scrivi in minuscolo la stringa POSTGRES_TEST_DATABASE."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Nel paragrafo sulla qualità sostituisci «test unitari» con «prove unitarie»."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Chi dei tre aveva detto «prima la revisione del codice»? Usa solo i messaggi sopra."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Per ora il comando docker build è solo un esempio. Formattalo con un blocco di codice."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Riordina alfabeticamente queste parole: lint, build, test, commit."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Accorcia il titolo «Architettura del servizio e storicizzazione delle migrazioni»."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Confermi che ti ho già mandato il link della PR? Rispondi sì o no."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Rimandami il punto 3 dell'elenco precedente senza aggiungere testo."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Non avviare il benchmark. Mi serve solo la definizione di percentile in una frase."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Nella frase «l'agent fa la review» sostituisci agent con assistente."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Riscrivi questa nota usando il tu: «Si prega di aggiornare la documentazione»."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Il cliente chiama Scala il suo cane. Segnalo per la scheda anagrafica, tutto qui."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "database-migrations",
+        "postgres-patterns"
+      ],
+      "prompt": "Plan a PostgreSQL backfill with dual writes and a reversible column cutover."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "kubernetes-patterns"
+      ],
+      "prompt": "Write a Kubernetes manifest with startup and readiness probes that tolerate a slow initial load."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "agent--rust-reviewer",
+        "cmd--rust-review",
+        "rust-patterns"
+      ],
+      "prompt": "Review the Rust change for unsafe lifetime assumptions and ownership of the returned iterator."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "python-testing",
+        "tdd-workflow",
+        "agent--tdd-guide"
+      ],
+      "prompt": "Add parametrized pytest fixtures and regression tests for the timestamp parser."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "architecture-decision-records"
+      ],
+      "prompt": "Write an ADR comparing persistent queues and synchronous calls for this service."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "docker-patterns"
+      ],
+      "prompt": "Build a multi-stage Dockerfile for a minimal Node runtime image."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "In the second paragraph replace the phrase database migration with schema update."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Format the text git commit --amend as inline code."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Hold off on changes. Can you repeat line two as written?"
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "I have deployed the Docker image already. Translate only that sentence into Italian."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Was pytest one of the three words I dictated?"
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Which option did I pick last time?"
+    }
+  ]
+}

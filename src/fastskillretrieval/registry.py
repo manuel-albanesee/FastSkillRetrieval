@@ -32,7 +32,7 @@ from .packages import (
     supported_instructions,
 )
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DETAIL_LIMIT = 100_000_000
 SCHEMA = """
 CREATE TABLE config(key TEXT PRIMARY KEY,value TEXT NOT NULL) STRICT;
@@ -61,7 +61,8 @@ CREATE TABLE entries(
  descriptor_revision TEXT NOT NULL REFERENCES descriptor_revisions(id),
  manifest TEXT NOT NULL,PRIMARY KEY(catalog_id,capability_id)) STRICT;
 CREATE VIRTUAL TABLE capability_fts USING fts5(
- capability_id UNINDEXED,description,capabilities,use_when,aliases,technologies);
+ capability_id UNINDEXED,description,capabilities,use_when,aliases,technologies,
+ tokenize='porter unicode61');
 CREATE TABLE sessions(id TEXT PRIMARY KEY,spent INTEGER NOT NULL DEFAULT 0,
  pins TEXT NOT NULL DEFAULT '{}') STRICT;
 CREATE TABLE emissions(session_id TEXT NOT NULL,capability_id TEXT NOT NULL,
@@ -92,7 +93,7 @@ CREATE TABLE findings(capability_id TEXT NOT NULL,reason TEXT NOT NULL,
  PRIMARY KEY(capability_id,reason)) STRICT;
 CREATE TABLE admissions(capability_id TEXT PRIMARY KEY,at REAL NOT NULL,
  search_baseline INTEGER NOT NULL,retrieval_baseline INTEGER NOT NULL) STRICT;
-PRAGMA user_version=2;
+PRAGMA user_version=3;
 """
 
 

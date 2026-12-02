@@ -1,0 +1,320 @@
+{
+  "cases": [
+    {
+      "language": "it",
+      "expect": [
+        "agent--python-reviewer",
+        "cmd--python-review"
+      ],
+      "prompt": "Mi fai una revisione di questo diff Python? Guarda soprattutto i context manager e le eccezioni che rischiano di sparire."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "django-celery"
+      ],
+      "prompt": "Nel worker Celery di Django dobbiamo evitare doppi invii quando una task viene ritentata. Rivedi acknowledgements e retry."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "springboot-tdd",
+        "springboot-verification"
+      ],
+      "prompt": "Nel servizio Spring Boot voglio un test di integrazione con Testcontainers per il repository ordini e la sua query più costosa."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "kubernetes-patterns"
+      ],
+      "prompt": "Su Kubernetes aggiungi un budget di interruzione e distribuisci le repliche su nodi diversi durante il rollout."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "security-review",
+        "agent--security-reviewer"
+      ],
+      "prompt": "Rivedi i controlli di autorizzazione: un utente non deve leggere una fattura degli altri clienti."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "python-patterns"
+      ],
+      "prompt": "Trasforma questa funzione Python in un context manager che rilasci il file anche se scatta un'eccezione."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "git-workflow",
+        "agent--commit-reviewer"
+      ],
+      "prompt": "Spiega come riorganizzare gli ultimi quattro commit locali prima di aprire la PR e scrivi il messaggio finale."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "e2e-testing",
+        "agent--e2e-runner"
+      ],
+      "prompt": "Prepara una prova Playwright per il carrello: colora un prodotto esaurito e impedisci il completamento della vendita."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "accessibility",
+        "frontend-a11y"
+      ],
+      "prompt": "Nel form i messaggi di errore compaiono a vista ma lo screen reader non li annuncia. Sistemali e verifica la tastiera."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--go-reviewer",
+        "cmd--go-review",
+        "golang-patterns"
+      ],
+      "prompt": "Prima del merge guarda la goroutine Go e controlla se il canale si chiude quando la richiesta viene annullata."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--rust-build-resolver",
+        "cmd--rust-build"
+      ],
+      "prompt": "Dopo l'aggiornamento delle dipendenze cargo build non trova più una feature del crate. Analizza e correggi."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "api-design",
+        "contract-first"
+      ],
+      "prompt": "Progetta l'endpoint REST che accetta richieste idempotenti di rimborso e restituisce un ID tracciabile."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "postgres-patterns",
+        "agent--database-reviewer"
+      ],
+      "prompt": "La query PostgreSQL fa un sequential scan su venti milioni di fatture. Leggi il piano di esecuzione e verifica quali indici aiutano."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "docker-patterns"
+      ],
+      "prompt": "Riduci le dimensioni dell'immagine Docker del servizio e mantieni riutilizzabili i layer delle dipendenze."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--react-reviewer",
+        "cmd--react-review",
+        "react-testing"
+      ],
+      "prompt": "Mi controlli il nuovo componente React? Il valore del form si azzera dopo aver cambiato tab."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "benchmark-optimization-loop",
+        "benchmark"
+      ],
+      "prompt": "Imposta una misura ripetibile delle prestazioni per il parser e confronta l'impatto della cache sul tempo di esecuzione."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "architecture-decision-records",
+        "hexagonal-architecture"
+      ],
+      "prompt": "Prima di separare il dominio dai client HTTP, registra in un ADR le alternative per l'architettura e i loro costi."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent-introspection-debugging"
+      ],
+      "prompt": "Il mio agente continua a rientrare nella stessa fase anche dopo un esito positivo. Segui il loop nei log e trovane la causa."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "database-migrations"
+      ],
+      "prompt": "Prepara una migrazione che aggiunge un indice univoco alla colonna email senza interrompere il servizio."
+    },
+    {
+      "language": "it",
+      "expect": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "cmd--gradle-build"
+      ],
+      "prompt": "Sul CI la compilazione Gradle smette di funzionare mentre in locale passa. Isola le versioni di Java e del plugin."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Nella nota interna cambia «revisione del codice» in «attività completata». Il resto lascialo com'è."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Da quando abbiamo rinominato la chat, qual è il suo titolo?"
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Mi copi la riga del messaggio in cui cito il file Docker senza aggiungere spiegazioni?"
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "L'immagine che hai appena mostrato era del servizio web o del database? Dimmelo in una parola."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Ho già sistemato il problema con il test. Scrivi solo «ricevuto»."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Dicevo che il team Go avrà la riunione giovedì. Mettimi la frase al futuro."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Fa' una lista con queste tre etichette: migrazione, rollback, indice."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Quello è il nome del plugin, non il nome del progetto. Correggilo nel titolo."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Trascrivi il valore p95 da questa tabella, senza fare calcoli."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Come si scrive al plurale «architettura del servizio»?"
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Converti la frase «la build è rossa» in una forma adatta a una mail."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Il README menziona un canale Telegram o Discord? Guarda il testo che ti ho incollato."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Non volevo un altro esempio. Ridimmi in una frase cosa hai appena scritto."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Associa «tester», «revisore» e «architetto» a una lettera in ordine alfabetico."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "La stringa esatta del titolo è Python Memory Tests. Riportala senza virgolette."
+    },
+    {
+      "language": "it",
+      "expect": [],
+      "prompt": "Nella tabella precedente cambia soltanto il nome della colonna «prestazioni»."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "postgres-patterns",
+        "agent--database-reviewer"
+      ],
+      "prompt": "Diagnose an unexpected sequential scan on a large PostgreSQL table using its execution plan."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "agent--react-reviewer",
+        "cmd--react-review",
+        "react-testing"
+      ],
+      "prompt": "Review a React tab switch that resets the form state."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "springboot-tdd",
+        "springboot-verification"
+      ],
+      "prompt": "Write a Spring Boot integration test for the query behind the orders repository."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "agent--go-reviewer",
+        "cmd--go-review",
+        "golang-patterns"
+      ],
+      "prompt": "Review the Go changes for cancellation when the request returns early."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "agent-introspection-debugging"
+      ],
+      "prompt": "Trace an agent that repeats the same completed step after each response."
+    },
+    {
+      "language": "en",
+      "expect": [
+        "accessibility",
+        "frontend-a11y"
+      ],
+      "prompt": "Check why screen readers miss the form error and verify keyboard navigation."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Replace «code review complete» with «done» in the note I pasted."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "I said the Go team meets Thursday. Rewrite just that in the future tense."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "What title did I give the chat?"
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Make a bulleted list from these labels: migration, rollback, index."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Copy the exact line that mentions the Docker image."
+    },
+    {
+      "language": "en",
+      "expect": [],
+      "prompt": "Transcribe the p95 value from the table above."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+it|agent|agent--typescript-reviewer,agent--ecc-typescript-reviewer|Delega a un revisore TypeScript il controllo del diff: il tipo del payload cambia dopo la validazione?
+it|agent|agent--java-build-resolver,agent--ecc-java-build-resolver|Fai intervenire il subagent che sistema le build Java: Maven non risolve la versione del parent nel reactor.
+it|agent|agent--database-reviewer|Affida a un agente specializzato in PostgreSQL la revisione dell'indice parziale e del piano EXPLAIN.
+it|agent|agent--e2e-runner|Chiedi al subagent Playwright di riprodurre il carrello che perde una riga dopo il refresh con due schede aperte.
+it|agent|agent--django-reviewer|Mi serve il subagente che revisiona Django: verifica i signal e le transazioni nel diff.
+it|agent|agent--rust-build-resolver|Delega la correzione al subagent Rust: Cargo non trova il linker della nuova target triple nella CI.
+it|agent|agent--commit-reviewer|Fai scegliere al subagent dei commit un subject che rispecchi il diff staged e il formato Conventional Commits.
+it|agent|agent--react-reviewer|Assegna a un agente specializzato in React la review del diff sui componenti controllati e sullo stato del form.
+it|skill|database-migrations|Prepara una migrazione delle fatture reversibile con una colonna in più e backfill a piccoli lotti.
+it|skill|accessibility,frontend-a11y|Verifica che l'utente possa raggiungere il menu e chiuderlo usando soltanto Tab ed Escape.
+it|skill|vercel-schedules|Su Vercel fai partire un job alle 06:00 UTC tutti i lunedì e documenta la configurazione.
+it|skill|durable-objects|Su Cloudflare dobbiamo tenere un contatore coerente per ogni stanza con Durable Objects. Prepara un esempio.
+it|skill|architecture-decision-records|Registra in un ADR perché abbiamo scelto il polling al posto dei webhook e quali compromessi abbiamo accettato.
+it|skill|api-design,contract-first|Definisci risorse, codici HTTP e paginazione del nuovo contratto REST per le prenotazioni.
+it|skill|benchmark-optimization-loop,benchmark|La latenza è raddoppiata. Prepara un benchmark ripetibile per confrontare il p95 prima e dopo la correzione.
+it|skill|codebase-onboarding,code-tour|Prepara un percorso iniziale per chi entra nel repository: punti di ingresso, moduli chiave e comandi per orientarsi.
+it|command|cmd--review-pr|Quale comando del catalogo mi fa esaminare una pull request su GitHub prima del merge?
+it|command|cmd--gradle-build|Mi serve il comando installato che diagnostica una build Gradle fallita dopo l'aggiornamento del wrapper.
+it|command|cmd--go-build|Usa il comando specializzato per correggere gli errori di compilazione e vet del modulo Go.
+it|command|cmd--refactor-clean|Suggerisci il comando per rilevare ed eliminare codice morto e import inutilizzati.
+it|multi|agent--java-build-resolver,agent--ecc-java-build-resolver;springboot-tdd,springboot-verification|Delega il guasto di compilazione Maven al subagent Java e carica una skill di verifica Spring Boot per la regressione.
+it|multi|agent--database-reviewer;database-migrations|Affida a un agent PostgreSQL la revisione dell'indice e carica una skill sulle migrazioni reversibili per documentare il rollback.
+it|negative||Non sistemare la build Gradle. Riporta soltanto la riga che contiene il nome del plugin.
+it|negative||Nell'invito alla riunione sostituisci «review TypeScript» con «revisione rinviata».
+it|negative||Ho scritto che la migrazione era già finita o che doveva ancora partire?
+it|negative||Metti in ordine alfabetico queste etichette: agent, comando, skill, test, Docker.
+it|negative||Rendi più gentile la frase «correggi subito la build Java».
+it|negative||Come si traduce «rilascio di emergenza» in inglese?
+it|negative||Trascrivi il numero della pull request visibile nella schermata.
+it|negative||Fai una riga di riepilogo del messaggio precedente e cita le parole cron e Vercel.
+it|negative||Cambia il titolo da «Gradle Debug Session» a «Riunione di giovedì».
+it|negative||Il mio collega ha nominato una skill REST durante il pranzo. Scrivi solo «ricevuto».
+it|negative||Quanto fa il 18 per cento di 340?
+it|negative||Duplicami la seconda frase di questo paragrafo su Cloudflare Durable Objects.
+en|agent|agent--typescript-reviewer,agent--ecc-typescript-reviewer|Ask the TypeScript subagent to review unsafe narrowing in the staged async handler.
+en|agent|agent--database-reviewer|Delegate review of the PostgreSQL partial index and execution plan to a specialist agent.
+en|agent|agent--e2e-runner|Ask the Playwright agent to reproduce a cart losing an item after refresh across two browser tabs.
+en|agent|agent--java-build-resolver,agent--ecc-java-build-resolver|Delegate the failing Maven reactor to the Java build agent. The parent POM cannot be resolved.
+en|skill|database-migrations|Plan a reversible schema migration with a backfill in small batches and an explicit rollback point.
+en|skill|architecture-decision-records|Write an ADR documenting the polling versus webhook choice and its trade-offs.
+en|skill|accessibility,frontend-a11y|Verify that the menu can be reached and closed with just Tab and Escape, including focus restoration.
+en|skill|kubernetes-patterns|Write the Kubernetes readiness and startup probes for a service with a slow initialization.
+en|command|cmd--review-pr|Find the installed command for reviewing a GitHub pull request before merge.
+en|command|cmd--go-build|Use the dedicated installed command to fix Go compile and vet failures.
+en|multi|agent--database-reviewer;database-migrations|Delegate index review to a PostgreSQL agent and load a reversible migration skill to plan rollback.
+en|negative||Do not fix the Gradle build. Copy the sentence that contains the plugin name.
+en|negative||Replace “TypeScript review” with “meeting moved” in the title.
+en|negative||Translate “the build needs a Java upgrade” into Italian.
+en|negative||Put these labels in alphabetical order: agent, command, skill, test, Docker.
+en|negative||Did I say the migration was done or still pending?
+en|negative||Transcribe the number of the pull request from the screenshot.
+en|negative||Repeat the second sentence of the note about Durable Objects.
+en|negative||How much is 18 percent of 340?
