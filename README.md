@@ -1,294 +1,179 @@
 # FastSkillRetrieval
 
-**Local, versioned capability retrieval for coding agents.**
-Index skills, subagents and workflows once, then find the few that matter for a request
-in milliseconds. No LLM calls, no network, no API keys.
+## Retrieval di skill, subagent e comandi in tutto il catalogo
 
-![Python 3.13](https://img.shields.io/badge/python-3.13-blue)
-![SQLite FTS5](https://img.shields.io/badge/search-SQLite%20FTS5%20%2F%20BM25-green)
-![MCP stdio](https://img.shields.io/badge/interface-CLI%20%2B%20MCP%20stdio-lightgrey)
+**FastSkillRetrieval (FSR) parte dalla tua richiesta e cerca nell’intero catalogo locale indicizzato, soprattutto tra skill e subagent, oltre che tra i comandi slash.** Include le risorse rilevate nell’installazione utente, nel progetto e nei plugin abilitati. Prima che Claude Code elabori il messaggio, FSR gli segnala le risorse più pertinenti. Puoi descrivere il lavoro da fare senza ricordare il nome esatto della skill o del subagent.
 
-Technical documentation lives in the [wiki](https://github.com/manuel-albanesee/FastSkillRetrieval/wiki).
+**Perché serve anche in Claude Code.** Claude usa le descrizioni delle skill e dei subagent per capire quando chiamarli. Quando il catalogo delle skill supera il budget del contesto, Claude Code conserva i nomi ma omette alcune descrizioni. Anche le descrizioni dei subagent occupano spazio nel contesto. L’indice di FSR permette di cercare una risorsa anche quando la sua descrizione è assente dal contesto della sessione. [Documentazione Claude Code sulle skill](https://code.claude.com/docs/en/skills) · [Documentazione sui subagent](https://code.claude.com/docs/en/sub-agents)
 
-## Why
+**Cosa aggiunge rispetto a `Grep`.** `Grep` trova nei file le righe che corrispondono a un pattern. FSR parte dal prompt, cerca nelle descrizioni, nelle funzioni, negli alias e nelle tecnologie del catalogo, poi ordina i candidati per pertinenza. Il glossario italiano–inglese aiuta a trovare risorse descritte in inglese a partire da richieste in italiano. [Riferimento ufficiale per `Grep`](https://code.claude.com/docs/en/tools-reference#grep-tool-behavior)
 
-Agent setups accumulate hundreds of skills. Loading all their descriptions into every
-session wastes context; guessing which one applies wastes turns. FastSkillRetrieval keeps
-the catalog outside the prompt and returns a bounded shortlist on demand.
+### Cosa mostrano le ricerche
 
-- **Deterministic.** SQLite FTS5 with BM25 and fixed field weights. The same query on the
-  same catalog returns the same result.
-- **Versioned and verifiable.** Every published capability is an immutable, hashed
-  snapshot. A tampered package returns `stale_reference` instead of loading.
-- **Budgeted.** Cards, load groups and per-session output have hard byte limits, so
-  retrieval cannot flood the context.
-- **Read-only on your sources.** Original skill folders are never modified, and the
-  framework never executes scripts or models.
-- **Two front ends.** A CLI and a `stdio` MCP server expose the same operations.
+- **ToolRet (Findings of ACL 2025)** valuta il recupero su circa 43.000 strumenti e 7.600 richieste. Gli autori osservano che una selezione poco pertinente riduce la percentuale di compiti completati. [Pubblicazione](https://aclanthology.org/2025.findings-acl.1258/)
+- **ToolRerank (LREC-COLING 2024)** mostra che riordinare i candidati migliora la qualità del recupero e, negli esperimenti dello studio, i risultati dell’esecuzione. [Pubblicazione](https://aclanthology.org/2024.lrec-main.1413/)
 
-## How it works
+Questi studi misurano il recupero di strumenti per modelli linguistici. Le misure specifiche di FSR sono riportate più sotto.
 
-Without FSR every session pays for the whole catalog; with FSR the catalog stays outside
-the prompt and only the few matching entries are injected per request.
+| Quando usi Claude Code | Cosa cambia con FSR |
+|---|---|
+| Scrivi «semplifica questo componente Angular» senza ricordare il nome della skill | FSR cerca anche gli equivalenti inglesi e segnala le risorse corrispondenti già installate. |
+| Una skill è chiaramente pertinente | FSR può passare direttamente le istruzioni della skill a Claude. |
+| Un subagent sembra adatto | Claude riceve il nome e, quando disponibile, una breve descrizione per decidere se chiamarlo. |
+| La ricerca non trova corrispondenze sufficienti | Claude riceve il prompt senza suggerimenti di FSR. |
+
+### Cosa abbiamo misurato
+
+In una prova con Claude Code e Haiku, FSR ha ridotto i token in ingresso della sessione di **8.800**, circa il **19%**, alleggerendo la lista degli agenti e recuperando le descrizioni su richiesta.
 
 ```mermaid
-flowchart LR
-    subgraph Before["Without FSR"]
-        direction TB
-        A1["Prompt"] --> A2["Agent + ALL skill and<br/>agent descriptions<br/>(hundreds, every session)"]
-        A2 --> A3["Model"]
-    end
-    subgraph After["With FSR"]
-        direction TB
-        B1["Prompt"] --> B2{{"FSR hook<br/>BM25 lookup, 1-4 ms"}}
-        B2 -->|"top 3 names<br/>strong hits: full SKILL.md"| B3["Agent + only the<br/>relevant entries"]
-        B3 --> B4["Model"]
-        B5[("Local SQLite index<br/>outside the prompt")] -.-> B2
-    end
-    Before ~~~ After
+xychart-beta
+    title "Token in ingresso nella sessione di prova"
+    x-axis ["Senza FSR", "Con FSR"]
+    y-axis "Token" 0 --> 50000
+    bar [46200, 37400]
 ```
 
-![Input tokens per session: 46.2k without FSR, 37.4k with FSR, 19% fewer](doc/img/token-savings.svg)
+Senza FSR erano **46.200 token**, con FSR **37.400**. Il risparmio dipende dal catalogo e dai prompt. La sola ricerca nell’indice ha richiesto circa **1–4 ms** nelle misure del progetto.
 
-### What is measured, what is estimated
+## Installa in Claude Code
 
-| Claim | Status | Value |
-|---|---|---|
-| Input tokens per session saved by hiding the callable agents | **Measured** (`claude -p`, Haiku, single run) | 46.2k to 37.4k, so 8.8k fewer (about 19%) |
-| Hook lookup time | **Measured** (registry opened read-only) | about 1 to 4 ms |
-| Skills hidden from the resident list | **Not measured** | no token figure is claimed |
-| Net saving per request (after the names and `SKILL.md` the hook injects) | **Not measured** | no figure is claimed |
-| Size of a full catalog, if everything were loaded | **Estimate** (bytes / 4, not a tokenizer count) | see below |
+Servono **Python 3.13**, **Node.js 22.5 o successivo**, **Git**, **uv** e **Claude Code**. Esegui questi comandi in PowerShell o nel terminale dalla cartella in cui vuoi clonare FSR.
 
-The measured saving comes from the agent listing only. At session start Claude Code hands the
-model the list of every callable agent, and in the measured setup that list accounted for
-about **8.8k input tokens (roughly 19% of the session)**. FSR shrinks it to the built-in
-agents and injects the right descriptions on demand (see
-[What the hook injects](#what-the-hook-injects)). The 8.8k is the net difference between the
-two runs, so it already includes what the hook injected in the FSR run. It is one run, not a
-guaranteed ratio, and the gross size of the list was not measured separately.
-
-### What you gain beyond the token count
-
-Claude Code keeps the skill list resident in every session, and that list is bounded by a
-character budget. The
-[official skills page](https://code.claude.com/docs/en/skills) says the combined
-`description` and `when_to_use` text is truncated at 1,536 characters per skill and that every
-skill in the listing adds to context on every turn. Past the budget, whole descriptions are
-dropped. An independent test
-([dev.to, Claude Code 2.1.289, 2026-10-05](https://dev.to/rulestack/with-160-skills-installed-claude-code-kept-20-descriptions-and-the-model-found-0-of-3-skills-that-10j2))
-installed 160 skills with 1,000-character descriptions and found only 20 kept their
-description under a 30,000-character budget. Skills left with the name only were invoked in
-0 of 3 runs, while skills that kept their description were invoked 7 of 7 times. The exact
-count depends on description length, context window and settings, so the number of skills
-that fit is not a fixed 50. These are third-party figures, not measurements made in this
-repo. FSR removes that ceiling, because the catalog lives in a local index instead of the
-prompt.
-
-Estimated size of one real catalog (483 skills and 86 agents, bytes / 4):
-
-| | Descriptions only | Full definitions |
-|---|---|---|
-| Skills | about 32k tokens | about 1.07M tokens |
-| Agents | about 4k tokens | about 132k tokens |
-
-Loading it all is impossible, since the full definitions are far beyond any context window,
-and even the descriptions alone would take 32k tokens per session. With FSR the whole
-catalog stays reachable: each request pays for at most three named matches, and only strong
-hits bring in the full `SKILL.md`.
-
-- **Scale without a ceiling.** Hundreds of skills and agents stay searchable instead of
-  being capped by what fits in the prompt.
-- **Fast.** The lookup takes about 1 to 4 ms and needs no model call and no network, so it
-  adds no perceptible delay to a prompt.
-- **Deterministic and local.** The same request returns the same shortlist, offline.
-
-```
- source root            registry (state dir)                 client
- skills/<name>/  -->  discover -> submit -> publish  -->  search / load / resource
- SKILL.md             validated metadata, snapshots,       CLI  or  MCP over stdio
-                      FTS5 index, session budgets
+```sh
+git clone --branch exp/retrieval-it https://github.com/manuel-albanesee/FastSkillRetrieval.git
+cd FastSkillRetrieval
+uv sync --frozen
+uv run fastskillretrieval install --agent claude
 ```
 
-1. `discover` scans an authorized source root (one skill per subfolder, each with `SKILL.md`).
-2. `submit` attaches reviewed metadata: description, aliases, capabilities, use-when
-   conditions, exclusions, technologies.
-3. `publish` builds complete snapshots, then activates the catalog in one SQLite transaction.
-4. `search` returns at most five capability cards ranked by BM25; `load` and `resource`
-   emit the full instructions only for what was selected.
+L’installazione registra il collegamento a Claude Code, aggiunge i comandi e prova a costruire l’indice. Su un catalogo ampio la prima costruzione può richiedere qualche minuto. Apri una nuova sessione di Claude Code dalla cartella del progetto su cui vuoi lavorare ed esegui `/fsr-init-index` per includere anche le risorse specifiche del progetto. Da lì puoi scrivere richieste normali.
 
-## Quick start
+## Aggiorna FSR
 
-Requires Python 3.13 and [uv](https://docs.astral.sh/uv/). The agent hook also needs Node.js 22.5 or newer.
+Dalla cartella **FastSkillRetrieval** clonata sopra:
 
-```bash
-uv sync --frozen --extra dev
-uv run python -m fastskillretrieval --help
+```sh
+git pull --ff-only
+uv sync --frozen
+uv run fastskillretrieval install --agent claude
 ```
 
-Try it on the bundled example skills:
+Riapri Claude Code ed esegui `/fsr-init-index` dalla cartella del progetto. Usa lo stesso comando dopo aver aggiunto o aggiornato plugin, skill o subagent. Se il catalogo è già aggiornato, FSR riusa l’indice.
 
-```bash
-uv run python -m fastskillretrieval --source-root examples/skills --state .fsr \
-  --session demo inventory --refresh
-```
+## Comandi da usare in Claude Code
 
-The step-by-step walkthrough (inspect, submit, publish, search, load) is in the
-[full guide](doc/Guida_IT.md), currently written in Italian.
-
-## Use it with your coding agent (Claude Code, Codex)
-
-FastSkillRetrieval can index every skill, subagent and slash command you have installed and
-suggest the relevant ones **before** your request reaches the model, through a read-only
-`UserPromptSubmit` hook. The hook needs Node.js 22.5 or newer (it reads the index with `node:sqlite`).
-
-```bash
-fastskillretrieval install --agent claude      # or: --agent codex
-```
-
-`install` registers the hook, adds the `/fsr-init-index` command and then builds the index
-(`init-index --if-stale`), so the first prompt after installing is already covered.
-
-| Command | What it does |
+| Comando | Quando usarlo |
 |---|---|
-| `install [--agent] [--no-index] [--no-agent-listing]` | Merges the hook into `~/.claude/settings.json` (Codex: `~/.codex/hooks.json`). Idempotent, keeps a one-time `.fsr-backup`, never touches entries it did not create. An indexing failure is reported without failing the install. |
-| `uninstall [--agent]` | Removes only what `install` added. |
-| `init-index [--agent] [--project DIR] [--if-stale]` | Discovers user, project and plugin skills, agents and commands (disabled plugins are skipped), stages copies under `~/.fsr/sources/<agent>/` and publishes the registry to `~/.fsr/index/<agent>/`. `--if-stale` skips the rebuild when the installed set is unchanged. A full rebuild of about 570 items takes roughly three minutes, with a console progress display. |
-| `hide-skills [--restore]` | Marks plugin skills `disable-model-invocation: true`, so the resident skill list shrinks and FSR is the way they reach the model. Original bytes are saved and `--restore` is exact. Run it again after a plugin update. |
-| `hide-agents --plugin NAME [--keep plugin:agent] [--dry-run] [--restore]` | Writes `Agent(plugin:agent)` deny rules into the settings file, with a byte-exact backup. |
+| `/fsr-init-index` | Alla prima apertura in un progetto o dopo aver cambiato le risorse installate. Include anche un passaggio facoltativo per rivedere le descrizioni dei subagent. |
+| `/fsr-learn-auto` | Per far giudicare a Claude i casi in attesa raccolti nella chat corrente. |
+| `/fsr-learn-manual` | Per esaminare i casi della chat uno alla volta, decidere quali risorse erano pertinenti e confermare il giudizio. |
 
-After installing, the first session (Codex: the first prompt) shows a one-time notice in the
-agent's chat, for you only and at no token cost: FSR is installed and you should run
-`/fsr-init-index` to enable the automatic, per-request injection of agents and skills.
+### Come funziona il learning
 
-Codex requires you to trust the new hook once from its `/hooks` screen.
+La raccolta locale è attiva di default anche quando FSR si astiene. Ogni caso salva i
+candidati trovati, quelli passati al renderer, il contesto effettivamente iniettato e
+la decisione del filtro con motivo, versione, punteggio e soglia quando disponibili.
+Una ricerca senza candidati e una lista bloccata dal filtro sono distinguibili anche
+quando Claude riceve solo il prompt. FSR registra inoltre le invocazioni osservate
+e la risposta finale disponibile.
 
-### What the hook injects
+Il banner di avvio suggerisce `/fsr-learn-auto` per distillare tutto il catalogo
+attivo e poi rivedere i casi d’uso raccolti nella sessione. Per i casi incerti
+suggerisce `/fsr-learn-manual`. Il comando manuale riprende dalla chat
+corrente anche i casi già giudicati dal modello quando è rimasto un dubbio sulla
+decisione, sull’intento o su un candidato. FSR conserva il giudizio automatico
+iniziale anche dopo la tua conferma. Il campo `tool_intent` indica se
+la richiesta beneficia di uno strumento specializzato, anche quando il catalogo non
+ne contiene uno adatto. Può valere `needed`, `unneeded` o `uncertain`. Il punteggio
+del classificatore è un dato diagnostico separato dai giudizi. I casi precedenti
+restano leggibili e i nuovi giudizi sono raccolti per valutazioni e ricalibrazioni
+offline.
 
-- It opens the registry read-only (about 1 to 4 ms) and **names** the best matches (at most
-  three). Bare numeric tokens in the query are ignored, because they matched version strings
-  in unrelated skills.
-- Ranking favors the definition's own name: indexed descriptions are prefixed with the name
-  words, so `typescript-reviewer` outranks a skill that merely mentions TypeScript.
-- A hit is **strong** only when it matches enough of the request terms (`FSR_STRONG_COVERAGE`,
-  default 0.3, counted against at most `FSR_STRONG_CAP` = 12 terms). Only strong skill and
-  command hits get their full `SKILL.md` injected; weaker hits are just named, so a false
-  positive costs a few tokens rather than a whole manual.
-- Agent descriptions are injected once per session, because the `fsr-agent-listing` mod
-  (installed by default, `--no-agent-listing` to skip) shrinks Claude Code's agent listing to
-  the built-in agents. Measured with `claude -p` on Haiku, input per session dropped from 46.2k
-  to 37.4k tokens. Agents left out of the listing stay dispatchable by name.
-- Output is deterministic, and the hook never blocks a prompt: any problem yields no output.
+Il database `~/.fsr/learning/reviews.sqlite3` contiene testo in chiaro. Quando lanci una revisione, Claude riceve i dati del caso. Per disattivare la raccolta e la revisione, imposta `FSR_LEARNING_MODE=off` prima di avviare Claude Code. In PowerShell usa `$env:FSR_LEARNING_MODE = "off"`.
 
-### Environment variables
+### Distillazione del catalogo prima della revisione
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `FSR_HOME` | `~/.fsr` | Moves the whole state folder. |
-| `FSR_MODE` | `inject` | `inject`, `suggest` (log only to `~/.fsr/suggestions.jsonl`) or `off`. |
-| `FSR_INJECT_BODY` | `on` | `off` stops injecting `SKILL.md` text. |
-| `FSR_BODY_HITS` / `FSR_BODY_LIMIT` | 2 / 8000 | Max bodies injected, and bytes per body. |
-| `FSR_INJECT_LIMIT` | 12000 | Total bytes of injected context (minimum 1000). |
-| `FSR_STRONG_COVERAGE` / `FSR_STRONG_CAP` | 0.3 / 12 | Strong-match threshold. |
-| `FSR_AGENT_DESC` | on | `off` stops injecting agent descriptions. |
-| `FSR_UI` | `on` | `off` hides the session banner and per-prompt notices. |
+Entrambi i comandi di learning usano lo stesso percorso in due fasi. Il subagent
+incaricato distilla le definizioni attive nel catalogo Claude in piccoli batch.
+L’hook verifica gli ID, le impronte delle fonti e i campi obbligatori, salva le schede
+e apre la revisione dei casi quando il catalogo pianificato è completo. Le schede
+indicano quando usare la risorsa, eventuali limiti e prerequisiti ed esempi IT/EN.
+Per le definizioni lunghe il subagent riceve un estratto dichiarato come tale.
 
-`scripts/hook_eval.cjs` replays labelled prompts (`scripts/hook_eval_cases.json`) against your
-index to tune the strong-match thresholds.
+Le schede Markdown vengono scritte in `<root-progetto>/.fsr/distilled/`, nelle cartelle
+`skills/`, `agents/` e `commands/`. La cartella `runs/` contiene lo stato delle due fasi
+e le impronte delle schede verificate. In un worktree Git FSR risale alla sua root.
+Fuori da Git usa la cartella da cui parte il learning.
 
-### Agent retrieval quality
+Il primo avvio elabora le risorse attive del catalogo. I successivi riusano le schede
+valide e rigenerano quelle mancanti o con fonte modificata. Ripetendo il comando
+dopo un’interruzione, FSR riprende i batch dello stesso catalogo. Nel learning
+automatico il subagent prosegue con i giudizi. Nel manuale propone i casi con le
+relative schede e lascia a te la conferma. La revisione usa le schede come evidenza
+a fianco delle fonti originali. Per leggere le risorse appena installate, aggiorna
+il catalogo con `/fsr-init-index` prima del learning.
 
-Agents compete with hundreds of skills and commands, and their descriptions are often short or
-written in one language only. Two measures keep them findable:
+### Provare l’indice distillato e osservare il filtro per candidato
 
-- **Italian-to-English query expansion.** The hook adds the English equivalents of Italian
-  request terms (`semplifica` adds `simplify`) to the search only, so descriptions written in
-  English are found from Italian requests. The expansion never counts toward strong-match coverage.
-- **Reserved agent slots.** The hook runs a second query limited to agents and adds up to two
-  that the global top three left out, with the same absolute threshold.
-- **Description check before indexing** (`agent_quality.py`, deterministic, no model). It strips
-  corrupt characters and adds the other language's glossary terms and light English stems to the
-  agent's *aliases*, never to its description, so skill ranking is unaffected. The check version is
-  part of the index signature, so `init-index --if-stale` rebuilds after a rule change.
+Aggiorna l’hook con il comando di installazione, poi costruisci l’indice sperimentale
+dalla root del progetto, una volta generate le schede.
 
-`scripts/agent_eval.cjs [cases.json] [--verbose]` measures recall@3, top-1 and false positives
-(`scripts/agent_eval_cases.json` lists agents installed on the maintainer's machine; adapt it to yours).
-
-Used by [Caronte](https://github.com/manuel-albanesee/Caronte), which installs it automatically.
-
-## MCP server
-
-```bash
-uv run python -m fastskillretrieval serve
+```sh
+fastskillretrieval init-index --agent claude --project . --distilled --if-stale
 ```
 
-A configuration template is in [`examples/mcp-config.template.json`](examples/mcp-config.template.json).
-The source root is fixed at startup and is never accepted from a tool call.
+Le schede valide di skill e agent aggiungono criteri d’uso e parole chiave alle
+descrizioni già indicizzate. Le definizioni originali continuano a fornire le
+istruzioni. L’indice vive nel progetto, in `.fsr/experimental-index/`, e viene
+selezionato quando avvii Claude Code con `FSR_DISTILLED_INDEX=1`. Per includere
+il percorso delle richieste composte, costruisci la generazione con
+`--compound-model <cartella-modello-E5>` e imposta `FSR_COMPOUND_PYTHON` sul
+Python che ha le dipendenze del selettore.
 
-## Search behavior
+Aggiungi `FSR_CANDIDATE_MODE=shadow` per registrare nei casi di learning la
+decisione proposta per ogni candidato (**scarta**, **mostra il nome**,
+**carica le istruzioni**) e la consegna che ne risulterebbe entro i limiti
+dell’hook. Il contesto ricevuto da Claude segue la politica corrente.
 
-- BM25 field weights: description 5, capabilities 4, use-when 4, aliases 3, technologies 2.
-- Queries are turned into quoted literal terms, never interpreted as FTS syntax.
-  `C`, `C++` and `C#` stay distinct.
-- Exclusions are not indexed as positive signals. Negations in natural language are not
-  understood: use explicit filters (`--technology`, `--exclude-id`, `--explicit-id`).
-- Popularity and validation scores never influence ranking.
-- Descriptions are matched literally, so queries should use the language of the indexed
-  descriptions. Translate or enrich queries upstream when your catalog is in another language.
-
-## Querying the index from other runtimes
-
-The registry is a plain SQLite file. A read-only consumer can open `registry.sqlite3`
-directly and run an FTS5 query, which avoids starting Python for every lookup. For example,
-`node:sqlite` answers a query in about 1 to 4 ms on a catalog of roughly 480 entries.
-
-## Windows notes
-
-Snapshots are stored under `packages/<24 hex>/<64 hex>/<file>`. With the default 260-character
-`MAX_PATH` a long state directory can break publication, so the registry now fails early
-with `policy_denied` / `state_path_too_long`. Use a short state path such as `C:/fsr`.
-
-## Development
-
-```bash
-uv sync --frozen --extra dev
-uv run python -m pytest -q
-uv run ruff check src tests
+```powershell
+$env:FSR_DISTILLED_INDEX = "1"
+$env:FSR_CANDIDATE_MODE = "shadow"
+claude
 ```
 
-Current status: 384 passed, 1 skipped (the skipped test is platform-specific).
+## Come è fatto il retrieval
 
-## Project layout
+```mermaid
+flowchart TD
+    Catalogo["Skill, subagent e comandi installati"] --> Indice["Indice locale FTS5"]
+    Prompt["Prompt dell’utente"] --> Query["Termini del prompt ed equivalenti IT–EN"]
+    Indice --> Ricerca["Ricerca BM25 e soglie di pertinenza"]
+    Query --> Ricerca
+    Ricerca --> Soglia{"Ci sono candidati pertinenti?"}
+    Soglia -->|Sì| Intento{"Il filtro d’intento lascia passare il prompt?"}
+    Intento -->|Sì| Selezione["Nomi, descrizioni e istruzioni selezionate"]
+    Intento -->|No| Astensione
+    Soglia -->|No| Astensione["Nessun suggerimento FSR"]
+    Selezione --> Claude["Claude Code elabora la richiesta"]
+    Astensione --> Claude
+```
 
-| Path | Contents |
-|---|---|
-| `src/fastskillretrieval/` | registry, catalog, ingestion, planner, CLI, MCP server, agent install and hide tools |
-| `src/fastskillretrieval/assets/` | prompt hook (`fsr-hook.cjs`) and the `fsr-agent-listing` mod |
-| `tests/` | acceptance and regression tests |
-| `schemas/` | JSON schemas for contracts |
-| `examples/` | sample skills, candidate metadata, MCP config template |
-| `scripts/` | benchmarks and verification scripts |
-| `doc/` | design notes, evaluations and the [Italian guide](doc/Guida_IT.md) |
-| `plans/` | implementation plans |
+1. **Indicizzazione.** FSR raccoglie skill, subagent e comandi disponibili dalle installazioni utente, dal progetto e dai plugin abilitati. Crea un indice locale **SQLite FTS5**. Per i subagent pulisce le descrizioni e può arricchire gli alias con termini bilingui.
+2. **Preparazione della query.** All’invio del prompt il collegamento a Claude Code estrae i termini utili e aggiunge equivalenti dal glossario italiano-inglese. La ricerca usa termini letterali e distingue sigle come `C`, `C++` e `C#`.
+3. **Ranking.** FTS5 ordina i candidati con **BM25 pesato**. Il peso è 5 per le descrizioni, 4 per le funzionalità e i contesti d’uso, 3 per gli alias e 2 per le tecnologie. Il filtro considera sia la qualità assoluta del risultato sia la distanza dal migliore. Una seconda ricerca riservata ai subagent può aggiungere candidati qualificati rimasti fuori dalla graduatoria generale.
+4. **Filtro d’intento in Claude Code.** Dopo il ranking, alcune regole riconoscono le richieste puramente testuali. Negli altri casi, un classificatore locale bilingue basato su TF-IDF e regressione logistica decide se passare la lista al renderer. Il modello gira nello stesso processo Node dell’hook. Usa `FSR_INTENT_MODE=shadow` per osservare la decisione nei casi di learning senza applicarla oppure `FSR_INTENT_MODE=off` per disattivare il filtro. Reinstalla FSR per aggiornare l’hook e il modello.
+5. **Selezione del contesto.** FSR misura la copertura dei termini del prompt, dando meno peso alle corrispondenze ottenute tramite traduzione. Per una corrispondenza forte può includere le istruzioni della skill. Per i subagent passa i riferimenti utili a Claude. Le istruzioni e le descrizioni già caricate vengono deduplicate nella sessione e il testo iniettato ha un limite.
+6. **Valutazione.** I benchmark riproducono prompt con risultati attesi e misurano il recupero, la posizione del risultato corretto e i suggerimenti fuori tema. Includono anche richieste per cui FSR dovrebbe astenersi. Il glossario aiuta con l’italiano, mentre negazioni, ambiguità e informazioni implicite possono ancora causare errori.
 
-## Scope and limits
+Nella variante sperimentale sviluppata a parte, il selettore opzionale per richieste composte combina BM25, un encoder multilingue E5 locale e segnali sul tipo di azione. Serve per richieste esplicite come «chiedi a un subagent di fare la review e trova il comando per eseguire i test». Se il selettore è disponibile ma non trova una coppia valida, si torna alla ricerca ordinaria. [Ricetta del modello](docs/experiments/data/retrieval-it-recheck/README.md) · [Confronto delle strategie](docs/experiments/data/technology-agreement/README.md)
 
-This is version 0.3. Byte counts used for budgets are a conservative estimate, not a
-tokenizer count. The host verification matrix does not certify generalized preloading or
-permission enforcement, and automatic planner dispatch is deliberately absent. See
-[`doc/Capability_Host_Verification.md`](doc/Capability_Host_Verification.md).
+## Altre modalità d’uso
 
-## License
+FSR può funzionare anche come server MCP, oppure essere usato da altri client per consultare l’indice. L’integrazione con Codex si installa con `uv run fastskillretrieval install --agent codex` e richiede di autorizzare il collegamento da `/hooks`. I comandi di learning descritti sopra sono per Claude Code. [Guida completa in italiano](doc/Guida_IT.md) · [Configurazione MCP di esempio](examples/mcp-config.template.json)
 
-[MIT](LICENSE).
+Per rimuovere l’integrazione con Claude Code, esegui `uv run fastskillretrieval uninstall --agent claude` dalla cartella di FSR. I dati locali sono conservati separatamente.
 
-### Optional mixed-type retrieval (Italian and English)
+## Licenza
 
-For explicit requests such as “ask a Kotlin subagent to review the change and find the Kotlin test command”, the installed prompt hook can retrieve each action separately. The optional selector uses local structured BM25, multilingual e5 and bilingual action tags. It runs only when it recognizes two explicit actions of different kinds.
-
-1. Install the package with the `compound` extra (for a checkout, `uv sync --extra compound`), install or refresh the client hook as usual and run the normal index build.
-2. Prepare a local multilingual-e5-small ONNX encoder with token-level output, saved as `model.onnx` next to its `tokenizer.json`. See the [pinned model recipe](docs/experiments/data/retrieval-it-recheck/README.md).
-3. From that Python environment run `python -m fastskillretrieval.compound build <FSR_HOME>/index/claude --model <model-directory>`. Substitute the correct client index and repeat after rebuilding it or replacing the encoder.
-4. Set `FSR_COMPOUND_PYTHON` in the client's environment to the absolute path of that environment's Python executable. The default enabled policy is `both`. Unset the variable to disable. A missing or stale auxiliary index, timeout, or incomplete pair falls back to the ordinary hook. Queries and model inference stay local.
-
-[Policy comparison on the 590-tool catalog](docs/experiments/data/technology-agreement/README.md)
+[MIT](LICENSE)

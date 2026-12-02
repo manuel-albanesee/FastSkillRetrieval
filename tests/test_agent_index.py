@@ -136,12 +136,16 @@ def test_install_is_idempotent_and_uninstall_keeps_foreign_entries(tmp_path):
     assert sum(MARKER in json.dumps(e) for e in config["hooks"]["SessionStart"]) == 1  # user-facing banner
     assert (home / ".claude" / "commands" / "fsr-init-index.md").is_file()
     assert (tmp_path / "fsr" / "hooks" / MARKER).is_file()
+    for asset in ("fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json"):
+        assert (tmp_path / "fsr" / "hooks" / asset).is_file()
 
     uninstall("claude", home=home, env=env)
     after = json.loads(settings.read_text("utf-8"))
     assert after["hooks"]["UserPromptSubmit"] == [foreign]
     assert "SessionStart" not in after["hooks"]
     assert not (home / ".claude" / "commands" / "fsr-init-index.md").exists()
+    for asset in ("fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json"):
+        assert not (tmp_path / "fsr" / "hooks" / asset).exists()
 
 
 def test_install_enables_agent_listing_mod_and_uninstall_removes_it(tmp_path):

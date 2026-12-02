@@ -130,6 +130,15 @@ def agent_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Skip the rebuild when installed skills/agents/commands are unchanged",
             )
+            command.add_argument(
+                "--distilled",
+                action="store_true",
+                help="Build a project-local experimental Claude index with distilled cues",
+            )
+            command.add_argument(
+                "--compound-model", type=Path,
+                help="Local E5 model directory for the distilled index's optional compound index",
+            )
     review = commands.add_parser(
         "review-agents", help="Guided review of agent descriptions and names (run after init-index)"
     )
@@ -221,15 +230,25 @@ def agent_main(argv) -> int:
         from . import console_ui
         from .agent_index import init_index
 
+        if args.distilled and args.agent != "claude":
+            agent_parser().error("--distilled requires --agent claude")
+        if args.compound_model and not args.distilled:
+            agent_parser().error("--compound-model requires --distilled")
         console_ui.banner(args.agent)
-        result = init_index(
-            args.agent,
-            project=args.project,
+        options = dict(
             log=lambda m: print(f"  {m}", file=sys.stderr, flush=True),
             if_stale=args.if_stale,
             on_stage=console_ui.on_stage,
             on_item=console_ui.on_item,
         )
+        if args.distilled:
+            from .distilled_index import build_distilled_index
+
+            result = build_distilled_index(
+                args.project or Path.cwd(), model=args.compound_model, **options,
+            )
+        else:
+            result = init_index(args.agent, project=args.project, **options)
         console_ui.done(result)
     sys.stdout.write(serialized(result) + "\n")
     return 0

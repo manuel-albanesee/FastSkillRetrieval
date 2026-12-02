@@ -143,3 +143,20 @@ def test_negative_named_hit_counts_as_noise_and_ablation_shows_it(tmp_path: Path
     assert row is not None
     cols = row.group(1).split()
     assert cols[4] == "-1" and cols[5] == "-1"  # dNoise, dNegNamed (after dNamed dBody dWaste dNeg)
+
+
+def test_body_metric_requires_instructions_to_reach_the_rendered_context(tmp_path: Path) -> None:
+    _index(tmp_path)
+    cases = tmp_path / "cases.json"
+    cases.write_text(json.dumps({"cases": [{"prompt": "secret secrets security", "expect": ["vault"]}]}))
+    cmd = ["node", str(EVAL), str(cases), "--home", str(tmp_path)]
+
+    def default_body_count() -> str:
+        report = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+        return next(line.split()[2] for line in report.splitlines() if "<- default" in line)
+
+    assert default_body_count() == "0"
+    skill = tmp_path / "sources" / "claude" / "vault" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("# Vault instructions\n")
+    assert default_body_count() == "1"

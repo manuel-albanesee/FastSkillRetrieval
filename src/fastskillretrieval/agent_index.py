@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .agent_quality import MAX_LENGTH, QUALITY_VERSION, alias_lines, correct, search_terms
 from .capabilities import parse_definition
+from .learning_agents import COMMANDS, PROFILES
 from .registry import SCHEMA_VERSION, Registry
 
 AGENTS = ("claude", "codex")
@@ -98,8 +99,8 @@ def collect_claude(home: Path, project: Path | None = None) -> list[Source]:
     base = home / ".claude"
     found = [
         *_skills(base / "skills", "user"),
-        *_files(base / "agents", "agent", "user"),
-        *_files(base / "commands", "command", "user"),
+        *(item for item in _files(base / "agents", "agent", "user") if item.name not in PROFILES),
+        *(item for item in _files(base / "commands", "command", "user") if item.name not in COMMANDS),
     ]
     if project:
         local = project / ".claude"

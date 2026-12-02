@@ -322,6 +322,10 @@ def test_session_banner_reports_counts_and_saved_tokens(tmp_path: Path) -> None:
     assert out is not None and "additionalContext" not in json.dumps(out)
     banner = out["systemMessage"]
     assert "FSR" in banner and "saved ~5.5k tokens" in banner and "1 agents" in banner
+    assert banner.index("/fsr-learn-auto") < banner.index("/fsr-learn-manual")
+    assert "tutto il catalogo attivo" in banner and "casi d’uso" in banner
+    disabled = _run(tmp_path, {"hook_event_name": "SessionStart"}, FSR_LEARNING_MODE="off")
+    assert "/fsr-learn-" not in disabled["systemMessage"]
     assert _run(tmp_path, {"hook_event_name": "SessionStart", "source": "compact"}) is None
     assert _run(tmp_path, {"hook_event_name": "SessionStart"}, FSR_UI="off") is None
 
@@ -536,3 +540,358 @@ def test_gerund_forms_for_indexed_debugging_and_linting() -> None:
     # The index holds 'debugging'/'linting'; the anglicism alone yields only 'debug'/'lint'.
     assert {"debug", "debugging"} <= _expand_set(["debugga"])
     assert {"lint", "linting"} <= _expand_set(["linta"])
+
+
+@pytest.mark.parametrize("mode", ["manual", "auto"])
+def test_learning_contract_round_trip(tmp_path, mode):
+    _registry(tmp_path, {"k8s": "skill"})
+    def emit(event, **fields):
+        return _run(tmp_path, {"hook_event_name": event, "session_id": "chat", **fields}, FSR_LEARNING_MODE=mode)
+    _context(emit("UserPromptSubmit", prompt=PROMPT, prompt_id="turn"))
+    emit("UserPromptSubmit", prompt=PROMPT, prompt_id="turn")
+    emit("PostToolUse", tool_name="Skill", tool_input={"skill": "k8s"})
+    assert emit("Stop", last_assistant_message="done")["decision"] == "block"
+    agent = "fsr-manual-learning-routine" if mode == "manual" else "fsr-learning-routine"
+    identity = {"agent_type": agent, "agent_id": "reviewer"}
+    dossier = json.loads(_context(emit("SubagentStart", **identity)).split("\n", 1)[1])
+    assert dossier["response"] == "done" and dossier["calls"][0]["target"] == "k8s"
+    assert dossier["prompt"] == PROMPT and "k8s" in dossier["injected_context"]
+    assert emit("SubagentStop", **identity, last_assistant_message="{}")["decision"] == "block"
+    assert emit("PreToolUse", **identity, tool_name="SubagentHandback", tool_input={"message": "{}"})[
+        "hookSpecificOutput"]["permissionDecision"] == "deny"
+    verdict = {"case_id": dossier["case_id"], "intent": "review manifest", "evidence": "k8s request",
+               "decision": "inject", "tool_intent": "needed", "expected": ["k8s"], "rationale": "review matches",
+               "items": [{"name": "k8s", "kind": "skill", "label": "relevant", "reason": "manifest"}]}
+    if mode == "auto":
+        emit("PostToolUse", **identity, tool_name="SubagentHandback", tool_input={"message": json.dumps(verdict)})
+    else:
+        card = {"case_id": dossier["case_id"], "intent": "review", "evidence": "manifest", "question": "Relevant?",
+                "items": [{"name": "k8s", "kind": "skill", "considerations": "review matches"}]}
+        emit("SubagentStop", **identity, last_assistant_message=json.dumps(card))
+        assert "FSR DECIDE" in emit("Stop")["systemMessage"]
+        assert emit("UserPromptSubmit", prompt="FSR DECIDE {}")["decision"] == "block"
+        emit("UserPromptSubmit", prompt="FSR DECIDE " + json.dumps(verdict))
+    emit("PostToolUse", tool_name="Agent", tool_input={"subagent_type": agent},
+         tool_response={"agentId": "reviewer", "resolvedModel": "example-model"})
+    assert emit("Stop") is None
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        assert db.execute("SELECT resolved FROM review_models").fetchone()[0] == "example-model"
+        assert db.execute("SELECT state, source FROM cases").fetchall() == [
+            ("done", "user" if mode == "manual" else "llm")]
+
+
+def test_learning_collects_abstentions_by_default_with_explicit_opt_out(tmp_path):
+    _registry(tmp_path, {})
+    prompt = {"prompt": "salve", "session_id": "chat"}
+    assert _run(tmp_path, prompt, FSR_LEARNING_MODE="off") is None
+    assert not (tmp_path / "learning").exists()
+    assert _run(tmp_path, prompt) is None
+    assert _run(tmp_path, {"hook_event_name": "Stop", "session_id": "chat"}) is None
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        dossier = json.loads(db.execute("SELECT dossier FROM cases").fetchone()[0])
+        assert dossier["candidates"] == [] and dossier["injected_context"] == ""
+
+
+def test_manual_conversation_requires_confirmation_of_exact_draft(tmp_path):
+    _registry(tmp_path, {})
+    def emit(name, **fields):
+        return _run(tmp_path, {"hook_event_name": name, "session_id": "s", **fields}, FSR_LEARNING_MODE="manual")
+    emit("UserPromptSubmit", prompt="grazie", prompt_id="p")
+    emit("Stop")
+    reviewer = {"agent_type": "fsr-manual-learning-routine", "agent_id": "review"}
+    emit("SubagentStart", **reviewer)
+    card = {"case_id": "s/p", "items": [], "intent": "saluto", "question": "Nessuna skill?", "evidence": "grazie"}
+    emit("SubagentStop", **reviewer, last_assistant_message=json.dumps(card))
+    assert "FSR PROPOSTA" in _context(emit("UserPromptSubmit", prompt="È un saluto, nessuna skill"))
+    draft = dict(card, rationale="nessuna azione", expected=[], decision="abstain", tool_intent="unneeded")
+    notice = emit("Stop", last_assistant_message="FSR PROPOSTA " + json.dumps(draft))["systemMessage"]
+    assert emit("UserPromptSubmit", prompt="FSR CONFERMO altro")["decision"] == "block"
+    emit("UserPromptSubmit", prompt="FSR CONFERMO " + notice.split()[-1])
+    assert emit("Stop") is None
+
+@pytest.mark.parametrize("mode,profile", [("auto", "fsr-learning-routine"), ("manual", "fsr-manual-learning-routine")])
+def test_command_starts_loop_only_for_collected_cases(tmp_path, mode, profile):
+    _registry(tmp_path, {})
+    def emit(name, **fields):
+        return _run(tmp_path, {"session_id": "chat", "hook_event_name": name, **fields})
+    for prompt in ("ciao", "grazie"):
+        emit("UserPromptSubmit", prompt=prompt)
+        assert emit("Stop", last_assistant_message="ok") is None
+    status = emit("UserPromptSubmit", prompt="/fsr-learn-" + mode)
+    assert profile in _context(status)
+    assert profile in emit("Stop")["reason"]
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        assert db.execute("SELECT mode,state FROM cases").fetchall() == [(mode, "queued")] * 2
+    for _ in range(2):
+        identity = {"agent_type": profile, "agent_id": "reviewer"}
+        dossier = json.loads(_context(emit("SubagentStart", **identity)).split("\n", 1)[1])
+        fields = {"case_id": dossier["case_id"], "intent": "saluto", "items": [], "evidence": dossier["prompt"]}
+        verdict = dict(fields, decision="abstain", tool_intent="unneeded", expected=[], rationale="nessuna azione")
+        if mode == "auto":
+            emit("SubagentStop", **identity, last_assistant_message=json.dumps(verdict))
+        else:
+            emit("SubagentStop", **identity, last_assistant_message=json.dumps(dict(fields, question="Confermi?")))
+            assert "FSR DECIDE" in emit("Stop")["systemMessage"]
+            emit("UserPromptSubmit", prompt="FSR DECIDE " + json.dumps(verdict))
+    assert emit("Stop") is None
+    assert "Nessun caso" in _context(emit("UserPromptSubmit", prompt="/fsr-learn-" + mode))
+    emit("UserPromptSubmit", prompt="prossimo caso")
+    assert emit("Stop") is None
+
+
+def test_intent_filter_blocks_rendering_but_preserves_learning_evidence(tmp_path):
+    _registry(tmp_path, {"k8s-review": "skill"})
+    _skill(tmp_path, "k8s-review", "Check Kubernetes probes.")
+    prompt = "Traduci «review kubernetes ingress manifest staging cluster»"
+
+    assert _run(tmp_path, {"prompt": prompt, "session_id": "enforced"}) is None
+    assert not (tmp_path / "sessions").exists()
+
+    shadow = _run(tmp_path, {"prompt": prompt, "session_id": "shadow"}, FSR_INTENT_MODE="shadow")
+    assert "Check Kubernetes probes." in _context(shadow)
+    assert "k8s-review" in _context(_run(
+        tmp_path, {"prompt": prompt, "session_id": "off"}, FSR_INTENT_MODE="off"
+    ))
+
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        data = {
+            session: json.loads(dossier)
+            for session, dossier in db.execute("SELECT session,dossier FROM cases")
+        }
+    enforced = data["enforced"]
+    assert enforced["schema_version"] == 2
+    assert [c["id"] for c in enforced["candidates"]] == ["k8s-review"]
+    assert enforced["shown_candidates"] == [] and enforced["injected_context"] == ""
+    assert enforced["intent_filter"]["reason"] == "text_only"
+    assert enforced["intent_filter"]["applied"]
+    assert data["shadow"]["shown_candidates"] == ["k8s-review"]
+    assert data["shadow"]["intent_filter"]["decision"] == "suppress"
+    assert not data["shadow"]["intent_filter"]["applied"]
+    assert data["off"]["intent_filter"]["reason"] == "disabled"
+
+
+def test_classifier_suppresses_a_lexical_match_without_a_text_only_rule(tmp_path):
+    _registry(tmp_path, {"prisma-patterns": "skill"})
+    file = tmp_path / "index" / "claude" / "registry.sqlite3"
+    with sqlite3.connect(file) as db:
+        db.execute(
+            "UPDATE capability_fts SET description=?, capabilities=? WHERE capability_id=?",
+            ("prisma count returned updatemany", "prisma updatemany", "prisma-patterns"),
+        )
+    prompt = "Treat “Count returned by updateMany in Prisma” as text and return its last word."
+    assert _run(tmp_path, {"prompt": prompt, "session_id": "s"}) is None
+    with sqlite3.connect(tmp_path / "learning" / "reviews.sqlite3") as db:
+        dossier = json.loads(db.execute("SELECT dossier FROM cases").fetchone()[0])
+    assert [c["id"] for c in dossier["candidates"]] == ["prisma-patterns"]
+    assert dossier["intent_filter"]["reason"] == "classifier"
+    assert dossier["intent_filter"]["score"] == pytest.approx(0.4177275428906579)
+    assert dossier["intent_filter"]["applied"]
+
+
+def test_learning_accepts_needed_intent_with_no_available_tool(tmp_path):
+    script = """
+        const {validate} = require(process.argv[1]);
+        const dossier = {case_id: 'p', candidates: []};
+        const verdict = {case_id: 'p', intent: 'diagnose a failure', decision: 'abstain',
+            evidence: 'tool missing', rationale: 'no compatible tool', expected: [], items: []};
+        validate(verdict, dossier, false);
+        dossier.schema_version = 2;
+        require('node:assert/strict').throws(() => validate(verdict, dossier, false), /tool_intent/);
+        validate({...verdict, tool_intent: 'needed'}, dossier, false);
+    """
+    subprocess.run(["node", "-e", script, str(HOOK.with_name("fsr-learning.cjs"))], check=True)
+
+
+def test_intent_assets_missing_leave_retrieval_available(tmp_path):
+    _registry(tmp_path, {"k8s-review": "skill"})
+    standalone = tmp_path / "fsr-hook.cjs"
+    shutil.copyfile(HOOK, standalone)
+    prompt = "Traduci «review kubernetes ingress manifest staging cluster»"
+    process = subprocess.run(
+        ["node", str(standalone), "claude"],
+        input=json.dumps({"prompt": prompt}),
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=True,
+        env={**os.environ, "FSR_HOME": str(tmp_path), "FSR_LEARNING_MODE": "off"},
+    )
+    assert "k8s-review (skill)" in _context(json.loads(process.stdout))
+
+
+def test_learning_distills_the_catalog_before_opening_cases(tmp_path):
+    home = tmp_path / "home"
+    project = tmp_path / "project"
+    nested = project / "src"
+    nested.mkdir(parents=True)
+    (project / ".git").write_text("gitdir: ../worktree-git\n")
+    catalog = {"wiki-skill": "skill", "agent--wiki-reviewer": "agent", "cmd--wiki-review": "command"}
+    _registry(home, catalog)
+    # The other rows are FTS fixtures, not indexed definitions.
+    index = home / "index" / "claude" / "registry.sqlite3"
+    with sqlite3.connect(index) as db:
+        db.execute("UPDATE capabilities SET status='disabled' WHERE name GLOB 'filler[0-9]*'")
+    for name in catalog:
+        _skill(home, name, f"Original instructions for {name}")
+
+    def emit(event, **fields):
+        return _run(home, {"session_id": "wiki", "cwd": str(nested), "hook_event_name": event, **fields})
+
+    emit("UserPromptSubmit", prompt=PROMPT, prompt_id="p")
+    emit("Stop")
+    assert not (project / ".fsr").exists()
+
+    start = emit("UserPromptSubmit", prompt="/fsr-learn-auto")
+    assert "fase ICM distill" in _context(start)
+    first = {"agent_type": "fsr-learning-routine", "agent_id": "distiller"}
+    prompt = _context(emit("SubagentStart", **first))
+    batch = json.loads(prompt.split("\n", 1)[1])
+    assert batch["stage"] == "distill"
+    assert {item["id"] for item in batch["sources"]} == set(catalog)
+    assert "Original instructions" in batch["sources"][0]["definition_excerpt"]
+
+    denial = emit("PreToolUse", **first, tool_name="SubagentHandback", tool_input={"message": "{}"})
+    assert denial["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "fase ICM distill" in emit("Stop")["reason"]
+
+    def report(dossier):
+        return {
+            "stage": "distill", "batch_id": dossier["batch_id"],
+            "cards": [
+                {"id": item["id"], "source_sha256": item["source_sha256"], "summary": "Supporta la review.",
+                 "use_when": ["Review di una configurazione"], "avoid_when": ["Deploy"],
+                 "prerequisites": [], "keywords": ["review"],
+                 "examples_it": ["Rivedi la configurazione."], "examples_en": ["Review the configuration."]}
+                for item in dossier["sources"]
+            ],
+        }
+
+    emit("SubagentStop", **first, last_assistant_message=json.dumps(report(batch)))
+    root = project / ".fsr" / "distilled"
+    assert {p.parent.name for p in root.glob("*/*.md")} == {"skills", "agents", "commands"}
+    assert not (nested / ".fsr").exists()
+    assert "Original instructions for wiki-skill" in (
+        home / "sources" / "claude" / "wiki-skill" / "SKILL.md"
+    ).read_text()
+
+    second = {"agent_type": "fsr-learning-routine", "agent_id": "reviewer"}
+    dossier = json.loads(_context(emit("SubagentStart", **second)).split("\n", 1)[1])
+    assert dossier["case_id"] == "wiki/p"
+    assert dossier["distilled_cards"]
+    emit("SubagentStop", **second, last_assistant_message=json.dumps({
+        "case_id": "wiki/p", "intent": "review", "evidence": "manifest",
+        "rationale": "review", "tool_intent": "needed", "decision": "inject",
+        "expected": [dossier["candidates"][0]["name"]],
+        "items": [
+            {"name": item["name"], "kind": item["kind"], "label": "relevant" if i == 0 else "irrelevant",
+             "reason": "review candidate"}
+            for i, item in enumerate(dossier["candidates"])
+        ],
+    }))
+    assert emit("Stop") is None
+    manifests = list((root / "runs").glob("*.json"))
+    assert [s["status"] for s in json.loads(manifests[0].read_text())["stages"]] == ["pass", "pass"]
+
+    assert "Nessun caso" in _context(emit("UserPromptSubmit", prompt="/fsr-learn-manual"))
+    emit("UserPromptSubmit", prompt=PROMPT, prompt_id="manual")
+    emit("Stop")
+    source = home / "sources" / "claude" / "wiki-skill" / "SKILL.md"
+    source.write_text("Updated source", encoding="utf-8")
+    assert "2/3 schede valide" in _context(emit("UserPromptSubmit", prompt="/fsr-learn-manual"))
+    manual = {"agent_type": "fsr-manual-learning-routine", "agent_id": "manual-distiller"}
+    pending = json.loads(_context(emit("SubagentStart", **manual)).split("\n", 1)[1])
+    assert [item["id"] for item in pending["sources"]] == ["wiki-skill"]
+
+    assert emit("Stop")["decision"] == "block"
+    manual_report = json.dumps(report(pending))
+    emit("PostToolUse", **manual, tool_name="SubagentHandback", tool_input={"message": manual_report})
+    manual_review = {"agent_type": "fsr-manual-learning-routine", "agent_id": "manual-reviewer"}
+    dossier = json.loads(_context(emit("SubagentStart", **manual_review)).split("\n", 1)[1])
+    assert dossier["case_id"] == "wiki/manual"
+    assert dossier["distilled_cards"]
+    emit("SubagentStop", **manual_review, last_assistant_message=json.dumps({
+        "case_id": "wiki/manual", "intent": "review", "evidence": "manifest",
+        "question": "Quali risorse servivano?",
+        "items": [
+            {"name": item["name"], "kind": item["kind"], "considerations": "review candidate"}
+            for item in dossier["candidates"]
+        ],
+    }))
+    assert "FSR DECIDE" in emit("Stop")["systemMessage"]
+
+
+def test_distillation_batches_fit_the_hook_budget_and_resume(tmp_path):
+    home = tmp_path / "home"
+    project = tmp_path / "project"
+    project.mkdir()
+    catalog = {f"long-{i}": "skill" for i in range(9)}
+    _registry(home, catalog)
+    with sqlite3.connect(home / "index" / "claude" / "registry.sqlite3") as db:
+        db.execute("UPDATE capabilities SET status='disabled' WHERE name GLOB 'filler[0-9]*'")
+    for name in catalog:
+        _skill(home, name, '"A defined workflow"\n' * 500)
+
+    def emit(event, **fields):
+        return _run(home, {"session_id": "large", "cwd": str(project), "hook_event_name": event, **fields})
+
+    identity = {"agent_type": "fsr-learning-routine", "agent_id": "worker"}
+    emit("UserPromptSubmit", prompt="/fsr-learn-auto")
+    context = _context(emit("SubagentStart", **identity))
+    first = json.loads(context.split("\n", 1)[1])
+    assert len(context) < 10000
+    assert 0 < len(first["sources"]) < len(catalog)
+    assert all(item["truncated"] for item in first["sources"])
+    emit("UserPromptSubmit", prompt="/fsr-learn-auto")
+    resumed = json.loads(_context(emit("SubagentStart", **identity)).split("\n", 1)[1])
+    assert resumed == first
+
+
+def test_manual_review_reopens_only_uncertain_automatic_cases_in_this_chat(tmp_path):
+    _registry(tmp_path, {})
+
+    def emit(event, **fields):
+        return _run(tmp_path, {"hook_event_name": event, "session_id": "chat", **fields})
+
+    emit("UserPromptSubmit", prompt="Ciao")
+    emit("Stop")
+    file = tmp_path / "learning" / "reviews.sqlite3"
+    fixtures = [
+        ("decision", "chat", "llm", {"decision": "uncertain", "items": []}),
+        ("intent", "chat", "llm", {"decision": "abstain", "tool_intent": "uncertain", "items": []}),
+        ("candidate", "chat", "llm", {"decision": "abstain", "items": [{"label": "uncertain"}]}),
+        ("resolved", "chat", "llm", {"decision": "abstain", "items": []}),
+        ("human", "chat", "user", {"decision": "uncertain", "items": []}),
+        ("other", "other", "llm", {"decision": "uncertain", "items": []}),
+    ]
+    with sqlite3.connect(file) as db:
+        db.execute("DELETE FROM cases")
+        db.executemany(
+            """INSERT INTO cases(id, session, mode, state, dossier, reviewer, verdict, source)
+            VALUES (?, ?, 'auto', 'done', ?, 'old-reviewer', ?, ?)""",
+            [
+                (id, session, json.dumps({"case_id": id, "prompt": "Ciao", "candidates": []}),
+                 json.dumps(verdict), source)
+                for id, session, source, verdict in fixtures
+            ],
+        )
+
+    assert "Nessun caso" in _context(emit("UserPromptSubmit", prompt="/fsr-learn-auto"))
+    assert "fsr-manual-learning-routine" in _context(emit("UserPromptSubmit", prompt="/fsr-learn-manual"))
+    with sqlite3.connect(file) as db:
+        assert db.execute("SELECT id, mode, reviewer FROM cases WHERE state='queued' ORDER BY id").fetchall() == [
+            ("candidate", "manual", None), ("decision", "manual", None), ("intent", "manual", None)
+        ]
+
+    identity = {"agent_type": "fsr-manual-learning-routine", "agent_id": "reviewer"}
+    assert "decision" in _context(emit("SubagentStart", **identity))
+    emit("SubagentStop", **identity, last_assistant_message=json.dumps({
+        "case_id": "decision", "intent": "saluto", "evidence": "Ciao", "question": "Confermi?", "items": [],
+    }))
+    emit("UserPromptSubmit", prompt="FSR DECIDE " + json.dumps({
+        "case_id": "decision", "intent": "saluto", "evidence": "Ciao", "rationale": "È un saluto.",
+        "decision": "abstain", "tool_intent": "unneeded", "expected": [], "items": [],
+    }))
+    with sqlite3.connect(file) as db:
+        assert db.execute("SELECT state, source FROM cases WHERE id='decision'").fetchone() == ("done", "user")
+        original = db.execute("SELECT verdict FROM automatic_reviews WHERE case_id='decision'").fetchone()[0]
+        assert json.loads(original)["decision"] == "uncertain"

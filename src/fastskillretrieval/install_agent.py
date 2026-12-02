@@ -13,9 +13,14 @@ import sys
 from pathlib import Path
 
 from .agent_index import fsr_home
+from . import learning_agents
 
 MARKER = "fsr-hook.cjs"
 ASSETS = Path(__file__).parent / "assets"
+CLAUDE_HOOK_ASSETS = (
+    "fsr-learning.cjs", "fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json",
+    "fsr-index-profile.cjs", "fsr-candidate-shadow.cjs",
+)
 # Claude Code mod that shrinks the agent listing to the built-in agents (the prompt hook names the relevant
 # others). Loaded through CLAUDE_CODE_PLUGIN_DIRS in the `env` block of ~/.claude/settings.json.
 LISTING_MOD = "fsr-agent-listing"
@@ -164,6 +169,16 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
         config["hooks"].pop("SessionStart", None)
     mod = None
     if agent == "claude":
+        learning_agents.commands(home)
+        learning_agents.profiles(home, env)
+        for asset in CLAUDE_HOOK_ASSETS:
+            shutil.copy2(ASSETS / asset, hook.parent / asset)
+        for event, matcher in learning_agents.EVENTS.items():
+            kept = [entry for entry in _entries(config, event) if not _ours(entry)]
+            entry = {"hooks": [{"type": "command", "command": f'node "{hook}" claude', "timeout": 5}]}
+            if matcher:
+                entry["matcher"] = matcher
+            config["hooks"][event] = [*kept, entry]
         mod_dir = fsr_home(env) / "mods" / LISTING_MOD
         if agent_listing:
             # The user's config.json (mode, keep) in the installed copy survives a reinstall.
@@ -197,7 +212,7 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
     if config_file.exists():
         config = _load(config_file)
         removed = False
-        for event in ("UserPromptSubmit", "SessionStart"):
+        for event in ("UserPromptSubmit", "SessionStart", *(learning_agents.EVENTS if agent == "claude" else ())):
             entries = _entries(config, event)
             kept = [entry for entry in entries if not _ours(entry)]
             removed = removed or len(kept) != len(entries)
@@ -212,7 +227,14 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
         _save(config_file, config)
     if command_file.exists():
         command_file.unlink()
-    (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
+    if agent == "claude":
+        learning_agents.commands(home, remove=True)
+        learning_agents.profiles(home, remove=True)
+        for asset in CLAUDE_HOOK_ASSETS:
+            (fsr_home(env) / "hooks" / asset).unlink(missing_ok=True)
+    other_settings, _ = _targets("claude" if agent == "codex" else "codex", home)
+    if not any(_ours(entry) for entry in _entries(_load(other_settings))):
+        (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
     (fsr_home(env) / f"installed-{agent}").unlink(missing_ok=True)
     shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
     return {"status": "ok", "agent": agent, "hook_removed": removed}

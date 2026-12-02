@@ -119,15 +119,20 @@ def tags(text):
 
 
 def fingerprint(directory):
+    files = [directory / "registry.sqlite3", directory / "sources.json"]
+    distilled = directory / "distilled-cues.json"
+    if distilled.exists():
+        files.append(distilled)
     return [
-        (p.stat().st_size, p.stat().st_mtime_ns)
-        for p in (directory / "registry.sqlite3", directory / "sources.json")
+        (p.stat().st_size, p.stat().st_mtime_ns) for p in files
     ]
 
 
 def build(directory, model_path):
     signature = fingerprint(directory)
     source = json.loads((directory / "sources.json").read_text(encoding="utf-8"))
+    cue_path = directory / "distilled-cues.json"
+    cues = json.loads(cue_path.read_text(encoding="utf-8")) if cue_path.is_file() else {}
     native = sqlite3.connect(
         (directory / "registry.sqlite3").resolve().as_uri() + "?mode=ro", uri=True
     )
@@ -140,14 +145,24 @@ def build(directory, model_path):
         fields = build_fields(
             dict(name=name, raw=meta["description_original"], body=meta["definition"]["body"])
         )
-        records.append((name, source[name]["kind"], *fields, aliases))
+        kind = source[name]["kind"]
+        title, description, intent, tech, sections = fields
+        card = cues.get(name, {}) if kind in {"skill", "agent"} else {}
+        if card.get("use_when"):
+            intent = " ".join(filter(None, (intent, card["use_when"])))
+        # The lexical builder has already appended the card keywords to f.aliases.
+        records.append((name, kind, title, description, intent, tech, sections, aliases))
     native.close()
     if not records:
         raise ValueError("Empty catalog")
-    texts = [
-        f"passage: {t}. Function: {d}. When to use: {w}. Technologies: {tech}. Topics: {ctx}"
-        for _, _, t, d, w, tech, ctx, _ in records
-    ]
+    texts = []
+    for name, kind, title, description, intent, tech, sections, _ in records:
+        card = cues.get(name, {}) if kind in {"skill", "agent"} else {}
+        keywords = f" Keywords: {card['keywords']}." if card.get("keywords") else ""
+        texts.append(
+            f"passage: {title}. Function: {description}. When to use: {intent}."
+            f"{keywords} Technologies: {tech}. Topics: {sections}"
+        )
     vectors = Model(model_path).embed(texts).astype("float32")
     fd, tmp = tempfile.mkstemp(dir=directory)
     os.close(fd)
