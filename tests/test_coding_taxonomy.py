@@ -3,7 +3,7 @@ import shutil
 import sqlite3
 
 import pytest
-from test_prompt_hook import _registry, _run
+from test_prompt_hook import _registry, _run, _skill
 
 from fastskillretrieval.coding_taxonomy import index_facets
 
@@ -139,3 +139,93 @@ def test_compound_scope_filters_both_lists_before_the_cut_and_falls_back():
         db.execute("UPDATE idx SET title=?, description=?, intent=?, technology=?, "
                    "sections=?, aliases=? WHERE name='target'", unrelated)
         assert list(router.select([scoped], "strict")) == [("other00", False)]
+
+
+def fallback_case(home, prompt, mode, session, **settings):
+    out = _run(home, {"prompt": prompt, "session_id": session}, FSR_CODING_TAXONOMY="1",
+               FSR_CODING_FALLBACK=mode, **settings)
+    with sqlite3.connect(home / "learning" / "reviews.sqlite3") as db:
+        raw = db.execute("SELECT dossier FROM cases WHERE session=?", (session,)).fetchone()[0]
+    return out, json.loads(raw)
+
+
+def test_partial_shadow_predicts_apply_without_changing_session(catalog):
+    home, registry = catalog
+    with sqlite3.connect(registry) as db:
+        db.execute("UPDATE capability_fts SET description='verification verify check' "
+                   "WHERE capability_id IN ('typescript-test','typescript-review','generalist')")
+        db.execute("UPDATE capability_fts SET description='rust ownership' "
+                   "WHERE capability_id='agent--rust-reviewer'")
+    _skill(home, "agent--rust-reviewer", "agent instructions")
+    prompt = "Verifica ownership Rust"
+    base, control = fallback_case(home, prompt, "off", "base")
+    shadow_out, shadow = fallback_case(home, prompt, "shadow", "shadow")
+    actual_out, actual = fallback_case(home, prompt, "apply", "actual")
+    assert base == shadow_out
+    assert shadow["delivery"] == control["delivery"]
+    forecast = shadow["coding_taxonomy"]["partial"]["shadow"]
+    assert forecast == {
+        "shown_candidates": actual["shown_candidates"], "delivery": actual["delivery"],
+    }
+    assert actual["shown_candidates"] == ["agent--rust-reviewer"]
+    assert "typescript-test" in control["shown_candidates"]
+    assert "agent instructions" not in actual_out["hookSpecificOutput"]["additionalContext"]
+    assert actual["coding_taxonomy"]["partial"]["technology"] == "rust"
+    assert actual["coding_taxonomy"]["partial"]["items"][0]["evidence"] == "name"
+    # The forecast cannot consume the agent description before actual delivery.
+    session = home / "sessions" / "shadow.json"
+    baseline_session = home / "sessions" / "base.json"
+    assert session.exists() == baseline_session.exists()
+    if session.exists():
+        assert session.read_bytes() == baseline_session.read_bytes()
+
+
+def test_partial_empty_is_abstention_and_old_index_keeps_global_results(catalog):
+    home, registry = catalog
+    prompt = "Verifica lo schema Prisma"
+    with sqlite3.connect(registry) as db:
+        db.execute("UPDATE capability_fts SET description='verify verification check' "
+                   "WHERE capability_id='generalist'")
+    _, control = fallback_case(home, prompt, "off", "base")
+    out, actual = fallback_case(home, prompt, "apply", "valid")
+    assert control["shown_candidates"] == ["generalist"]
+    assert out is None and actual["shown_candidates"] == []
+    with sqlite3.connect(registry) as db:
+        db.execute("UPDATE fsr_coding_vocabulary SET digest='obsolete'")
+    _, old = fallback_case(home, prompt, "apply", "old")
+    assert old["shown_candidates"] == control["shown_candidates"]
+
+
+@pytest.mark.parametrize("prompt", [
+    "Traduci «Verifica lo schema Prisma»",
+    "Verifica Prisma e Redis",
+    "Verifica Prisma e poi riassumi il documento",
+    "Revisiona lo schema Prisma",
+])
+def test_partial_requires_one_unambiguous_technology_and_no_activity(catalog, prompt):
+    home, _ = catalog
+    _, result = fallback_case(home, prompt, "apply", "excluded")
+    assert "partial" not in result["coding_taxonomy"]
+
+
+def test_promotion_by_description_only_shows_name(catalog):
+    home, registry = catalog
+    with sqlite3.connect(registry) as db:
+        db.execute("UPDATE capability_fts SET description='unrelated'")
+        db.execute(
+            "UPDATE capability_fts SET description=? WHERE capability_id IN "
+            "('agent--kotlin-reviewer','agent--rust-reviewer','agent--kotlin-build-resolver')",
+            ("ownership mutability verify check verification",),
+        )
+        db.execute("UPDATE capability_fts SET description='typescript ownership mutability' "
+                   "WHERE capability_id IN ('typescript-review','generalist')")
+        db.execute("INSERT INTO fsr_coding_facets VALUES "
+                   "('technology','typescript','generalist','skill','description')")
+    for name in ("typescript-review", "generalist"):
+        _skill(home, name, f"Instructions for {name}.")
+    prompt = "Verifica ownership mutability TypeScript"
+    _, base = fallback_case(home, prompt, "off", "base")
+    _, actual = fallback_case(home, prompt, "apply", "actual")
+    assert "generalist" not in base["shown_candidates"][:2]
+    assert set(actual["shown_candidates"][:2]) == {"generalist", "typescript-review"}
+    assert actual["delivery"]["bodies"] == [{"name": "typescript-review", "status": "full"}]

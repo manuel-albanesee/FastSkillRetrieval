@@ -24,7 +24,11 @@ flowchart TD
     covered -->|"No"| global
     covered -->|"Sì"| merge["Dai precedenza al primo risultato di ogni clausola"]
     merge --> hits
-    global --> hits
+    global --> partial{"Una tecnologia senza attività e fallback apply?"}
+    partial -->|"Sì"| both["Unisci BM25 globale e BM25 per tecnologia"]
+    both --> guard["Ammetti i generici con evidenza lessicale forte"]
+    guard --> hits
+    partial -->|"No"| hits
     hits --> intent{"Il filtro d’intento blocca la consegna?"}
     intent -->|"Sì"| abstain["Nessun contesto FSR consegnato"]
     intent -->|"No"| render["Consegna nomi e istruzioni entro i limiti dell’hook"]
@@ -48,6 +52,22 @@ claude
 La funzione è opt-in. Su un indice precedente, FSR usa la ricerca ordinaria fino alla ricostruzione. Con la raccolta attiva, il dossier registra il campo `coding_taxonomy` con esito del routing e clausole, quando valutate. Il campo serve alla diagnosi e viene escluso dal dossier presentato al revisore.
 
 Imposta `FSR_CODING_TAXONOMY=all` per estendere lo stesso vocabolario al percorso composto con E5, se configurato. Per ciascuna clausola riconosciuta, la restrizione si applica prima della selezione dei migliori risultati sia in BM25 sia in E5. Se la clausola ha etichette insufficienti o il selettore scarta i risultati filtrati, si usa il ranking ibrido ordinario per quella clausola. Un vecchio worker E5 continua a restituire i risultati ordinari.
+
+## Provare il fallback in Claude Code
+
+Dal checkout di questo branch, in PowerShell, esegui le due prove in sequenza. Il progetto indicato da `--project` fornisce il catalogo. Claude lavora in una directory temporanea, con il solo hook locale del pilot e gli strumenti di esecuzione disattivati. L'indice e le ricevute delle sessioni si trovano sotto `--state` nella sottocartella `fsr-fallback`. Serve una CLI `claude` autenticata.
+
+```powershell
+uv sync --frozen
+uv run python scripts/pilot_coding_fallback.py --project C:\B --state C:\fp --mode shadow
+uv run python scripts/pilot_coding_fallback.py --project C:\B --state C:\fp --mode apply
+```
+
+Ogni comando avvia una sessione nuova con il prompt «Verifica che lo schema Prisma sia scritto bene». Per cambiare richiesta, passa lo stesso `--prompt "…"` a entrambe le prove. Il programma stampa il responso di Claude e la ricevuta dell’hook. Confronta `coding_taxonomy.partial.shadow` della prima prova con `shown_candidates` e `delivery` della seconda. La previsione contiene l’ordine dei nomi, i corpi visibili e i byte. Se manca `partial`, la richiesta ha seguito un altro percorso oppure l’indice non dispone delle etichette compatibili. Il risultato dipende dal catalogo locale. Questa prova misura la consegna dell’hook.
+
+In un’installazione ordinaria del branch, `FSR_CODING_TAXONOMY=1` (oppure `all`) abilita la tassonomia. In aggiunta, `FSR_CODING_FALLBACK=shadow` registra la previsione quando la raccolta è attiva. `FSR_CODING_FALLBACK=apply` consegna la selezione sperimentale. Omettendo questa seconda variabile si usa il fallback ordinario.
+
+Il nuovo passaggio riguarda una singola richiesta con una tecnologia riconosciuta e attività sconosciuta. FSR cerca anche nel gruppo con quella tecnologia prima di tagliare la lista. I risultati associati alla tecnologia hanno precedenza. I candidati generici richiedono un termine letterale e una copertura lessicale forte. Una risorsa promossa solo dalla descrizione può apparire per nome. Per il corpo valgono la presenza della tecnologia nel nome oppure l’idoneità già acquisita nelle posizioni originali, oltre ai limiti ordinari di consegna.
 
 ## Confronto offline con E5 disponibile
 

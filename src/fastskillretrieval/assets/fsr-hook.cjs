@@ -13,6 +13,7 @@
 //        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
 //        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
 //        FSR_CODING_TAXONOMY = 1 scopes lexical retrieval; all also scopes compound retrieval (Claude Code)
+//        FSR_CODING_FALLBACK = shadow or apply opts into the single-technology fallback with coding taxonomy
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
@@ -189,11 +190,12 @@ function search(db, query, opts = {}) {
   for (const r of keep(run(true, AGENT_SLOTS * 3)).filter(r => !named.has(r.id)).slice(0, Math.max(0, AGENT_SLOTS - have))) hits.push(r);
   const probe = db.prepare('SELECT 1 FROM capability_fts WHERE capability_fts MATCH ? AND capability_id = ?');
   for (const hit of hits) {
-    let matched = 0, weighted = 0;
+    let matched = 0, weighted = 0, literal = 0;
     for (const t of terms) {
-      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; continue; }
+      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; literal++; continue; }
       if ((expanded.get(t) || []).some(e => probe.get(quoted(e), hit.id))) { matched++; weighted += EXPANDED_WEIGHT; }
     }
+    hit.literal = literal;
     hit.matched = matched;
     hit.weighted = weighted;
     hit.terms = terms.length;
@@ -336,19 +338,23 @@ function agentBlock(home, agent, hits, event, env, options) {
   };
 }
 
+function bodyHitLimit(env) {
+  return Math.max(0, Number.parseInt(env.FSR_BODY_HITS ?? '2', 10) || 0);
+}
+
 // Full SKILL.md text (frontmatter removed, size-capped) for the top hits, once per session.
 function bodies(home, agent, hits, event, env, options) {
   const native = new Set();
   const flag = String(env.FSR_INJECT_BODY ?? 'on').toLowerCase();
   if (['off', '0', 'false', 'no'].includes(flag)) return { out: [], native, injected: [] };
   const injected = [];
-  const maxHits = Math.max(0, Number.parseInt(env.FSR_BODY_HITS ?? '2', 10) || 0);
+  const maxHits = bodyHitLimit(env);
   const limit = Math.max(500, Number.parseInt(env.FSR_BODY_LIMIT ?? '8000', 10) || 8000);
   const file = sessionFile(options.stateHome || home, event.session_id);
   const seen = options.seen ?? readInjected(file);
   const out = [];
   for (const [i, hit] of hits.entries()) {
-    if (!BODY_KINDS.has(hit.kind) || (options.bodyIds && !options.bodyIds.has(hit.staged))) continue;
+    if (!BODY_KINDS.has(hit.kind) || hit.bodyEligible === false || (options.bodyIds && !options.bodyIds.has(hit.staged))) continue;
     const skillDir = path.join(home, 'sources', agent, hit.staged);
     let raw;
     try { raw = readSource(home, agent, hit, options.safeSources); } catch { continue; }
@@ -597,8 +603,24 @@ function run(event, agent, env = process.env, capture) {
       } catch { taxonomy = {status: 'fallback', reason: 'facets_unavailable'}; }
     }
     const {hits, ...decision} = taxonomy || {};
-    return {hits: (hits || search(db, event.prompt)).map(h => describe(dir, h)),
-      route: 'lexical', taxonomy: taxonomy ? decision : undefined};
+    const baseline = hits || search(db, event.prompt);
+    const fallbackMode = env.FSR_CODING_FALLBACK;
+    let projected;
+    if (taxonomy?.reason === 'ambiguous_or_unscoped' && mode === 'inject'
+      && (fallbackMode === 'apply' || (fallbackMode === 'shadow' && capture))) {
+      try {
+        const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, event.prompt, baseline, search, {
+          isStrong: hit => strong(hit, env), limit: LIMITS.limit, agentSlots: AGENT_SLOTS, bodyLimit: bodyHitLimit(env),
+        });
+        if (plan) {
+          projected = plan.hits.map((hit, i) => ({...describe(dir, hit), bodyEligible: plan.items[i].bodyEligible}));
+          decision.partial = {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items: plan.items};
+        }
+      } catch { /* Older indexes may lack the facet tables. Use ordinary lexical retrieval. */ }
+    }
+    const apply = projected !== undefined && fallbackMode === 'apply';
+    return {hits: apply ? projected : baseline.map(h => describe(dir, h)),
+      forecast: apply ? undefined : projected, route: 'lexical', taxonomy: taxonomy ? decision : undefined};
   }
   try {
     let result;
@@ -635,6 +657,17 @@ function run(event, agent, env = process.env, capture) {
         delivery: emptyDelivery()
       };
       if (taxonomy) snapshot.coding_taxonomy = taxonomy;
+      if (result.forecast) {
+        try {
+          const projected = result.forecast;
+          const prediction = intentDecision(event.prompt, agent, mode, projected, env);
+          const visible = prediction.mode === 'enforce' && prediction.decision === 'suppress' ? [] : projected;
+          let delivery = emptyDelivery();
+          if (visible.length) renderHits(active.home, agent, visible, event, env, info => { delivery = info; },
+            {stateHome: home, seen: readInjected(sessionFile(home, event.session_id)), safeSources});
+          taxonomy.partial.shadow = {shown_candidates: visible.map(hit => hit.staged), delivery};
+        } catch { /* The forecast must never interrupt the real delivery. */ }
+      }
       if (agent === 'claude' && env.FSR_CANDIDATE_MODE === 'shadow') {
         try {
           snapshot.candidate_shadow = shadowDelivery(active.home, home, agent, mode === 'suggest' ? [] : hits,

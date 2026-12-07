@@ -44,11 +44,14 @@ function buildMatcher(concepts) {
 const technologies = buildMatcher(vocabulary.technology);
 const activities = buildMatcher(vocabulary.activity);
 
-function clause(query) {
+function facets(query) {
   const tokens = words(query);
-  const tech = technologies(tokens);
-  const tasks = activities(tokens);
-  const types = Object.keys(kinds).filter(type => kinds[type].test(query));
+  return {tech: technologies(tokens), tasks: activities(tokens),
+    types: Object.keys(kinds).filter(type => kinds[type].test(query))};
+}
+
+function clause(query) {
+  const {tech, tasks, types} = facets(query);
   if (!tech.length || tech.length > 2 || tasks.length !== 1 || types.length > 1) return null;
   return {query, kind: types[0] ?? null, technology: tech, activity: tasks[0]};
 }
@@ -120,6 +123,39 @@ function retrieve(db, prompt, search, maxHits) {
   return {hits, status: 'applied', vocabulary: plan.vocabulary, clauses};
 }
 
+// Only used after ambiguous_or_unscoped on the lexical route.
+function partialFallback(db, prompt, globalHits, search, {isStrong, limit, agentSlots, bodyLimit}) {
+  if (!safeToScope(prompt) || boundary.test(prompt)) return null;
+  const {tech, tasks, types} = facets(prompt);
+  if (tech.length !== 1 || tasks.length || types.length > 1) return null;
+  if (db.prepare('SELECT digest FROM fsr_coding_vocabulary').get()?.digest !== digest) return null;
+  const technology = tech[0], kind = types[0] ?? null;
+  const rows = db.prepare(`
+    SELECT name, evidence FROM fsr_coding_facets
+    WHERE facet='technology' AND concept=? AND (? IS NULL OR kind=?)`).all(technology, kind, kind);
+  const tags = new Map(rows.map(row => [row.name, row.evidence]));
+  const scoped = tags.size ? search(db, prompt, {eligible: [...tags.keys()], canonical: tech}) : [];
+  const pool = new Map([...globalHits, ...scoped].map(hit => [hit.id, hit]));
+  const eligible = [...pool.values()].filter(hit => {
+    // All staged capabilities are skills in the underlying registry. Prefixes retain their actual type.
+    const stagedKind = hit.name.startsWith('agent--') ? 'agent'
+      : hit.name.startsWith('cmd--') ? 'command' : 'skill';
+    return (!kind || kind === stagedKind) && (tags.has(hit.name) || (hit.literal > 0 && isStrong(hit)));
+  });
+  eligible.sort((a, b) => Number(tags.has(b.name)) - Number(tags.has(a.name))
+    || a.score - b.score || a.name.localeCompare(b.name));
+  const hits = eligible.slice(0, limit);
+  const isAgent = hit => hit.name.startsWith('agent--');
+  const reserve = Math.max(0, agentSlots - hits.filter(isAgent).length);
+  hits.push(...eligible.slice(limit).filter(isAgent).slice(0, reserve));
+  const originalBodies = new Set(globalHits.slice(0, bodyLimit).filter(isStrong).map(hit => hit.id));
+  const items = hits.map(hit => ({
+    id: hit.name, evidence: tags.get(hit.name) ?? 'lexical',
+    bodyEligible: tags.get(hit.name) === 'name' || originalBodies.has(hit.id),
+  }));
+  return {hits, technology, kind, items};
+}
+
 function compoundScopes(db, prompt, clauses) {
   if (!safeToScope(prompt)) return {status: 'fallback', reason: 'ambiguous_or_unscoped'};
   return matchScopes(db, clauses.map(({query, kind}) => {
@@ -128,4 +164,4 @@ function compoundScopes(db, prompt, clauses) {
   }));
 }
 
-module.exports = {retrieve, compoundScopes};
+module.exports = {retrieve, compoundScopes, partialFallback};
