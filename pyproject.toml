@@ -27,7 +27,7 @@ fastskillretrieval-experiment = "fastskillretrieval.experiment_cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-fastskillretrieval = ["assets/*.cjs", "assets/fsr-intent-model.json", "assets/fsr-agent-listing/.claude-plugin/*.json", "assets/fsr-agent-listing/hooks/*"]
+fastskillretrieval = ["assets/*.cjs", "assets/fsr-intent-model.json", "assets/fsr-coding-vocabulary.json", "assets/fsr-agent-listing/.claude-plugin/*.json", "assets/fsr-agent-listing/hooks/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

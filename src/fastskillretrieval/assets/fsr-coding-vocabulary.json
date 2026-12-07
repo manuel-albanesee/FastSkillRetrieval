@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "sources": {
+    "local": "FSR coding concepts and bilingual action vocabulary",
+    "linguist": "github-linguist/linguist languages.yml (sha256:6b3e54115ed18dad53d11b01d05014504a150415d3681d1fc9295f413369f41a)",
+    "topics": "github/explore topics (6ffcdaf4da016a7d0b442f39bbce3f50ddffbc8a)",
+    "swebok": "IEEE Computer Society SWEBOK Guide V4.0, used as a reference for the local action mapping"
+  },
+  "technology": {
+    "csharp": [
+      "c#",
+      "c-sharp"
+    ],
+    "cpp": [
+      "c++"
+    ],
+    "go": [
+      "golang",
+      "go language"
+    ],
+    "python": [
+      "py3",
+      "python3"
+    ],
+    "rust": [
+      "rustlang"
+    ],
+    "typescript": [
+      "ts"
+    ],
+    "javascript": [
+      "js"
+    ],
+    "kotlin": [],
+    "java": [],
+    "ruby": [],
+    "php": [],
+    "dart": [],
+    "swift": [],
+    "powershell": [
+      "posh",
+      "pwsh"
+    ],
+    "bash": [],
+    "shell": [
+      "shell-script"
+    ],
+    "angular": [
+      "angularjs",
+      "angular2"
+    ],
+    "react": [
+      "reactjs",
+      "react-js"
+    ],
+    "nextjs": [
+      "next.js",
+      "next-js"
+    ],
+    "nodejs": [
+      "node.js",
+      "node-js"
+    ],
+    "bun": [
+      "bun.js"
+    ],
+    "vue": [
+      "vue.js",
+      "vuejs",
+      "vuejs2",
+      "vuejs3",
+      "vue2",
+      "vue3"
+    ],
+    "spring-boot": [
+      "springboot"
+    ],
+    "spring": [
+      "spring-framework"
+    ],
+    "dotnet": [
+      ".net",
+      "dot-net",
+      "dotnet-core",
+      "dotnetcore"
+    ],
+    "aspnet": [
+      "asp.net",
+      "aspnetcore",
+      "asp.net core"
+    ],
+    "django": [
+      "django-framework"
+    ],
+    "flask": [],
+    "fastapi": [],
+    "celery": [],
+    "flutter": [],
+    "kubernetes": [
+      "k8s"
+    ],
+    "docker": [
+      "docker-container",
+      "dockerfile"
+    ],
+    "helm": [],
+    "maven": [
+      "apache-maven",
+      "pom.xml"
+    ],
+    "gradle": [
+      "gradlew",
+      "build.gradle",
+      "settings.gradle"
+    ],
+    "cargo": [],
+    "postgresql": [
+      "postgres",
+      "psql",
+      "pgsql",
+      "plpgsql"
+    ],
+    "mysql": [
+      "mysql-database"
+    ],
+    "sqlserver": [
+      "sql server",
+      "ms sql server",
+      "mssql",
+      "t-sql",
+      "tsql"
+    ],
+    "sqlite": [],
+    "sql": [],
+    "oracle": [
+      "oracle database",
+      "pl/sql",
+      "plsql"
+    ],
+    "redis": [
+      "redis-db",
+      "redisdb"
+    ],
+    "supabase": [],
+    "prisma": [],
+    "graphql": [],
+    "rest": [
+      "rest api"
+    ],
+    "git": [],
+    "github": [],
+    "github-actions": [],
+    "aws": [],
+    "azure": [],
+    "gcp": [
+      "google cloud"
+    ],
+    "vercel": [],
+    "cloudflare": [],
+    "terraform": [],
+    "playwright": [],
+    "cypress": [],
+    "pytest": [],
+    "jest": [],
+    "vitest": [],
+    "junit": [],
+    "mcp": [],
+    "oauth": [
+      "oauth2"
+    ]
+  },
+  "activity": {
+    "build": [
+      "compile",
+      "compilation",
+      "compiler",
+      "linker",
+      "compila",
+      "compilare",
+      "compilazione",
+      "compilatore",
+      "building"
+    ],
+    "review": [
+      "reviewer",
+      "code review",
+      "revisione",
+      "revisiona",
+      "revisionare",
+      "rivedi",
+      "rivedere"
+    ],
+    "test": [
+      "tests",
+      "testing",
+      "unit test",
+      "tdd",
+      "collaudo",
+      "collauda",
+      "testa",
+      "testare"
+    ],
+    "debug": [
+      "debugging",
+      "debugger",
+      "diagnose",
+      "troubleshoot",
+      "diagnosi",
+      "diagnostica",
+      "diagnosticare"
+    ],
+    "cache": [
+      "caching",
+      "eviction",
+      "ttl"
+    ],
+    "migration": [
+      "migrate",
+      "migrations",
+      "migrazione",
+      "migrazioni",
+      "migra",
+      "migrare",
+      "backfill"
+    ],
+    "deploy": [
+      "deployment",
+      "release",
+      "rilascio",
+      "rilascia",
+      "distribuisci",
+      "distribuire"
+    ],
+    "refactor": [
+      "refactoring",
+      "refactored",
+      "refattorizza",
+      "refattorizzare",
+      "ristruttura il codice"
+    ],
+    "documentation": [
+      "docs",
+      "document",
+      "documentazione",
+      "documenta",
+      "documentare"
+    ],
+    "version-control": [
+      "version control",
+      "versionamento",
+      "git workflow",
+      "branching",
+      "rebase"
+    ],
+    "architecture": [
+      "architect",
+      "architettura",
+      "progettazione architetturale"
+    ]
+  }
+}

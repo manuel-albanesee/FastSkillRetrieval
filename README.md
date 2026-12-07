@@ -326,6 +326,10 @@ claude
 
 ---
 
+La ricerca lessicale usa la tassonomia per riconoscere tecnologia e attività. Quando riconosce
+una sola tecnologia ma nessuna attività, FSR propone le risorse pertinenti per nome.
+Consulta il [workflow di retrieval](doc/Workflow_retrieval_coding.md) per i dettagli e le opzioni.
+
 ## 🔌 Altri client e MCP
 
 Oltre a Claude Code, FSR può operare come **server MCP** o integrarsi con altri client:

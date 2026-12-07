@@ -65,7 +65,8 @@ def test_distilled_index_validates_receipts_and_leaves_baseline_untouched(tmp_pa
     tampered = definition(skills / "tampered" / "SKILL.md", "tampered")
     definition(skills / "missing" / "SKILL.md", "missing")
     receipt(project, "draft", "skill", good)
-    receipt(project, "agent--draft-review", "agent", agent, "Review concurrent restore callbacks.")
+    agent_cue = "Review concurrent restore callbacks in React."
+    receipt(project, "agent--draft-review", "agent", agent, agent_cue)
     review = "Review recovery of draft settings and detect duplicate callbacks in regression diffs."
     write(global_fsr / "review" / "claude.json", json.dumps({
         "version": 1,
@@ -110,10 +111,15 @@ def test_distilled_index_validates_receipts_and_leaves_baseline_untouched(tmp_pa
             assert experiment[name][4] == base_rows[name][4]
             assert experiment[name][3].endswith("draftreconcile")
     assert experiment["draft"][2].endswith("Confirm reconciliation of pending drafts.")
-    assert experiment["agent--draft-review"][2].endswith("Review concurrent restore callbacks.")
+    assert experiment["agent--draft-review"][2].endswith(agent_cue)
     assert "duplicate callbacks" in experiment["agent--draft-review"][0]
     assert "draftrestore" in experiment["agent--draft-review"][3]
     assert "ignorethis" not in repr(experiment)
+    with sqlite3.connect(generation / "index" / "claude" / "registry.sqlite3") as db:
+        assert db.execute("SELECT name, facet, concept FROM fsr_coding_facets "
+                          "WHERE evidence='distilled'").fetchall() == [
+            ("agent--draft-review", "technology", "react")
+        ]
 
     again = build_distilled_index(project, home=home, env=env, if_stale=True)
     assert again["status"] == "current" and again["generation"] == pointer["generation"]

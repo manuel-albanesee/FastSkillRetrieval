@@ -220,28 +220,53 @@ class Router:
         self.names = list(self.cards)
         self.vectors = np.stack(vectors)
 
-    def ranks(self, clauses):
+    def _scores(self, clauses):
         vectors = self.model.embed(["query: " + c["query"] for c in clauses])
         for c, vec in zip(clauses, vectors, strict=True):
-            terms = [t for t in c["terms"] if t not in FILLER]
-            match = " OR ".join('"' + t.replace('"', '""') + '"' for t in dict.fromkeys(terms))
-            lex = (
-                list(
-                    self.db.execute(
-                        "SELECT name,-bm25(idx,0,0,8,4,4,7,1,2) AS s FROM idx "
-                        "WHERE idx MATCH ? AND kind=? ORDER BY s DESC,name LIMIT 35",
-                        (match, c["kind"]),
-                    )
-                )
-                if match
-                else []
-            )
+            yield c, self.vectors @ vec
+
+    def _rank(self, clause, scores, allowed=None):
+        scoped = allowed is not None
+        extra = clause["coding_scope"]["terms"] if scoped else []
+        terms = [term for term in [*clause["terms"], *extra] if term not in FILLER]
+        match = " OR ".join('"' + term.replace('"', '""') + '"' for term in dict.fromkeys(terms))
+        restriction = " AND name IN (SELECT value FROM json_each(?))" if scoped else ""
+        params = (match, clause["kind"], json.dumps(sorted(allowed))) if scoped else (
+            match, clause["kind"],
+        )
+        lex = list(self.db.execute(
+            "SELECT name,-bm25(idx,0,0,8,4,4,7,1,2) AS s FROM idx "
+            f"WHERE idx MATCH ? AND kind=?{restriction} ORDER BY s DESC,name LIMIT 35", params,
+        )) if match else []
+        if scoped:
+            indices = [i for i, name in enumerate(self.names) if name in allowed]
+            ordered = np.argsort(-scores[indices], kind="stable")[:35]
+            dense = [self.names[indices[i]] for i in ordered]
+        else:
             dense = [
                 self.names[i]
-                for i in np.argsort(-(self.vectors @ vec), kind="stable")[:35]
-                if self.cards[self.names[i]][0] == c["kind"]
+                for i in np.argsort(-scores, kind="stable")[:35]
+                if self.cards[self.names[i]][0] == clause["kind"]
             ]
-            yield c, lex, dense
+        return clause, lex, dense
+
+    def ranks(self, clauses):
+        for clause, scores in self._scores(clauses):
+            yield self._rank(clause, scores)
+
+    def select(self, clauses, policy):
+        for clause, scores in self._scores(clauses):
+            scope = clause.get("coding_scope")
+            allowed = {
+                name for name in scope["names"]
+                if name in self.cards and self.cards[name][0] == clause["kind"]
+            } if scope else set()
+            if allowed:
+                name = self.choose(self._rank(clause, scores, allowed), policy)
+                if name is not None:
+                    yield name, True
+                    continue
+            yield self.choose(self._rank(clause, scores), policy), False
 
     def choose(self, ranked, policy):
         c, lex, dense = ranked
@@ -290,11 +315,13 @@ def main():
         build(args.directory, args.model)
     else:
         router = Router(args.directory)
-        print(
-            json.dumps(
-                [router.choose(row, args.policy) for row in router.ranks(json.load(sys.stdin))]
-            )
-        )
+        clauses = json.load(sys.stdin)
+        selected = list(router.select(clauses, args.policy))
+        names = [name for name, _ in selected]
+        if any("coding_scope" in clause for clause in clauses):
+            print(json.dumps({"names": names, "scoped": [used for _, used in selected]}))
+        else:
+            print(json.dumps(names))
 
 
 if __name__ == "__main__":

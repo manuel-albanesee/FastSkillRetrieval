@@ -12,6 +12,8 @@
 //        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
 //        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
 //        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
+//        FSR_CODING_TAXONOMY = 1 (default) scopes lexical retrieval; 0 disables it; all also scopes compound retrieval
+//        FSR_CODING_FALLBACK = names (default), apply (allow bodies), shadow (forecast apply), or off
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
@@ -170,12 +172,17 @@ function search(db, query, opts = {}) {
       if (kept.length) expanded.set(w, kept); else expanded.delete(w);
     }
   }
-  const match = terms.concat([...expanded.values()].flat()).map(quoted).join(' OR ');
+  const canonical = (opts.canonical || []).flatMap(queryTerms);
+  const searchTerms = terms.concat([...expanded.values()].flat());
+  const match = searchTerms.concat(canonical.filter(term => !searchTerms.includes(term)))
+    .map(quoted).join(' OR ');
+  const eligible = opts.eligible ? [JSON.stringify(opts.eligible)] : [];
   const run = (only, n) => db.prepare(
     `SELECT f.capability_id AS id, c.name AS name, c.kind AS kind, bm25(capability_fts,${WEIGHTS}) AS score
      FROM capability_fts f JOIN capabilities c ON c.id = f.capability_id
      WHERE capability_fts MATCH ? AND c.status = 'enabled'${only ? " AND c.name LIKE 'agent--%'" : ''}
-     ORDER BY score, c.name LIMIT ?`).all(match, n);
+       ${eligible.length ? 'AND c.name IN (SELECT value FROM json_each(?))' : ''}
+     ORDER BY score, c.name LIMIT ?`).all(match, ...eligible, n);
   const keep = rows => rows.filter(r => r.score <= threshold && r.score <= rows[0].score * relative);
   const hits = keep(run(false, limit * 3)).slice(0, limit);
   const named = new Set(hits.map(h => h.id));
@@ -183,11 +190,12 @@ function search(db, query, opts = {}) {
   for (const r of keep(run(true, AGENT_SLOTS * 3)).filter(r => !named.has(r.id)).slice(0, Math.max(0, AGENT_SLOTS - have))) hits.push(r);
   const probe = db.prepare('SELECT 1 FROM capability_fts WHERE capability_fts MATCH ? AND capability_id = ?');
   for (const hit of hits) {
-    let matched = 0, weighted = 0;
+    let matched = 0, weighted = 0, literal = 0;
     for (const t of terms) {
-      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; continue; }
+      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; literal++; continue; }
       if ((expanded.get(t) || []).some(e => probe.get(quoted(e), hit.id))) { matched++; weighted += EXPANDED_WEIGHT; }
     }
+    hit.literal = literal;
     hit.matched = matched;
     hit.weighted = weighted;
     hit.terms = terms.length;
@@ -330,19 +338,23 @@ function agentBlock(home, agent, hits, event, env, options) {
   };
 }
 
+function bodyHitLimit(env) {
+  return Math.max(0, Number.parseInt(env.FSR_BODY_HITS ?? '2', 10) || 0);
+}
+
 // Full SKILL.md text (frontmatter removed, size-capped) for the top hits, once per session.
 function bodies(home, agent, hits, event, env, options) {
   const native = new Set();
   const flag = String(env.FSR_INJECT_BODY ?? 'on').toLowerCase();
   if (['off', '0', 'false', 'no'].includes(flag)) return { out: [], native, injected: [] };
   const injected = [];
-  const maxHits = Math.max(0, Number.parseInt(env.FSR_BODY_HITS ?? '2', 10) || 0);
+  const maxHits = bodyHitLimit(env);
   const limit = Math.max(500, Number.parseInt(env.FSR_BODY_LIMIT ?? '8000', 10) || 8000);
   const file = sessionFile(options.stateHome || home, event.session_id);
   const seen = options.seen ?? readInjected(file);
   const out = [];
   for (const [i, hit] of hits.entries()) {
-    if (!BODY_KINDS.has(hit.kind) || (options.bodyIds && !options.bodyIds.has(hit.staged))) continue;
+    if (!BODY_KINDS.has(hit.kind) || hit.bodyEligible === false || (options.bodyIds && !options.bodyIds.has(hit.staged))) continue;
     const skillDir = path.join(home, 'sources', agent, hit.staged);
     let raw;
     try { raw = readSource(home, agent, hit, options.safeSources); } catch { continue; }
@@ -459,25 +471,49 @@ function compoundClauses(prompt) {
   return [];
 }
 
-function compoundHits(db, dir, prompt, env) {
+function compoundHits(db, dir, prompt, env, scoped) {
   if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
   const clauses = compoundClauses(prompt);
   if (!clauses.length) return null;
   try {
+    let plan;
+    if (scoped) {
+      try { plan = require('./fsr-coding-taxonomy.cjs').compoundScopes(db, prompt, clauses); }
+      catch { plan = {status: 'fallback', reason: 'facets_unavailable'}; }
+    }
+    const request = clauses.map((clause, i) => {
+      const match = plan?.matches?.[i];
+      return match?.names.length ? {...clause, coding_scope: {
+        names: match.names, terms: [...match.technology, match.activity].flatMap(queryTerms),
+      }} : clause;
+    });
     const proc = require('node:child_process').spawnSync(env.FSR_COMPOUND_PYTHON,
       ['-I', '-m', 'fastskillretrieval.compound', 'query', dir, '--policy', env.FSR_COMPOUND_POLICY || 'both'],
-      {input: JSON.stringify(clauses), encoding: 'utf8', timeout: 3000, windowsHide: true});
+      {input: JSON.stringify(request), encoding: 'utf8', timeout: 3000, windowsHide: true});
     if (proc.status !== 0) return null;
-    const names = JSON.parse(proc.stdout);
+    const result = JSON.parse(proc.stdout);
+    const names = Array.isArray(result) ? result : result.names;
     if (!Array.isArray(names) || names.length !== 2 || !names.every(n => typeof n === 'string')) return null;
+    const used = names.map((name, i) => result.scoped?.[i] === true &&
+      request[i].coding_scope?.names.includes(name));
     const lookup = db.prepare("SELECT name,kind FROM capabilities WHERE name=? AND status='enabled'");
     const hits = names.map((name, i) => {
       const row = lookup.get(name);
       if (!row) return null;
-      const hit = search(db, clauses[i].query).find(h => h.name === name);
+      const options = used[i] ? {eligible: [name], canonical: request[i].coding_scope.terms} : {};
+      const hit = search(db, clauses[i].query, options).find(h => h.name === name);
       return describe(dir, hit || {...row, matched: 0, weighted: 0, terms: clauses[i].terms.length});
     });
-    return hits.every((h,i) => h && h.kind === clauses[i].kind) ? hits : null;
+    if (!hits.every((h, i) => h && h.kind === clauses[i].kind)) return null;
+    const taxonomy = plan?.matches ? {
+      status: used.some(Boolean) ? 'applied' : 'fallback',
+      vocabulary: plan.vocabulary,
+      clauses: plan.matches.map((scope, i) => scope ? {
+        technology: scope.technology, activity: scope.activity, kind: scope.kind,
+        eligible: scope.names.length, applied: !!used[i],
+      } : null),
+    } : plan;
+    return {hits, route: 'compound', taxonomy};
   } catch { return null; }
 }
 
@@ -555,9 +591,39 @@ function run(event, agent, env = process.env, capture) {
     const file = path.join(dir, 'registry.sqlite3');
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
-    const compound = compoundHits(db, dir, event.prompt, env);
-    return {hits: compound || search(db, event.prompt).map(h => describe(dir, h)),
-      route: compound ? 'compound' : 'lexical'};
+    const codingMode = agent === 'claude' ? (env.FSR_CODING_TAXONOMY ?? '1') : undefined;
+    const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all');
+    if (compound) return compound;
+    let taxonomy;
+    if (codingMode === '1' || codingMode === 'all') {
+      try {
+        taxonomy = require('./fsr-coding-taxonomy.cjs').retrieve(
+          db, event.prompt, search, LIMITS.limit + AGENT_SLOTS
+        );
+      } catch { taxonomy = {status: 'fallback', reason: 'facets_unavailable'}; }
+    }
+    const {hits, ...decision} = taxonomy || {};
+    const baseline = hits || search(db, event.prompt);
+    const fallbackMode = env.FSR_CODING_FALLBACK ?? 'names';
+    const applyFallback = fallbackMode === 'apply' || fallbackMode === 'names';
+    let projected;
+    if (taxonomy?.reason === 'ambiguous_or_unscoped' && mode === 'inject'
+      && (applyFallback || (fallbackMode === 'shadow' && capture))) {
+      try {
+        const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, event.prompt, baseline, search, {
+          isStrong: hit => strong(hit, env), limit: LIMITS.limit, agentSlots: AGENT_SLOTS, bodyLimit: bodyHitLimit(env),
+        });
+        if (plan) {
+          const items = fallbackMode === 'names'
+            ? plan.items.map(item => ({...item, bodyEligible: false})) : plan.items;
+          projected = plan.hits.map((hit, i) => ({...describe(dir, hit), bodyEligible: items[i].bodyEligible}));
+          decision.partial = {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items};
+        }
+      } catch { /* Older indexes may lack the facet tables. Use ordinary lexical retrieval. */ }
+    }
+    const apply = projected !== undefined && applyFallback;
+    return {hits: apply ? projected : baseline.map(h => describe(dir, h)),
+      forecast: apply ? undefined : projected, route: 'lexical', taxonomy: taxonomy ? decision : undefined};
   }
   try {
     let result;
@@ -570,7 +636,7 @@ function run(event, agent, env = process.env, capture) {
       active = {home, profile: 'base'};
       result = lookup();
     }
-    const {hits, route} = result;
+    const {hits, route, taxonomy} = result;
     const intent = intentDecision(event.prompt, agent, mode, hits, env);
     const suppressed = intent.mode === 'enforce' && intent.decision === 'suppress';
     const shown = mode !== 'suggest' && !suppressed ? hits : [];
@@ -593,6 +659,18 @@ function run(event, agent, env = process.env, capture) {
         injected_context: '',
         delivery: emptyDelivery()
       };
+      if (taxonomy) snapshot.coding_taxonomy = taxonomy;
+      if (result.forecast) {
+        try {
+          const projected = result.forecast;
+          const prediction = intentDecision(event.prompt, agent, mode, projected, env);
+          const visible = prediction.mode === 'enforce' && prediction.decision === 'suppress' ? [] : projected;
+          let delivery = emptyDelivery();
+          if (visible.length) renderHits(active.home, agent, visible, event, env, info => { delivery = info; },
+            {stateHome: home, seen: readInjected(sessionFile(home, event.session_id)), safeSources});
+          taxonomy.partial.shadow = {shown_candidates: visible.map(hit => hit.staged), delivery};
+        } catch { /* The forecast must never interrupt the real delivery. */ }
+      }
       if (agent === 'claude' && env.FSR_CANDIDATE_MODE === 'shadow') {
         try {
           snapshot.candidate_shadow = shadowDelivery(active.home, home, agent, mode === 'suggest' ? [] : hits,

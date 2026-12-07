@@ -16,7 +16,7 @@ const extra = (name, value) => ({hookSpecificOutput: {hookEventName: name, addit
 const deny = reason => ({hookSpecificOutput: {hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason}});
 
 function reviewDossier(dossier) {
-  const {intent_filter, candidate_shadow, ...evidence} = dossier;
+  const {intent_filter, candidate_shadow, coding_taxonomy, ...evidence} = dossier;
   return evidence;
 }
 

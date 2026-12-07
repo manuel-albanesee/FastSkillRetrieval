@@ -10,7 +10,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from . import agent_index
+from . import agent_index, coding_taxonomy
 
 SCHEMA = 1
 CATEGORIES = {"agent": "agents", "skill": "skills"}
@@ -151,6 +151,7 @@ def enrich(index: Path, staged_sources: Path, cards: Path) -> dict[str, int]:
                 counts[state] += 1
                 if state != "applied":
                     continue
+                coding_taxonomy.index_distilled_facets(db, identity, kind, sections["use_when"])
                 existing = (existing or "").lower()
                 use_when = " ".join(dict.fromkeys(
                     line for line in sections["use_when"] if line.lower() not in existing
@@ -195,7 +196,7 @@ def input_signature(
 
     add("distilled-index", SCHEMA)
     sources = agent_index.collect("claude", home, project)
-    add(agent_index.signature(sources))
+    add(agent_index.signature(sources, coding=True))
     for source in sources:
         add(source.kind, source.origin, source.name, str(source.path))
         files = source_files(source.path) if source.kind == "skill" else (source.path,)
