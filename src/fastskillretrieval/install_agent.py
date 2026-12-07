@@ -20,6 +20,7 @@ ASSETS = Path(__file__).parent / "assets"
 CLAUDE_HOOK_ASSETS = (
     "fsr-learning.cjs", "fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json",
     "fsr-index-profile.cjs", "fsr-candidate-shadow.cjs",
+    "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json",
 )
 # Claude Code mod that shrinks the agent listing to the built-in agents (the prompt hook names the relevant
 # others). Loaded through CLAUDE_CODE_PLUGIN_DIRS in the `env` block of ~/.claude/settings.json.

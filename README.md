@@ -326,6 +326,9 @@ claude
 
 ---
 
+Per provare il pre-filtro tassonomico per il coding e vedere come si collega a BM25,
+consulta il [workflow di retrieval](doc/Workflow_retrieval_coding.md).
+
 ## 🔌 Altri client e MCP
 
 Oltre a Claude Code, FSR può operare come **server MCP** o integrarsi con altri client:

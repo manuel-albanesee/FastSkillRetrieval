@@ -20,6 +20,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import coding_taxonomy
 from .agent_quality import MAX_LENGTH, QUALITY_VERSION, alias_lines, correct, search_terms
 from .capabilities import parse_definition
 from .learning_agents import COMMANDS, PROFILES
@@ -322,10 +323,12 @@ def build_registry(
     return skipped
 
 
-def signature(sources: list[Source], extra: str = "") -> str:
+def signature(sources: list[Source], extra: str = "", *, coding: bool = False) -> str:
     """Cheap fingerprint of what is installed: kind, name and definition file stat (plus ``extra``)."""
     digest = hashlib.sha256()
     digest.update(f"agent-quality:{QUALITY_VERSION}\n".encode())
+    if coding:
+        digest.update(f"coding-taxonomy:{coding_taxonomy.VOCABULARY_DIGEST}\n".encode())
     if extra:
         digest.update(f"review:{extra}\n".encode())
     for source in sorted(sources, key=lambda s: (s.kind, s.display, str(s.path))):
@@ -358,7 +361,7 @@ def init_index(
     sources = collect(agent, home, project)
     from . import agent_review  # late: agent_review imports this module
 
-    fingerprint = signature(sources, agent_review.digest(agent, env))
+    fingerprint = signature(sources, agent_review.digest(agent, env), coding=agent == "claude")
     root, state = sources_dir(agent, env), index_dir(agent, env)
     if if_stale and (state / "registry.sqlite3").is_file():
         try:
@@ -379,6 +382,9 @@ def init_index(
     db = sqlite3.connect(state / "registry.sqlite3")
     try:
         published = db.execute("SELECT COUNT(*) FROM capability_fts").fetchone()[0]
+        if agent == "claude":
+            with db:
+                coding_taxonomy.index_facets(db, staged)
     finally:
         db.close()
     (state / "sources.json").write_text(json.dumps(staged, ensure_ascii=False), encoding="utf-8")

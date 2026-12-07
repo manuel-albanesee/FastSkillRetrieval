@@ -12,6 +12,7 @@
 //        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
 //        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
 //        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
+//        FSR_CODING_TAXONOMY = 1 scopes lexical retrieval by coding activity and technology (Claude Code)
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
@@ -170,12 +171,17 @@ function search(db, query, opts = {}) {
       if (kept.length) expanded.set(w, kept); else expanded.delete(w);
     }
   }
-  const match = terms.concat([...expanded.values()].flat()).map(quoted).join(' OR ');
+  const canonical = (opts.canonical || []).flatMap(queryTerms);
+  const searchTerms = terms.concat([...expanded.values()].flat());
+  const match = searchTerms.concat(canonical.filter(term => !searchTerms.includes(term)))
+    .map(quoted).join(' OR ');
+  const eligible = opts.eligible ? [JSON.stringify(opts.eligible)] : [];
   const run = (only, n) => db.prepare(
     `SELECT f.capability_id AS id, c.name AS name, c.kind AS kind, bm25(capability_fts,${WEIGHTS}) AS score
      FROM capability_fts f JOIN capabilities c ON c.id = f.capability_id
      WHERE capability_fts MATCH ? AND c.status = 'enabled'${only ? " AND c.name LIKE 'agent--%'" : ''}
-     ORDER BY score, c.name LIMIT ?`).all(match, n);
+       ${eligible.length ? 'AND c.name IN (SELECT value FROM json_each(?))' : ''}
+     ORDER BY score, c.name LIMIT ?`).all(match, ...eligible, n);
   const keep = rows => rows.filter(r => r.score <= threshold && r.score <= rows[0].score * relative);
   const hits = keep(run(false, limit * 3)).slice(0, limit);
   const named = new Set(hits.map(h => h.id));
@@ -556,8 +562,18 @@ function run(event, agent, env = process.env, capture) {
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
     const compound = compoundHits(db, dir, event.prompt, env);
-    return {hits: compound || search(db, event.prompt).map(h => describe(dir, h)),
-      route: compound ? 'compound' : 'lexical'};
+    if (compound) return {hits: compound, route: 'compound'};
+    let taxonomy;
+    if (agent === 'claude' && env.FSR_CODING_TAXONOMY === '1') {
+      try {
+        taxonomy = require('./fsr-coding-taxonomy.cjs').retrieve(
+          db, event.prompt, search, LIMITS.limit + AGENT_SLOTS
+        );
+      } catch { taxonomy = {status: 'fallback', reason: 'facets_unavailable'}; }
+    }
+    const {hits, ...decision} = taxonomy || {};
+    return {hits: (hits || search(db, event.prompt)).map(h => describe(dir, h)),
+      route: 'lexical', taxonomy: taxonomy ? decision : undefined};
   }
   try {
     let result;
@@ -570,7 +586,7 @@ function run(event, agent, env = process.env, capture) {
       active = {home, profile: 'base'};
       result = lookup();
     }
-    const {hits, route} = result;
+    const {hits, route, taxonomy} = result;
     const intent = intentDecision(event.prompt, agent, mode, hits, env);
     const suppressed = intent.mode === 'enforce' && intent.decision === 'suppress';
     const shown = mode !== 'suggest' && !suppressed ? hits : [];
@@ -593,6 +609,7 @@ function run(event, agent, env = process.env, capture) {
         injected_context: '',
         delivery: emptyDelivery()
       };
+      if (taxonomy) snapshot.coding_taxonomy = taxonomy;
       if (agent === 'claude' && env.FSR_CANDIDATE_MODE === 'shadow') {
         try {
           snapshot.candidate_shadow = shadowDelivery(active.home, home, agent, mode === 'suggest' ? [] : hits,

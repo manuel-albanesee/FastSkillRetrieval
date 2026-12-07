@@ -4,6 +4,7 @@ import sqlite3
 from pathlib import Path
 
 from fastskillretrieval.agent_index import collect, focus, index_dir, init_index
+from fastskillretrieval.coding_taxonomy import VOCABULARY_DIGEST
 from fastskillretrieval.install_agent import LISTING_MOD, MARKER, PLUGIN_DIRS, install, uninstall
 
 SKILL = "---\nname: {name}\ndescription: {text}\n---\n\n# {name}\n\nUse this to {text}.\n"
@@ -70,6 +71,13 @@ def test_init_index_builds_searchable_registry(tmp_path):
             "WHERE capability_fts MATCH ? ORDER BY bm25(capability_fts) LIMIT 1",
             ('"gradle"',),
         ).fetchone()
+        assert db.execute("SELECT digest FROM fsr_coding_vocabulary").fetchone() == (
+            VOCABULARY_DIGEST,
+        )
+        assert set(db.execute("SELECT facet, concept, evidence FROM fsr_coding_facets "
+                              "WHERE name='agent--reviewer'")) == {
+            ("technology", "typescript", "description"), ("activity", "review", "name")
+        }
     assert row == ("gradle-helper",)
     mapping = json.loads((index_dir("claude", env) / "sources.json").read_text("utf-8"))
     assert mapping["agent--reviewer"]["name"] == "demo:reviewer"
@@ -136,7 +144,9 @@ def test_install_is_idempotent_and_uninstall_keeps_foreign_entries(tmp_path):
     assert sum(MARKER in json.dumps(e) for e in config["hooks"]["SessionStart"]) == 1  # user-facing banner
     assert (home / ".claude" / "commands" / "fsr-init-index.md").is_file()
     assert (tmp_path / "fsr" / "hooks" / MARKER).is_file()
-    for asset in ("fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json"):
+    assets = ("fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json",
+              "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json")
+    for asset in assets:
         assert (tmp_path / "fsr" / "hooks" / asset).is_file()
 
     uninstall("claude", home=home, env=env)
@@ -144,7 +154,7 @@ def test_install_is_idempotent_and_uninstall_keeps_foreign_entries(tmp_path):
     assert after["hooks"]["UserPromptSubmit"] == [foreign]
     assert "SessionStart" not in after["hooks"]
     assert not (home / ".claude" / "commands" / "fsr-init-index.md").exists()
-    for asset in ("fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json"):
+    for asset in assets:
         assert not (tmp_path / "fsr" / "hooks" / asset).exists()
 
 
