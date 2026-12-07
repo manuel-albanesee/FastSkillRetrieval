@@ -142,8 +142,9 @@ def test_compound_scope_filters_both_lists_before_the_cut_and_falls_back():
 
 
 def fallback_case(home, prompt, mode, session, **settings):
-    out = _run(home, {"prompt": prompt, "session_id": session}, FSR_CODING_TAXONOMY="1",
-               FSR_CODING_FALLBACK=mode, **settings)
+    if mode is not None:
+        settings["FSR_CODING_FALLBACK"] = mode
+    out = _run(home, {"prompt": prompt, "session_id": session}, **settings)
     with sqlite3.connect(home / "learning" / "reviews.sqlite3") as db:
         raw = db.execute("SELECT dossier FROM cases WHERE session=?", (session,)).fetchone()[0]
     return out, json.loads(raw)
@@ -229,3 +230,18 @@ def test_promotion_by_description_only_shows_name(catalog):
     assert "generalist" not in base["shown_candidates"][:2]
     assert set(actual["shown_candidates"][:2]) == {"generalist", "typescript-review"}
     assert actual["delivery"]["bodies"] == [{"name": "typescript-review", "status": "full"}]
+
+    _, default = fallback_case(home, prompt, None, "default")
+    assert default["shown_candidates"] == actual["shown_candidates"]
+    assert default["delivery"]["bodies"] == []
+    partial = default["coding_taxonomy"]["partial"]
+    assert partial["mode"] == "names"
+    assert all(not item["bodyEligible"] for item in partial["items"])
+
+    _, disabled = fallback_case(home, prompt, None, "disabled", FSR_CODING_TAXONOMY="0")
+    assert "coding_taxonomy" not in disabled
+    assert disabled["shown_candidates"] == base["shown_candidates"]
+
+    _, scoped = fallback_case(home, "Review TypeScript ownership mutability", None, "scoped")
+    assert scoped["coding_taxonomy"]["status"] == "applied"
+    assert scoped["delivery"]["bodies"] == [{"name": "typescript-review", "status": "full"}]

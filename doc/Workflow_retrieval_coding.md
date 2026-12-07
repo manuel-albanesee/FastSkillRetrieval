@@ -24,32 +24,27 @@ flowchart TD
     covered -->|"No"| global
     covered -->|"Sì"| merge["Dai precedenza al primo risultato di ogni clausola"]
     merge --> hits
-    global --> partial{"Una tecnologia senza attività e fallback apply?"}
+    global --> partial{"Una tecnologia senza attività e fallback attivo?"}
     partial -->|"Sì"| both["Unisci BM25 globale e BM25 per tecnologia"]
     both --> guard["Ammetti i generici con evidenza lessicale forte"]
     guard --> hits
     partial -->|"No"| hits
     hits --> intent{"Il filtro d’intento blocca la consegna?"}
     intent -->|"Sì"| abstain["Nessun contesto FSR consegnato"]
-    intent -->|"No"| render["Consegna nomi e istruzioni entro i limiti dell’hook"]
+    intent -->|"No"| render["Consegna nomi e aggiungi le istruzioni quando abilitate"]
     abstain --> learning["Registra l’esito se la raccolta è attiva"]
     render --> learning
 ```
 
 La ricerca per clausola riconosce al massimo due parti con un’attività e tecnologie esplicite. Un nome o una descrizione coerenti costituiscono l’evidenza di indicizzazione. Il pre-filtro richiede almeno un riscontro nel nome della risorsa. Una richiesta ambigua, un indice privo di etichette compatibili o una clausola priva di risultati fanno ripartire la ricerca sull’intero prompt. Il tetto attuale della lista e i limiti di iniezione si applicano anche al percorso con tassonomia.
 
-## Attivazione sperimentale
+## Comportamento predefinito in Claude Code
 
-Installa l’hook aggiornato con `uv run fastskillretrieval install --agent claude --no-index` ed esegui `/fsr-init-index` nella directory del progetto per ricostruire l’indice base. L’eventuale indice distillato del progetto si ricostruisce con `fastskillretrieval init-index --agent claude --project . --distilled --if-stale`.
+Aggiorna l’hook con `uv run fastskillretrieval install --agent claude --no-index` ed esegui `/fsr-init-index` nella directory del progetto per ricostruire l’indice base. L’eventuale indice distillato del progetto si ricostruisce con `fastskillretrieval init-index --agent claude --project . --distilled --if-stale`.
 
-Prima di aprire Claude Code, imposta la variabile nella sessione PowerShell.
+La tassonomia è attiva per la ricerca lessicale. Se FSR riconosce una sola tecnologia ma nessuna attività, il fallback propone i riferimenti alle risorse selezionate senza caricare automaticamente il corpo di skill e comandi. Gli agenti mantengono le descrizioni. Quando riconosce anche l’attività, FSR usa le soglie ordinarie per consegnare il corpo.
 
-```powershell
-$env:FSR_CODING_TAXONOMY = '1'
-claude
-```
-
-La funzione è opt-in. Su un indice precedente, FSR usa la ricerca ordinaria fino alla ricostruzione. Con la raccolta attiva, il dossier registra il campo `coding_taxonomy` con esito del routing e clausole, quando valutate. Il campo serve alla diagnosi e viene escluso dal dossier presentato al revisore.
+Su un indice precedente, FSR usa la ricerca ordinaria fino alla ricostruzione. Con la raccolta attiva, il dossier registra il campo `coding_taxonomy`. Le informazioni diagnostiche sono escluse dal dossier presentato al revisore.
 
 Imposta `FSR_CODING_TAXONOMY=all` per estendere lo stesso vocabolario al percorso composto con E5, se configurato. Per ciascuna clausola riconosciuta, la restrizione si applica prima della selezione dei migliori risultati sia in BM25 sia in E5. Se la clausola ha etichette insufficienti o il selettore scarta i risultati filtrati, si usa il ranking ibrido ordinario per quella clausola. Un vecchio worker E5 continua a restituire i risultati ordinari.
 
@@ -65,9 +60,15 @@ uv run python scripts/pilot_coding_fallback.py --project C:\B --state C:\fp --mo
 
 Ogni comando avvia una sessione nuova con il prompt «Verifica che lo schema Prisma sia scritto bene». Per cambiare richiesta, passa lo stesso `--prompt "…"` a entrambe le prove. Il programma stampa il responso di Claude e la ricevuta dell’hook. Confronta `coding_taxonomy.partial.shadow` della prima prova con `shown_candidates` e `delivery` della seconda. La previsione contiene l’ordine dei nomi, i corpi visibili e i byte. Se manca `partial`, la richiesta ha seguito un altro percorso oppure l’indice non dispone delle etichette compatibili. Il risultato dipende dal catalogo locale. Questa prova misura la consegna dell’hook.
 
-In un’installazione ordinaria del branch, `FSR_CODING_TAXONOMY=1` (oppure `all`) abilita la tassonomia. In aggiunta, `FSR_CODING_FALLBACK=shadow` registra la previsione quando la raccolta è attiva. `FSR_CODING_FALLBACK=apply` consegna la selezione sperimentale. Omettendo questa seconda variabile si usa il fallback ordinario.
+| Impostazione | Effetto |
+|---|---|
+| `FSR_CODING_TAXONOMY=0` | Disattiva la tassonomia. |
+| `FSR_CODING_FALLBACK=names` | Impostazione predefinita. Consegna i riferimenti alle risorse quando FSR riconosce una sola tecnologia e nessuna attività. |
+| `FSR_CODING_FALLBACK=off` | Usa il fallback lessicale ordinario, mantenendo la tassonomia per le richieste con attività riconosciuta. |
+| `FSR_CODING_FALLBACK=apply` | Riproduce il pilot con il corpo abilitato entro le soglie ordinarie. |
+| `FSR_CODING_FALLBACK=shadow` | Mantiene il fallback ordinario e registra la previsione di `apply` quando la raccolta è attiva. |
 
-Il nuovo passaggio riguarda una singola richiesta con una tecnologia riconosciuta e attività sconosciuta. FSR cerca anche nel gruppo con quella tecnologia prima di tagliare la lista. I risultati associati alla tecnologia hanno precedenza. I candidati generici richiedono un termine letterale e una copertura lessicale forte. Una risorsa promossa solo dalla descrizione può apparire per nome. Per il corpo valgono la presenza della tecnologia nel nome oppure l’idoneità già acquisita nelle posizioni originali, oltre ai limiti ordinari di consegna.
+FSR cerca anche nel gruppo con la tecnologia riconosciuta prima di tagliare la lista. I risultati associati alla tecnologia hanno precedenza. I candidati generici richiedono un termine letterale e una copertura lessicale forte. In modalità `apply`, il corpo richiede anche la tecnologia nel nome oppure l’idoneità acquisita nelle posizioni originali.
 
 ## Confronto offline con E5 disponibile
 

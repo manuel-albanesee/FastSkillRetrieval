@@ -12,8 +12,8 @@
 //        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
 //        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
 //        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
-//        FSR_CODING_TAXONOMY = 1 scopes lexical retrieval; all also scopes compound retrieval (Claude Code)
-//        FSR_CODING_FALLBACK = shadow or apply opts into the single-technology fallback with coding taxonomy
+//        FSR_CODING_TAXONOMY = 1 (default) scopes lexical retrieval; 0 disables it; all also scopes compound retrieval
+//        FSR_CODING_FALLBACK = names (default), apply (allow bodies), shadow (forecast apply), or off
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
@@ -591,7 +591,7 @@ function run(event, agent, env = process.env, capture) {
     const file = path.join(dir, 'registry.sqlite3');
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
-    const codingMode = agent === 'claude' ? env.FSR_CODING_TAXONOMY : undefined;
+    const codingMode = agent === 'claude' ? (env.FSR_CODING_TAXONOMY ?? '1') : undefined;
     const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all');
     if (compound) return compound;
     let taxonomy;
@@ -604,21 +604,24 @@ function run(event, agent, env = process.env, capture) {
     }
     const {hits, ...decision} = taxonomy || {};
     const baseline = hits || search(db, event.prompt);
-    const fallbackMode = env.FSR_CODING_FALLBACK;
+    const fallbackMode = env.FSR_CODING_FALLBACK ?? 'names';
+    const applyFallback = fallbackMode === 'apply' || fallbackMode === 'names';
     let projected;
     if (taxonomy?.reason === 'ambiguous_or_unscoped' && mode === 'inject'
-      && (fallbackMode === 'apply' || (fallbackMode === 'shadow' && capture))) {
+      && (applyFallback || (fallbackMode === 'shadow' && capture))) {
       try {
         const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, event.prompt, baseline, search, {
           isStrong: hit => strong(hit, env), limit: LIMITS.limit, agentSlots: AGENT_SLOTS, bodyLimit: bodyHitLimit(env),
         });
         if (plan) {
-          projected = plan.hits.map((hit, i) => ({...describe(dir, hit), bodyEligible: plan.items[i].bodyEligible}));
-          decision.partial = {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items: plan.items};
+          const items = fallbackMode === 'names'
+            ? plan.items.map(item => ({...item, bodyEligible: false})) : plan.items;
+          projected = plan.hits.map((hit, i) => ({...describe(dir, hit), bodyEligible: items[i].bodyEligible}));
+          decision.partial = {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items};
         }
       } catch { /* Older indexes may lack the facet tables. Use ordinary lexical retrieval. */ }
     }
-    const apply = projected !== undefined && fallbackMode === 'apply';
+    const apply = projected !== undefined && applyFallback;
     return {hits: apply ? projected : baseline.map(h => describe(dir, h)),
       forecast: apply ? undefined : projected, route: 'lexical', taxonomy: taxonomy ? decision : undefined};
   }

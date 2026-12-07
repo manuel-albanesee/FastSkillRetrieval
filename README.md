@@ -326,8 +326,9 @@ claude
 
 ---
 
-Per provare il pre-filtro tassonomico per il coding e vedere come si collega a BM25,
-consulta il [workflow di retrieval](doc/Workflow_retrieval_coding.md).
+La ricerca lessicale usa la tassonomia per riconoscere tecnologia e attività. Quando riconosce
+una sola tecnologia ma nessuna attività, FSR propone le risorse pertinenti per nome.
+Consulta il [workflow di retrieval](doc/Workflow_retrieval_coding.md) per i dettagli e le opzioni.
 
 ## 🔌 Altri client e MCP
 
