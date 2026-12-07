@@ -53,8 +53,13 @@ function clause(query) {
   return {query, kind: types[0] ?? null, technology: tech, activity: tasks[0]};
 }
 
+function safeToScope(prompt) {
+  return !clearlyNonOperative(prompt)
+    && !/["“”«»]|\b(?:senza|oppure|avoid|without|instead of|or)\b/iu.test(prompt);
+}
+
 function scopes(prompt) {
-  if (clearlyNonOperative(prompt) || /["“”«»]|\b(?:senza|oppure|avoid|without|instead of|or)\b/iu.test(prompt)) return [];
+  if (!safeToScope(prompt)) return [];
   const parts = prompt.split(boundary);
   if (parts.length === 2) {
     const pair = parts.map(clause);
@@ -65,9 +70,8 @@ function scopes(prompt) {
   return whole ? [whole] : [];
 }
 
-function retrieve(db, prompt, search, maxHits) {
-  const requested = scopes(prompt);
-  if (!requested.length) return {status: 'fallback', reason: 'ambiguous_or_unscoped'};
+function matchScopes(db, requested) {
+  if (!requested.some(Boolean)) return {status: 'fallback', reason: 'ambiguous_or_unscoped'};
   try {
     if (db.prepare('SELECT digest FROM fsr_coding_vocabulary').get()?.digest !== digest) {
       return {status: 'fallback', reason: 'stale_vocabulary'};
@@ -79,30 +83,49 @@ function retrieve(db, prompt, search, maxHits) {
       GROUP BY t.name
       HAVING count(*)=? AND max(t.evidence='name' OR a.evidence='name')=1
     `);
-    const ranked = [];
-    const clauses = [];
-    for (const {query, technology, activity, kind} of requested) {
+    const matches = requested.map((scope) => {
+      if (!scope) return null;
+      const {technology, activity, kind} = scope;
       const names = eligible.all(JSON.stringify(technology), activity, kind, kind, technology.length)
         .map(row => row.name);
-      clauses.push({technology, activity, kind, eligible: names.length});
-      const hits = names.length ? search(db, query, {
-        eligible: names, canonical: [...technology, activity],
-      }) : [];
-      if (!hits.length) return {status: 'fallback', reason: 'no_ranked_match', clauses};
-      ranked.push(hits);
-    }
-    // Keep the first hit for every recognized clause ahead of additional alternatives.
-    const ordered = [...ranked.map(hits => hits[0]), ...ranked.flatMap(hits => hits.slice(1))];
-    const seen = new Set();
-    const hits = ordered.filter((hit) => {
-      if (seen.has(hit.id)) return false;
-      seen.add(hit.id);
-      return true;
-    }).slice(0, maxHits);
-    return {hits, status: 'applied', vocabulary: vocabulary.version, clauses};
+      return {...scope, names};
+    });
+    return {matches, vocabulary: vocabulary.version};
   } catch {
     return {status: 'fallback', reason: 'facets_unavailable'};
   }
 }
 
-module.exports = {retrieve};
+function retrieve(db, prompt, search, maxHits) {
+  const plan = matchScopes(db, scopes(prompt));
+  if (!plan.matches) return plan;
+  const ranked = [];
+  const clauses = [];
+  for (const {query, technology, activity, kind, names} of plan.matches) {
+    clauses.push({technology, activity, kind, eligible: names.length});
+    const hits = names.length ? search(db, query, {
+      eligible: names, canonical: [...technology, activity],
+    }) : [];
+    if (!hits.length) return {status: 'fallback', reason: 'no_ranked_match', clauses};
+    ranked.push(hits);
+  }
+  // Keep the first hit for every recognized clause ahead of additional alternatives.
+  const ordered = [...ranked.map(hits => hits[0]), ...ranked.flatMap(hits => hits.slice(1))];
+  const seen = new Set();
+  const hits = ordered.filter((hit) => {
+    if (seen.has(hit.id)) return false;
+    seen.add(hit.id);
+    return true;
+  }).slice(0, maxHits);
+  return {hits, status: 'applied', vocabulary: plan.vocabulary, clauses};
+}
+
+function compoundScopes(db, prompt, clauses) {
+  if (!safeToScope(prompt)) return {status: 'fallback', reason: 'ambiguous_or_unscoped'};
+  return matchScopes(db, clauses.map(({query, kind}) => {
+    const scope = clause(query);
+    return scope ? {...scope, kind} : null;
+  }));
+}
+
+module.exports = {retrieve, compoundScopes};

@@ -12,7 +12,7 @@
 //        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
 //        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
 //        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
-//        FSR_CODING_TAXONOMY = 1 scopes lexical retrieval by coding activity and technology (Claude Code)
+//        FSR_CODING_TAXONOMY = 1 scopes lexical retrieval; all also scopes compound retrieval (Claude Code)
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
@@ -465,25 +465,49 @@ function compoundClauses(prompt) {
   return [];
 }
 
-function compoundHits(db, dir, prompt, env) {
+function compoundHits(db, dir, prompt, env, scoped) {
   if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
   const clauses = compoundClauses(prompt);
   if (!clauses.length) return null;
   try {
+    let plan;
+    if (scoped) {
+      try { plan = require('./fsr-coding-taxonomy.cjs').compoundScopes(db, prompt, clauses); }
+      catch { plan = {status: 'fallback', reason: 'facets_unavailable'}; }
+    }
+    const request = clauses.map((clause, i) => {
+      const match = plan?.matches?.[i];
+      return match?.names.length ? {...clause, coding_scope: {
+        names: match.names, terms: [...match.technology, match.activity].flatMap(queryTerms),
+      }} : clause;
+    });
     const proc = require('node:child_process').spawnSync(env.FSR_COMPOUND_PYTHON,
       ['-I', '-m', 'fastskillretrieval.compound', 'query', dir, '--policy', env.FSR_COMPOUND_POLICY || 'both'],
-      {input: JSON.stringify(clauses), encoding: 'utf8', timeout: 3000, windowsHide: true});
+      {input: JSON.stringify(request), encoding: 'utf8', timeout: 3000, windowsHide: true});
     if (proc.status !== 0) return null;
-    const names = JSON.parse(proc.stdout);
+    const result = JSON.parse(proc.stdout);
+    const names = Array.isArray(result) ? result : result.names;
     if (!Array.isArray(names) || names.length !== 2 || !names.every(n => typeof n === 'string')) return null;
+    const used = names.map((name, i) => result.scoped?.[i] === true &&
+      request[i].coding_scope?.names.includes(name));
     const lookup = db.prepare("SELECT name,kind FROM capabilities WHERE name=? AND status='enabled'");
     const hits = names.map((name, i) => {
       const row = lookup.get(name);
       if (!row) return null;
-      const hit = search(db, clauses[i].query).find(h => h.name === name);
+      const options = used[i] ? {eligible: [name], canonical: request[i].coding_scope.terms} : {};
+      const hit = search(db, clauses[i].query, options).find(h => h.name === name);
       return describe(dir, hit || {...row, matched: 0, weighted: 0, terms: clauses[i].terms.length});
     });
-    return hits.every((h,i) => h && h.kind === clauses[i].kind) ? hits : null;
+    if (!hits.every((h, i) => h && h.kind === clauses[i].kind)) return null;
+    const taxonomy = plan?.matches ? {
+      status: used.some(Boolean) ? 'applied' : 'fallback',
+      vocabulary: plan.vocabulary,
+      clauses: plan.matches.map((scope, i) => scope ? {
+        technology: scope.technology, activity: scope.activity, kind: scope.kind,
+        eligible: scope.names.length, applied: !!used[i],
+      } : null),
+    } : plan;
+    return {hits, route: 'compound', taxonomy};
   } catch { return null; }
 }
 
@@ -561,10 +585,11 @@ function run(event, agent, env = process.env, capture) {
     const file = path.join(dir, 'registry.sqlite3');
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
-    const compound = compoundHits(db, dir, event.prompt, env);
-    if (compound) return {hits: compound, route: 'compound'};
+    const codingMode = agent === 'claude' ? env.FSR_CODING_TAXONOMY : undefined;
+    const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all');
+    if (compound) return compound;
     let taxonomy;
-    if (agent === 'claude' && env.FSR_CODING_TAXONOMY === '1') {
+    if (codingMode === '1' || codingMode === 'all') {
       try {
         taxonomy = require('./fsr-coding-taxonomy.cjs').retrieve(
           db, event.prompt, search, LIMITS.limit + AGENT_SLOTS

@@ -11,9 +11,12 @@ Il vocabolario locale usa [GitHub Linguist](https://github.com/github-linguist/l
 ```mermaid
 flowchart TD
     prompt["Prompt in Claude Code"] --> idx["Apri l’indice base o distillato"]
-    idx --> compound{"Il percorso E5 opzionale trova tutti i risultati?"}
-    compound -->|"Sì"| hits["Candidati ordinati"]
-    compound -->|"No"| scope{"Tassonomia attiva e richiesta riconoscibile?"}
+    idx --> compound{"E5 disponibile e richiesta composta riconosciuta?"}
+    compound -->|"Sì"| hybrid["BM25 ed E5 per clausola, con pre-filtro se impostato su all"]
+    hybrid --> paired{"Il percorso ibrido restituisce i due risultati?"}
+    paired -->|"Sì"| hits["Candidati ordinati"]
+    paired -->|"No"| scope{"Tassonomia attiva e richiesta riconoscibile?"}
+    compound -->|"No"| scope
     scope -->|"No"| global["BM25 sul catalogo intero"]
     scope -->|"Sì"| filter["Per ogni clausola seleziona per attività, tecnologia e tipo se richiesto"]
     filter --> ranked["BM25 sui candidati ammessi"]
@@ -43,3 +46,17 @@ claude
 ```
 
 La funzione è opt-in. Su un indice precedente, FSR usa la ricerca ordinaria fino alla ricostruzione. Con la raccolta attiva, il dossier registra il campo `coding_taxonomy` con esito del routing e clausole, quando valutate. Il campo serve alla diagnosi e viene escluso dal dossier presentato al revisore.
+
+Imposta `FSR_CODING_TAXONOMY=all` per estendere lo stesso vocabolario al percorso composto con E5, se configurato. Per ciascuna clausola riconosciuta, la restrizione si applica prima della selezione dei migliori risultati sia in BM25 sia in E5. Se la clausola ha etichette insufficienti o il selettore scarta i risultati filtrati, si usa il ranking ibrido ordinario per quella clausola. Un vecchio worker E5 continua a restituire i risultati ordinari.
+
+## Confronto offline con E5 disponibile
+
+Il replay ha usato lo stesso indice da 590 risorse, lo stesso modello E5 e gli stessi limiti. I tre set IT/EN delle richieste composte contengono 32 richieste con due risorse attese e 16 prompt di controllo.
+
+| Metrica sui tre set | Nuovo pre-filtro spento | Solo percorso lessicale (`1`) | Lessicale e ibrido (`all`) |
+|---|---:|---:|---:|
+| Richieste composte complete | 19/32 | 21/32 | 21/32 |
+| Suggerimenti attesi | 44 | 47 | 46 |
+| Suggerimenti fuori etichetta | 39 | 32 | 32 |
+
+In tutte le configurazioni, il selettore ibrido ha mantenuto la politica `both`, che combina i propri segnali di tecnologia e attività. Nel replay italiano da 81 prompt E5 non è entrato nel percorso di ricerca. `1` e `all` hanno consegnato la stessa lista per ogni prompt. I replay misurano il retrieval e la consegna dell’hook. La riuscita dei compiti nelle sessioni Claude Code resta da verificare.
