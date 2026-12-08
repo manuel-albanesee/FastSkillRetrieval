@@ -1,0 +1,59 @@
+name: Bump FSR patch version
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fsr-main-version
+  queue: max
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Increment the patch version
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch --no-tags origin refs/heads/main
+            git switch --detach FETCH_HEAD
+
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" HEAD; then
+              echo "The push is no longer in the history of main."
+              exit 0
+            fi
+            if [[ -n "$(git log -1 --format=%H --grep="^FSR-Version-Run: $GITHUB_RUN_ID$")" ]]; then
+              echo "This run already incremented the version."
+              exit 0
+            fi
+
+            version=$(python scripts/bump_patch_version.py --push-range "$PUSH_BEFORE" "$GITHUB_SHA")
+            if git diff --quiet; then
+              echo "$version"
+              exit 0
+            fi
+
+            git add -- pyproject.toml uv.lock src/fastskillretrieval/__init__.py
+            git commit -m "chore: bump FSR to $version" -m "FSR-Version-Run: $GITHUB_RUN_ID"
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          echo "::error::Failed to push the FastSkillRetrieval version bump"
+          exit 1
