@@ -96,8 +96,78 @@ def _enabled_plugins(home: Path, project: Path | None) -> dict:
     return merged
 
 
+def _plugin_sources(root: Path, name: str):
+    origin = f"plugin:{name}"
+    yield from _skills(root / "skills", origin)
+    yield from _files(root / "agents", "agent", origin)
+    yield from _files(root / "commands", "command", origin)
+
+
+def _installed_plugin_root(installs: list, project: Path | None) -> Path | None:
+    candidates = []
+    for install in installs:
+        if not isinstance(install, dict):
+            continue
+        scope = install.get("scope")
+        if scope in ("local", "project"):
+            project_path = install.get("projectPath")
+            if project is None or not isinstance(project_path, str) or not project_path:
+                continue
+            try:
+                if Path(project_path).resolve() != project:
+                    continue
+            except (OSError, ValueError, RuntimeError):
+                continue
+        location = install.get("installPath")
+        if isinstance(location, str) and location and Path(location).is_dir():
+            priority = 2 if scope == "local" else 1 if scope == "project" else 0
+            candidates.append((priority, Path(location)))
+    return max(candidates, key=lambda candidate: candidate[0])[1] if candidates else None
+
+
+def _claude_plugins(base: Path, project: Path | None, enabled: dict):
+    installed = _json(base / "plugins" / "installed_plugins.json").get("plugins", {})
+    seen_names: set[str] = set()
+    seen_paths: set[Path] = set()
+    for key, installs in installed.items() if isinstance(installed, dict) else ():
+        # Claude Code discovers skills-directory plugins from disk, even if an old
+        # workaround added a synthetic entry to the marketplace registry.
+        if key.endswith("@skills-dir") or enabled.get(key) is False or not isinstance(installs, list):
+            continue
+        root = _installed_plugin_root(installs, project)
+        if root is None:
+            continue
+        resolved = root.resolve()
+        if resolved in seen_paths:
+            continue
+        seen_paths.add(resolved)
+        entry_name = key.split("@", 1)[0]
+        manifest_name = _json(root / ".claude-plugin" / "plugin.json").get("name")
+        seen_names.add(manifest_name if isinstance(manifest_name, str) else entry_name)
+        yield from _plugin_sources(root, entry_name)
+
+    # Marketplace precedes skills-directory plugins. Within skills directories,
+    # Claude Code loads the user copy before a same-named project copy.
+    skills_dirs = [base / "skills"]
+    if project:
+        skills_dirs.append(project / ".claude" / "skills")
+    for skills in skills_dirs:
+        if not skills.is_dir():
+            continue
+        for root in sorted(skills.iterdir()):
+            manifest = _json(root / ".claude-plugin" / "plugin.json")
+            name = manifest.get("name")
+            if not isinstance(name, str) or not name or name in seen_names:
+                continue
+            if not enabled.get(f"{name}@skills-dir", manifest.get("defaultEnabled", True)):
+                continue
+            seen_names.add(name)
+            yield from _plugin_sources(root, name)
+
+
 def collect_claude(home: Path, project: Path | None = None) -> list[Source]:
     base = home / ".claude"
+    project = project.resolve() if project else None
     found = [
         *_skills(base / "skills", "user"),
         *(item for item in _files(base / "agents", "agent", "user") if item.name not in PROFILES),
@@ -110,24 +180,7 @@ def collect_claude(home: Path, project: Path | None = None) -> list[Source]:
             *_files(local / "agents", "agent", "project"),
             *_files(local / "commands", "command", "project"),
         ]
-    enabled = _enabled_plugins(home, project)
-    plugins = _json(base / "plugins" / "installed_plugins.json").get("plugins", {})
-    seen: set[str] = set()
-    for key, installs in plugins.items() if isinstance(plugins, dict) else []:
-        if enabled.get(key) is False or not isinstance(installs, list):
-            continue
-        origin = f"plugin:{key.split('@')[0]}"
-        for install in installs:
-            path = install.get("installPath") if isinstance(install, dict) else None
-            if not path or path in seen:
-                continue
-            seen.add(path)
-            root = Path(path)
-            found += [
-                *_skills(root / "skills", origin),
-                *_files(root / "agents", "agent", origin),
-                *_files(root / "commands", "command", origin),
-            ]
+    found.extend(_claude_plugins(base, project, _enabled_plugins(home, project)))
     return found
 
 
