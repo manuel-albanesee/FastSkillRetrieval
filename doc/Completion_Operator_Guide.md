@@ -125,7 +125,7 @@ uv build --offline --cache-dir .work/uv-cache --out-dir .work/my-new-release/dis
 uv venv --offline --python .venv/Scripts/python.exe .work/my-new-release/venv
 uv export --frozen --no-dev --no-emit-project --format requirements-txt --output-file .work/my-new-release/runtime.lock.txt
 uv pip sync --offline --require-hashes --cache-dir .work/uv-cache --python .work/my-new-release/venv/Scripts/python.exe .work/my-new-release/runtime.lock.txt
-uv pip install --offline --no-deps --python .work/my-new-release/venv/Scripts/python.exe .work/my-new-release/dist/fastskillretrieval-0.3.0-py3-none-any.whl
+uv pip install --offline --no-deps --python .work/my-new-release/venv/Scripts/python.exe .work/my-new-release/dist/fastskillretrieval-0.4.0-py3-none-any.whl
 ```
 
 Avviare il Python di quell'ambiente da una cwd esterna a `src`, senza PYTHONPATH,
