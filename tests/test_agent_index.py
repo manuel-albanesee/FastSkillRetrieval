@@ -58,6 +58,90 @@ def test_disabled_plugin_is_skipped(tmp_path):
     assert {s.display for s in collect("claude", home)} == {"sql-tuner"}
 
 
+def _skills_dir_plugin(root: Path, *, default_enabled: bool = True) -> None:
+    _write(
+        root / ".claude-plugin" / "plugin.json",
+        json.dumps({"name": "ecc", "defaultEnabled": default_enabled}),
+    )
+    _write(
+        root / "skills" / "gradle-helper" / "SKILL.md",
+        SKILL.format(name="gradle-helper", text="fix Gradle build failures in Java projects"),
+    )
+    _write(root / "agents" / "reviewer.md", AGENT)
+    _write(root / "commands" / "deploy.md", COMMAND)
+
+
+def test_init_index_discovers_caronte_ecc_with_empty_registry(tmp_path):
+    home = tmp_path / "home"
+    project = tmp_path / "project"
+    registry = home / ".claude" / "plugins" / "installed_plugins.json"
+    _write(registry, '{"plugins": {}}')
+    _write(
+        home / ".claude" / "skills" / "sql-tuner" / "SKILL.md",
+        SKILL.format(name="sql-tuner", text="optimise slow PostgreSQL queries and indexes"),
+    )
+    env = {"FSR_HOME": str(project / ".caronte" / ".fsr")}
+    before = init_index("claude", home=home, project=project, env=env, if_stale=True)
+    assert before["published"] == 1
+
+    _skills_dir_plugin(project / ".claude" / "skills" / "ecc", default_enabled=False)
+    _write(project / ".claude" / "settings.local.json", '{"enabledPlugins":{"ecc@skills-dir":true}}')
+    after = init_index("claude", home=home, project=project, env=env, if_stale=True)
+    assert after["rebuilt"] and after["published"] == 4
+    mapping = json.loads((index_dir("claude", env) / "sources.json").read_text("utf-8"))
+    assert {item["name"] for item in mapping.values()} == {
+        "sql-tuner", "ecc:gradle-helper", "ecc:reviewer", "ecc:deploy",
+    }
+    assert {item.display for item in collect("claude", home, tmp_path / "other")} == {"sql-tuner"}
+    assert registry.read_text("utf-8") == '{"plugins": {}}'
+
+    _write(project / ".claude" / "settings.local.json", '{"enabledPlugins":{"ecc@skills-dir":false}}')
+    disabled = init_index("claude", home=home, project=project, env=env, if_stale=True)
+    assert disabled["rebuilt"] and disabled["published"] == 1
+
+
+def test_claude_prefers_user_skills_dir_plugin_then_installed_plugin(tmp_path):
+    home = tmp_path / "home"
+    project = tmp_path / "project"
+    local, user, marketplace = (
+        project / ".claude" / "skills" / "ecc",
+        home / ".claude" / "skills" / "ecc-copy",
+        tmp_path / "marketplace",
+    )
+    for root in (local, user, marketplace):
+        _skills_dir_plugin(root)
+
+    def plugin_items():
+        items = [item for item in collect("claude", home, project) if item.origin == "plugin:ecc"]
+        assert len(items) == 3
+        return items
+
+    assert all(item.path.is_relative_to(user) for item in plugin_items())
+    _write(home / ".claude" / "plugins" / "installed_plugins.json", json.dumps({
+        "plugins": {"ecc@market": [{"installPath": str(marketplace), "scope": "user"}]},
+    }))
+    assert all(item.path.is_relative_to(marketplace) for item in plugin_items())
+
+
+def test_claude_keeps_registered_plugin_scopes_and_ignores_stale_skills_dir_entry(tmp_path):
+    home, project, other = (tmp_path / name for name in ("home", "project", "other"))
+    local = project / ".claude" / "skills" / "ecc"
+    marketplace = tmp_path / "marketplace"
+    for root in (local, marketplace):
+        _skills_dir_plugin(root)
+    _write(home / ".claude" / "plugins" / "installed_plugins.json", json.dumps({
+        "plugins": {
+            "ecc@skills-dir": [{"installPath": str(local), "scope": "user"}],
+            "ecc@market": [{"installPath": str(marketplace), "scope": "local",
+                            "projectPath": str(project)}],
+        },
+    }))
+    assert collect("claude", home, other) == []
+    found = collect("claude", home, project)
+    assert len(found) == 3
+    assert all(item.path.is_relative_to(marketplace) for item in found)
+
+
 def test_init_index_builds_searchable_registry(tmp_path):
     home = _claude_home(tmp_path)
     env = {"FSR_HOME": str(tmp_path / "fsr")}
