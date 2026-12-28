@@ -234,6 +234,31 @@ def _files_of(folder: Path) -> list[str]:
     return [p.as_posix() for p in found if not _IGNORED(str(folder), p.parts)]
 
 
+def _free_folder(source: Source, taken: dict) -> str:
+    """A folder name for ``source`` that no staged source has."""
+    base = PREFIX[source.kind] + _UNSAFE.sub("-", source.name).strip("-")
+    folder, count = base, 1
+    if folder in taken:
+        folder = f"{base}--{_UNSAFE.sub('-', source.origin).strip('-')}"
+    while folder in taken:
+        count += 1
+        folder = f"{base}--{count}"
+    return folder
+
+
+def _copy_source(source: Source, target: Path) -> bool:
+    """Copy one definition into ``target``; False when a path would be too long."""
+    names = _files_of(source.path) if source.kind == "skill" else ["SKILL.md"]
+    if registry.path_too_long(target, names):
+        return False
+    if source.kind == "skill":
+        shutil.copytree(source.path, target, ignore=_IGNORED)
+    else:
+        target.mkdir()
+        shutil.copy2(source.path, target / "SKILL.md")
+    return True
+
+
 def stage(
     sources: list[Source], root: Path, progress=None, skipped: list | None = None,
     private: set[Source] = frozenset(),
@@ -249,24 +274,11 @@ def stage(
     for position, source in enumerate(sources, 1):
         if progress:
             progress(position, len(sources), source)
-        base = PREFIX[source.kind] + _UNSAFE.sub("-", source.name).strip("-")
-        folder, count = base, 1
-        if folder in staged:
-            folder = f"{base}--{_UNSAFE.sub('-', source.origin).strip('-')}"
-        while folder in staged:
-            count += 1
-            folder = f"{base}--{count}"
-        target = root / folder
-        names = _files_of(source.path) if source.kind == "skill" else ["SKILL.md"]
-        if registry.path_too_long(target, names):
+        folder = _free_folder(source, staged)
+        if not _copy_source(source, root / folder):
             if skipped is not None:
                 skipped.append({"name": folder, "reason": "path_too_long"})
             continue
-        if source.kind == "skill":
-            shutil.copytree(source.path, target, ignore=_IGNORED)
-        else:
-            target.mkdir()
-            shutil.copy2(source.path, target / "SKILL.md")
         staged[folder] = {"kind": source.kind, "name": source.display, "origin": source.origin}
         if source in private:
             staged[folder]["project_only"] = True
@@ -367,6 +379,27 @@ def _inventory(store: Registry) -> list[dict]:
             return items
 
 
+def _submit(store: Registry, root: Path, item: dict, overrides: dict | None) -> str | None:
+    """Submit one discovered definition; the reason when it was not accepted."""
+    try:
+        # One definition that cannot be published must not stop the others.
+        if registry.snapshot_too_long(
+            store.state, item["id"], item["source_revision"], _files_of(root / item["name"]),
+        ):
+            raise ValueError("path_too_long")
+        candidate = _candidate(root, item, overrides)
+    except Exception as error:  # noqa: BLE001 - one bad definition must not stop the index
+        return str(error)[:80]
+    result = store.call(
+        "submit",
+        f"fsr-submit-{item['id']}",
+        capability_id=item["id"],
+        source_revision=item["source_revision"],
+        candidate=candidate,
+    )
+    return None if result["status"] == "ok" else str(result.get("reason"))
+
+
 def build_registry(
     state: Path, root: Path, log=lambda message: None, progress=None, overrides: dict | None = None,
     identity_root: Path | None = None,
@@ -385,30 +418,11 @@ def build_registry(
                 raise RuntimeError(f"discover_failed:{found.get('reason')}")
             todo = [i for i in _inventory(store) if i["state"] in ("discovered", "needs_revision")]
             for position, item in enumerate(todo, 1):
-                try:
-                    # One definition that cannot be published must not stop the others.
-                    if registry.snapshot_too_long(
-                        store.state, item["id"], item["source_revision"],
-                        _files_of(root / item["name"]),
-                    ):
-                        raise ValueError("path_too_long")
-                    candidate = _candidate(root, item, overrides)
-                except Exception as error:  # noqa: BLE001 - one bad definition must not stop the index
-                    skipped.append({"name": item["name"], "reason": str(error)[:80]})
-                    if progress:
-                        progress(position, len(todo), item, "skipped")
-                    continue
-                result = store.call(
-                    "submit",
-                    f"fsr-submit-{item['id']}",
-                    capability_id=item["id"],
-                    source_revision=item["source_revision"],
-                    candidate=candidate,
-                )
-                if result["status"] != "ok":
-                    skipped.append({"name": item["name"], "reason": str(result.get("reason"))})
+                reason = _submit(store, root, item, overrides)
+                if reason is not None:
+                    skipped.append({"name": item["name"], "reason": reason})
                 if progress:
-                    progress(position, len(todo), item, "ok" if result["status"] == "ok" else "skipped")
+                    progress(position, len(todo), item, "ok" if reason is None else "skipped")
             while True:
                 published = store.call("publish", "fsr-publish", batch_size=100, deadline_ms=30000)
                 if published["status"] == "ok":
