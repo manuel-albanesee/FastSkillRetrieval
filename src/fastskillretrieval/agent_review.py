@@ -135,6 +135,35 @@ def _keywords(value):
     return result
 
 
+def _input_problem(description, label, description_vs_prompt, name_vs_description) -> str | None:
+    if not isinstance(description, str) or not isinstance(label, str):
+        return "invalid_type"
+    if not _score(description_vs_prompt) or not _score(name_vs_description):
+        return "score_out_of_range"
+    return None
+
+
+def _text_problem(label: str, description: str) -> str | None:
+    """Which limit the cleaned label or description breaks."""
+    if not label or len(label) > NAME_MAX:
+        return "label_too_long" if label else "label_empty"
+    if len(description) < MIN_LENGTH:
+        return "description_too_short"
+    if len(description) > DESCRIPTION_MAX:
+        return "description_too_long"
+    return None
+
+
+def _keywords_problem(words: list[str] | None) -> str | None:
+    if words is None:
+        return "invalid_type"
+    if len(words) > KEYWORDS_MAX:
+        return "keywords_too_many"
+    if any(len(w) > KEYWORD_MAX for w in words):
+        return "keyword_too_long"
+    return None
+
+
 def card(agent: str, folder: str, description: str, label: str, description_vs_prompt: int,
          name_vs_description: int, env=None, keywords=None) -> dict:
     """The entry ``apply`` would save ({"status": "ok", "entry"}), or why not. Writes nothing."""
@@ -145,24 +174,14 @@ def card(agent: str, folder: str, description: str, label: str, description_vs_p
     root = _root(agent, env)
     if not isinstance(folder, str) or folder not in _folders(root):
         return rejected("unknown_agent_folder")
-    if not isinstance(description, str) or not isinstance(label, str):
-        return rejected("invalid_type")
-    if not _score(description_vs_prompt) or not _score(name_vs_description):
-        return rejected("score_out_of_range")
+    problem = _input_problem(description, label, description_vs_prompt, name_vs_description)
+    if problem:
+        return rejected(problem)
     label, description = clean(label), clean(description)
-    if not label or len(label) > NAME_MAX:
-        return rejected("label_too_long" if label else "label_empty")
-    if len(description) < MIN_LENGTH:
-        return rejected("description_too_short")
-    if len(description) > DESCRIPTION_MAX:
-        return rejected("description_too_long")
     words = _keywords(keywords)
-    if words is None:
-        return rejected("invalid_type")
-    if len(words) > KEYWORDS_MAX:
-        return rejected("keywords_too_many")
-    if any(len(w) > KEYWORD_MAX for w in words):
-        return rejected("keyword_too_long")
+    problem = _text_problem(label, description) or _keywords_problem(words)
+    if problem:
+        return rejected(problem)
     scores = {"description_vs_prompt": description_vs_prompt,
               "name_vs_description": name_vs_description}
     return {"status": "ok", "entry": {
@@ -198,6 +217,13 @@ def restore(agent: str, folder: str, value: dict | None, env=None) -> None:
     _save(agent, agents, env)
 
 
+def _still_valid(entry, file: Path) -> bool:
+    """Whether a saved review is well formed and was made on this very definition."""
+    return (isinstance(entry, dict) and file.is_file() and entry.get("fingerprint") == _fingerprint(file)
+            and isinstance(entry.get("description"), str) and isinstance(entry.get("label"), str)
+            and bool(entry["label"]) and MIN_LENGTH <= len(entry["description"]) <= DESCRIPTION_MAX)
+
+
 def overrides(agent: str, env=None, root: Path | None = None) -> dict[str, dict]:
     """Folder -> review still valid for the current definition; stale or bad entries are ignored.
 
@@ -205,14 +231,12 @@ def overrides(agent: str, env=None, root: Path | None = None) -> dict[str, dict]
     valid = {}
     root = root or _root(agent, env)
     for folder, entry in _load(agent, env).items():
-        file = root / folder / "SKILL.md"
-        if (isinstance(entry, dict) and file.is_file() and entry.get("fingerprint") == _fingerprint(file)
-                and isinstance(entry.get("description"), str) and isinstance(entry.get("label"), str)
-                and entry["label"] and MIN_LENGTH <= len(entry["description"]) <= DESCRIPTION_MAX):
-            words = entry.get("keywords")
-            if not (isinstance(words, list) and all(isinstance(w, str) for w in words)):
-                entry = {**entry, "keywords": []}
-            valid[folder] = entry
+        if not _still_valid(entry, root / folder / "SKILL.md"):
+            continue
+        words = entry.get("keywords")
+        if not (isinstance(words, list) and all(isinstance(w, str) for w in words)):
+            entry = {**entry, "keywords": []}
+        valid[folder] = entry
     return valid
 
 
