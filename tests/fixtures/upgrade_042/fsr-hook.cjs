@@ -1,0 +1,770 @@
+'use strict';
+// FastSkillRetrieval prompt hook (Claude Code `UserPromptSubmit`, Codex `UserPromptSubmit`).
+// Queries <FSR_HOME>/index/<agent>/registry.sqlite3 read-only with node:sqlite (Node >= 22.5).
+// Besides names, injects the SKILL.md text of the top hits from <FSR_HOME>/sources/<agent>/, once per session
+// (the only state it writes: <FSR_HOME>/sessions/<session_id>.json).
+// Usage: node fsr-hook.cjs <agent>
+// Env:   FSR_HOME (default ~/.fsr)   FSR_MODE = inject (default) | suggest (log only) | off
+//        FSR_INJECT_BODY = on (default) | off   FSR_BODY_HITS (default 2)   FSR_BODY_LIMIT bytes per skill (default 8000)
+//        FSR_INJECT_LIMIT total bytes of injected context (default 12000, min 1000)
+//        FSR_STRONG_COVERAGE share of request terms a hit must match for its text to be injected (default 0.3)
+//        FSR_STRONG_CAP max request terms counted for that share (default 12)
+//        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
+//        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
+//        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
+//        FSR_CODING_TAXONOMY = 1 (default) scopes lexical retrieval; 0 disables it; all also scopes compound retrieval
+//        FSR_CODING_FALLBACK = names (default), apply (allow bodies), shadow (forecast apply), or off
+//        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
+//        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
+//        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
+// Any problem results in no output: the hook never blocks the prompt.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const STOP = new Set(`a ad agli al all alla alle allo anche che chi col come con da dai dal dall dalla dalle
+dallo dei del dell della delle dello di due e è ed fra gia già gli ha hanno ho i il in l la
+le lo ma mi ne nei nel nell nella nelle nello non o per perche perché piu più quale quali
+quest se si sia sono su sui sul sull sulla sulle sullo ti tra un una uno cosi così
+the of to and for with an is are was were be been on at by from in as or its this that
+these those into about my your our their please can you i me it do does how what
+did show add undo last file files
+continue next step steps three lines explain again choose approach just`.split(/\s+/));
+const ELISION = /\b(?:c|l|d|dov|cos|com|quell|quest|dell|all|dall|nell|sull|un|anch)['’](?=[\p{L}\p{N}_])/gu;
+const WEIGHTS = '0,5,4,4,3,2'; // capability_id, description, capabilities, use_when, aliases, technologies
+const LIMITS = { threshold: -12, relative: 0.6, limit: 3, minTerms: 2 };
+// A hit is "strong" (its full text may be injected) only when it matches at least `minMatched` distinct request
+// terms covering `coverage` of them, counted against at most `cap` terms so long requests are not penalised.
+// Weaker hits are still named: a false positive then costs a few tokens instead of a whole SKILL.md.
+// Tuned with scripts/hook_eval.cjs (best body recall with no injection on the negative prompts).
+const STRONG = { minMatched: 2, coverage: 0.3, cap: 12 };
+
+function queryTerms(text) {
+  let v = String(text).normalize('NFC').toLowerCase().replace(ELISION, ' ');
+  v = v.replace(/\bc\+\+/g, ' cpp ').replace(/\bc#/g, ' csharp ');
+  const seen = new Set();
+  // Bare numbers ("7.3k tokens", "85 agents") match version strings in unrelated skills.
+  for (const t of v.match(/[\p{L}\p{N}]+/gu) || []) if (!STOP.has(t) && !/^\p{N}+$/u.test(t)) seen.add(t);
+  return [...seen].slice(0, 64);
+}
+
+// Italian request words -> English index terms (the indexed descriptions are mostly English; FTS5 has no stemming
+// or translation). A key ending in '*' is a prefix, otherwise an exact word. Deterministic, no model involved.
+const EXPAND = new Map(Object.entries({
+  'semplific*': 'simplify simplifier simplification', 'semplice': 'simple simplify', 'complicat*': 'complex complicated',
+  'progetta progettare progettazione progettiamo progettato': 'design architect','architettur*': 'architecture design architect',
+  'rete reti': 'network connectivity', 'connettivit*': 'connectivity network troubleshoot',
+  'diagnos* diagnostic*': 'diagnose troubleshoot diagnostic', 'libreria librerie': 'library libraries docs',
+  'lent*': 'slow performance', 'prestazion*': 'performance slow optimize', 'bottiglia': 'bottleneck performance',
+  'colli': 'bottleneck', 'compil*': 'build compile compilation', 'errore errori': 'error errors fix',
+  'pulisc* pulizi*': 'clean cleanup', 'mort* inutilizz*': 'dead unused cleanup',
+  'spieg*': 'explain understand', 'esistent*': 'existing codebase', 'esplor*': 'explore codebase',
+  'memoria': 'memory', 'caricament*': 'loading load',
+  'sicurezza': 'security vulnerability', 'vulnerabil*': 'vulnerability security', 'segret*': 'secret secrets security',
+  'revision*': 'review', 'rivedi rivedere': 'review', 'controll*': 'review check',
+  'ottimizz*': 'optimize optimization performance', 'ricerca': 'search find', 'cerc*': 'search find',
+  'trov* trovare': 'find search', 'flusso flussi': 'flow trace', 'traccia': 'trace flow',
+  'sessione sessioni': 'session sessions', 'dipendenz*': 'dependencies dependency', 'documentazion*': 'documentation docs',
+  'pianific*': 'plan planning', 'piani': 'plan planning', 'ristruttur*': 'refactor refactoring',
+  'implement*': 'implement implementation', 'aggiorn*': 'update updated latest', 'codice': 'code',
+  'comportament*': 'behavior behaviour', 'notific*': 'notification notifications', 'servizio servizi': 'service services',
+  'sito': 'website web', 'progetto': 'project', 'guidat*': 'driven tdd', 'sviluppo': 'development develop',
+  'correggi correggere': 'fix correct', 'fallisce fallire': 'fail failing failure',
+  'esempio esempi': 'example examples', 'sicuro': 'secure safe',
+  'dati': 'data', 'distribuzion*': 'deploy deployment', 'rilascio': 'release deploy',
+  'coda': 'queue queues', 'tentativ* ripetut* riprov*': 'retry retries', 'idempotenz*': 'idempotency idempotent',
+  'ridisegn*': 're render rendering', 'integrazion*': 'ci cd integration', 'continua': 'continuous',
+  'test': 'tests testing', 'pytest': 'python testing', 'modulo': 'module',
+  'risolv*': 'resolve resolver fix', 'revisore revisori': 'reviewer review',
+  'automatizz* automazion*': 'automation automate', 'monitoragg*': 'monitoring monitor',
+  'architetto architetti': 'architect', 'pianificatore': 'planner plan', 'verific*': 'verify verification check',
+  'ciclo cicli': 'loop cycle', 'convenzional*': 'conventional',
+  'debugg*': 'debugging', 'lint*': 'linting',
+}).flatMap(([keys, en]) => keys.split(' ').map(k => [k, en.split(' ')])));
+// English technical verbs conjugated the Italian way (deploya, committare, debugga, mergia): word = base
+// [+ doubled last consonant] [+ i, only after g/c] + suffix, base being the root without its final 'e'.
+const ANGLO_ROOTS = ('deploy merge commit push pull debug refactor fix lint build test check log cache split patch rebase '
+  + 'stash scrape parse mock profile format benchmark trigger track scale monitor fetch install configure squash crash '
+  + 'hook script').split(' ');
+const ANGLO_SUFFIXES = 'a o i e are ato ata ati ate ando iamo ano alo ala ali ale arlo arla arli azione azioni'.split(' ');
+const ANGLO_EXCLUDED = new Set('logo loghi testa teste testi scala scali loggia logge'.split(' '));
+function anglicisms(word) {
+  if (ANGLO_EXCLUDED.has(word)) return [];
+  const found = [];
+  for (const r of ANGLO_ROOTS) {
+    if (word === r) continue;
+    const base = r.endsWith('e') ? r.slice(0, -1) : r;
+    if (!word.startsWith(base)) continue;
+    const last = base[base.length - 1];
+    const rest = word.slice(base.length);
+    const tails = [rest];
+    if (rest.startsWith(last)) tails.push(rest.slice(1));
+    const ok = tails.some(t => ANGLO_SUFFIXES.includes(t) || (/[gc]$/.test(base) && t.startsWith('i') && ANGLO_SUFFIXES.includes(t.slice(1))));
+    if (ok) found.push(r);
+  }
+  return found;
+}
+const EXPAND_CAP = 24;
+const EXPANDED_WEIGHT = 0.7;
+
+// Request word -> English terms added for it; never duplicates or terms already in the request, EXPAND_CAP in total.
+function expansions(terms, table = EXPAND) {
+  const present = new Set(terms);
+  const byWord = new Map();
+  let total = 0;
+  for (const t of terms) {
+    for (const [key, en] of table) {
+      const hit = key.endsWith('*') ? t.startsWith(key.slice(0, -1)) : t === key;
+      if (!hit) continue;
+      for (const e of en) {
+        if (present.has(e) || total >= EXPAND_CAP) continue;
+        present.add(e);
+        total++;
+        if (!byWord.has(t)) byWord.set(t, []);
+        byWord.get(t).push(e);
+      }
+    }
+    for (const e of anglicisms(t)) {
+      if (present.has(e) || total >= EXPAND_CAP) continue;
+      present.add(e);
+      total++;
+      if (!byWord.has(t)) byWord.set(t, []);
+      byWord.get(t).push(e);
+    }
+  }
+  return byWord;
+}
+
+// English terms to add for the Italian words of a request (flattened `expansions`).
+function expandTerms(terms, table = EXPAND) {
+  return [...expansions(terms, table).values()].flat();
+}
+
+function quoted(term) { return `"${term.replaceAll('"', '')}"`; }
+
+// Agents are named with a one-line description, so they cost little: two extra slots are reserved for the best
+// agent hits, ranked among agents only. Otherwise a skill or command that scores far higher on the same words
+// pushes every agent out of the shared top-3 by the relative cut.
+const AGENT_SLOTS = 2;
+
+// Rows of capability_fts containing `term`, cached per connection (one query per term).
+const DF_CACHE = new WeakMap();
+function docFreq(db, term) {
+  let c = DF_CACHE.get(db);
+  if (!c) { c = { total: null, terms: new Map() }; DF_CACHE.set(db, c); }
+  if (c.total === null) c.total = db.prepare('SELECT COUNT(*) AS n FROM capability_fts').get().n;
+  if (!c.terms.has(term)) c.terms.set(term, db.prepare('SELECT COUNT(*) AS n FROM capability_fts WHERE capability_fts MATCH ?').get(quoted(term)).n);
+  return { df: c.terms.get(term), total: c.total };
+}
+
+function search(db, query, opts = {}) {
+  const { threshold, relative, limit, minTerms } = LIMITS;
+  const terms = queryTerms(query);
+  if (terms.length < minTerms) return [];
+  // Coverage stays measured on the request's own words: a word counts 1 if the hit contains it, EXPANDED_WEIGHT
+  // if only one of its translations is there (see `expansions`).
+  const expanded = expansions(terms, opts.expand || EXPAND);
+  // Optional IDF-like filter: expanded terms present in more than maxDf of the rows are dropped (off by default).
+  const maxDf = Number.parseFloat(opts.maxDf ?? process.env.FSR_EXPAND_MAX_DF ?? '');
+  if (maxDf > 0) {
+    for (const [w, list] of [...expanded]) {
+      const kept = list.filter(e => { const { df, total } = docFreq(db, e); return df <= maxDf * total; });
+      if (kept.length) expanded.set(w, kept); else expanded.delete(w);
+    }
+  }
+  const canonical = (opts.canonical || []).flatMap(queryTerms);
+  const searchTerms = terms.concat([...expanded.values()].flat());
+  const match = searchTerms.concat(canonical.filter(term => !searchTerms.includes(term)))
+    .map(quoted).join(' OR ');
+  const eligible = opts.eligible ? [JSON.stringify(opts.eligible)] : [];
+  const run = (only, n) => db.prepare(
+    `SELECT f.capability_id AS id, c.name AS name, c.kind AS kind, bm25(capability_fts,${WEIGHTS}) AS score
+     FROM capability_fts f JOIN capabilities c ON c.id = f.capability_id
+     WHERE capability_fts MATCH ? AND c.status = 'enabled'${only ? " AND c.name LIKE 'agent--%'" : ''}
+       ${eligible.length ? 'AND c.name IN (SELECT value FROM json_each(?))' : ''}
+     ORDER BY score, c.name LIMIT ?`).all(match, ...eligible, n);
+  const keep = rows => rows.filter(r => r.score <= threshold && r.score <= rows[0].score * relative);
+  const hits = keep(run(false, limit * 3)).slice(0, limit);
+  const named = new Set(hits.map(h => h.id));
+  const have = hits.filter(h => h.name.startsWith('agent--')).length;
+  for (const r of keep(run(true, AGENT_SLOTS * 3)).filter(r => !named.has(r.id)).slice(0, Math.max(0, AGENT_SLOTS - have))) hits.push(r);
+  const probe = db.prepare('SELECT 1 FROM capability_fts WHERE capability_fts MATCH ? AND capability_id = ?');
+  for (const hit of hits) {
+    let matched = 0, weighted = 0, literal = 0;
+    for (const t of terms) {
+      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; literal++; continue; }
+      if ((expanded.get(t) || []).some(e => probe.get(quoted(e), hit.id))) { matched++; weighted += EXPANDED_WEIGHT; }
+    }
+    hit.literal = literal;
+    hit.matched = matched;
+    hit.weighted = weighted;
+    hit.terms = terms.length;
+  }
+  return hits;
+}
+
+function strong(hit, env = {}) {
+  const coverage = Number.parseFloat(env.FSR_STRONG_COVERAGE ?? '');
+  const cap = Number.parseInt(env.FSR_STRONG_CAP ?? '', 10);
+  const need = Number.isFinite(coverage) ? coverage : STRONG.coverage;
+  return hit.matched >= STRONG.minMatched
+    && (hit.weighted ?? hit.matched) / Math.min(hit.terms, cap > 0 ? cap : STRONG.cap) >= need;
+}
+
+function describe(dir, hit) {
+  // Staged folders are named agent--<name> / cmd--<name>; sources.json maps them back to the real name.
+  const { name: staged, matched, weighted, terms } = hit;
+  const coverage = { staged, matched, weighted, terms };
+  try {
+    const map = JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8'));
+    const entry = map[staged];
+    if (entry) return { name: entry.name, kind: entry.kind, ...coverage };
+  } catch { /* fall through */ }
+  return { name: staged.replace(/^(?:agent|cmd)--/, ''), kind: hit.kind, ...coverage };
+}
+
+const BODY_KINDS = new Set(['skill', 'command']);
+
+function stripFrontmatter(text) {
+  return text.replace(/^﻿/, '').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '').replace(/\r\n?/g, '\n').trim();
+}
+
+// Paths stay absolute (the model reads them) but always use '/', so output does not depend on the platform.
+function posix(p) { return String(p).replaceAll('\\', '/'); }
+
+// Short, stable fingerprint of the index (signature written by init_index); empty when unavailable.
+function indexTag(dir) {
+  try {
+    const sig = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')).signature;
+    if (typeof sig === 'string' && /^[0-9a-f]{12,}$/i.test(sig)) return ` [index ${sig.slice(0, 12).toLowerCase()}]`;
+  } catch { /* no signature */ }
+  return '';
+}
+
+// Caps the whole additionalContext at `limit` bytes (cut on a UTF-8 boundary, fixed notice appended).
+function capTotal(text, limit) {
+  if (Buffer.byteLength(text, 'utf8') <= limit) return { text, visibleLength: text.length };
+  const notice = `\n[output truncated at ${limit} bytes]`;
+  const prefix = clip(text, limit - Buffer.byteLength(notice, 'utf8')).text;
+  return { text: prefix + notice, visibleLength: prefix.length };
+}
+
+// Frontmatter keys with a runtime effect that plain injected text cannot reproduce (permissions, model, forked
+// subagent, hooks...). A skill declaring any of them must be invoked through the Skill tool, never hidden.
+const RUNTIME_KEYS = new Set(['allowed-tools', 'disallowed-tools', 'model', 'effort', 'context', 'agent', 'hooks', 'background']);
+
+function runtimeKeys(text) {
+  const fm = /^﻿?---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!fm) return [];
+  return fm[1].split(/\r?\n/).map(l => /^([\w-]+):/.exec(l)?.[1]).filter(k => k && RUNTIME_KEYS.has(k));
+}
+
+function clip(text, limit) {
+  const buf = Buffer.from(text, 'utf8');
+  if (buf.length <= limit) return { text, cut: false };
+  return { text: buf.subarray(0, limit).toString('utf8').replace(/�+$/, ''), cut: true };
+}
+
+function sessionFile(home, sessionId) {
+  if (typeof sessionId !== 'string' || !/^[\w-]{1,128}$/.test(sessionId)) return null;
+  return path.join(home, 'sessions', `${sessionId}.json`);
+}
+
+function readInjected(file) {
+  if (!file) return new Set();
+  try { return new Set(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { return new Set(); }
+}
+
+function writeInjected(file, set) {
+  if (!file) return;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify([...set]));
+  } catch { /* dedup is best effort */ }
+}
+
+// One-line `description` from an agent's staged definition (never its body: Claude Code loads that only into the
+// subagent). Needed when the agent listing is compacted to names (fsr-agent-listing mod). '' when unavailable.
+function frontmatterField(raw, key) {
+  const fm = /^﻿?---\r?\n([\s\S]*?)\r?\n---/.exec(raw);
+  if (!fm) return '';
+  const lines = fm[1].split(/\r?\n/);
+  const at = lines.findIndex(l => l.startsWith(`${key}:`));
+  if (at < 0) return '';
+  let value = lines[at].slice(key.length + 1);
+  if (/^\s*[|>][-+]?\s*$/.test(value)) {  // YAML block scalar: the indented lines that follow
+    const block = [];
+    for (const l of lines.slice(at + 1)) { if (!/^\s+\S/.test(l)) break; block.push(l.trim()); }
+    value = block.join(' ');
+  }
+  return value.trim().replace(/^(['"])([\s\S]*)\1$/, '$2').replace(/\s+/g, ' ');
+}
+
+function indexProfile(home, agent, event, env) {
+  if (agent === 'claude' && env.FSR_DISTILLED_INDEX === '1') {
+    try { return require('./fsr-index-profile.cjs').resolveIndexProfile(home, agent, event, env); }
+    catch { /* Older installs retain lookup in the base index. */ }
+  }
+  return {home, profile: 'base'};
+}
+
+function readSource(home, agent, hit, safeSources) {
+  const file = safeSources ? require('./fsr-index-profile.cjs').stagedSource(home, agent, hit.staged)
+    : path.join(home, 'sources', agent, hit.staged, 'SKILL.md');
+  return file ? fs.readFileSync(file, 'utf8') : '';
+}
+
+function agentDescription(home, agent, hit, safeSources) {
+  let raw;
+  try { raw = readSource(home, agent, hit, safeSources); } catch { return ''; }
+  return clip(frontmatterField(raw, 'description'), 300).text;
+}
+
+// Each agent is described once per session (key `agent:<name>` in the session file shared with bodies()):
+// the line stays in the conversation, so repeating it would only add tokens.
+function agentBlock(home, agent, hits, event, env, options) {
+  const flag = String(env.FSR_AGENT_DESC ?? 'on').toLowerCase();
+  if (['off', '0', 'false', 'no'].includes(flag)) return { text: '', names: [] };
+  const file = sessionFile(options.stateHome || home, event.session_id);
+  const seen = options.seen ?? readInjected(file);
+  const rows = hits.filter(h => h.kind === 'agent' && !seen.has(`agent:${h.name}`))
+    .map(h => [h.name, agentDescription(home, agent, h, options.safeSources)]).filter(([, d]) => d);
+  if (!rows.length) return { text: '', names: [] };
+  for (const [n] of rows) seen.add(`agent:${n}`);
+  if (!options.seen) writeInjected(file, seen);
+  return {
+    text: '\nAgents for this request (Agent tool, subagent_type = name):\n' + rows.map(([n, d]) => `- ${n}: ${d}`).join('\n'),
+    names: rows.map(([n]) => n),
+  };
+}
+
+function bodyHitLimit(env) {
+  return Math.max(0, Number.parseInt(env.FSR_BODY_HITS ?? '2', 10) || 0);
+}
+
+// Full SKILL.md text (frontmatter removed, size-capped) for the top hits, once per session.
+function bodies(home, agent, hits, event, env, options) {
+  const native = new Set();
+  const flag = String(env.FSR_INJECT_BODY ?? 'on').toLowerCase();
+  if (['off', '0', 'false', 'no'].includes(flag)) return { out: [], native, injected: [] };
+  const injected = [];
+  const maxHits = bodyHitLimit(env);
+  const limit = Math.max(500, Number.parseInt(env.FSR_BODY_LIMIT ?? '8000', 10) || 8000);
+  const file = sessionFile(options.stateHome || home, event.session_id);
+  const seen = options.seen ?? readInjected(file);
+  const out = [];
+  for (const [i, hit] of hits.entries()) {
+    if (!BODY_KINDS.has(hit.kind) || hit.bodyEligible === false || (options.bodyIds && !options.bodyIds.has(hit.staged))) continue;
+    const skillDir = path.join(home, 'sources', agent, hit.staged);
+    let raw;
+    try { raw = readSource(home, agent, hit, options.safeSources); } catch { continue; }
+    // Skills are hidden from Claude's own list (see hide_skills.py), so every one is injected here. Frontmatter
+    // fields that only Claude Code could enforce are declared in the header instead.
+    const runtime = runtimeKeys(raw);
+    if (i >= maxHits || seen.has(hit.name) || !strong(hit, env)) continue;
+    const body = stripFrontmatter(raw);
+    if (!body) continue;
+    const { text, cut } = clip(body, limit);
+    out.push(`--- ${hit.kind} ${hit.name} (files in ${posix(skillDir)})`
+      + (runtime.length ? ` [declared but not enforced: ${runtime.join(', ')}; stay within them]` : '') + ` ---\n${text}`
+      + (cut ? `\n[truncated at ${limit} bytes; read ${posix(path.join(skillDir, 'SKILL.md'))} for the rest]` : ''));
+    seen.add(hit.name);
+    injected.push({ name: hit.name.replace(/^(?:agent|cmd)--/, ''), staged: hit.staged,
+      kind: hit.kind, tokens: tokens(text), bodyLength: text.length, clipped: cut });
+  }
+  if (out.length && !options.seen) writeInjected(file, seen);
+  return { out, native, injected };
+}
+
+// ---- User-facing feedback -------------------------------------------------------------------------------------
+// `systemMessage` is shown to the user by Claude Code and never added to the model's context, so it costs no tokens.
+// Token counts are estimates (4 bytes per token), always printed with "~".
+const tokens = text => Math.ceil(Buffer.byteLength(String(text), 'utf8') / 4);
+const compactNum = n => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+const uiOn = env => !['off', '0', 'false', 'no'].includes(String(env.FSR_UI ?? 'on').toLowerCase());
+
+function boxed(title, lines) {
+  const width = Math.max(title.length + 4, ...lines.map(l => [...l].length)) + 2;
+  const top = `╭─ ${title} ${'─'.repeat(Math.max(1, width - title.length - 3))}╮`;
+  const row = l => `│ ${l}${' '.repeat(width - [...l].length - 1)}│`;
+  return [top, ...lines.map(row), `╰${'─'.repeat(width)}╯`].join('\n');
+}
+
+function lastJsonLine(file) {
+  try {
+    const rows = fs.readFileSync(file, 'utf8').trim().split('\n');
+    return JSON.parse(rows[rows.length - 1]);
+  } catch { return null; }
+}
+
+// What the hidden skills/commands would cost in Claude's resident list: "- name: description" per entry.
+function hiddenSkills(home) {
+  const store = path.join(home, 'hidden-skills');
+  let manifest;
+  try { manifest = JSON.parse(fs.readFileSync(path.join(store, 'manifest.json'), 'utf8')); } catch { return { count: 0, tokens: 0 }; }
+  let chars = 0;
+  const seen = new Set();
+  for (const [key, file] of Object.entries(manifest)) {
+    // The manifest also holds files of plugin versions that are no longer installed: count live ones, once per name.
+    if (!fs.existsSync(String(file))) continue;
+    let raw;
+    try { raw = fs.readFileSync(path.join(store, `${key}.orig`), 'utf8'); } catch { continue; }
+    const base = path.basename(String(file));
+    const name = frontmatterField(raw, 'name') || (/^skill\.md$/i.test(base) ? path.basename(path.dirname(String(file))) : base.replace(/\.md$/i, ''));
+    if (seen.has(name)) continue;
+    seen.add(name);
+    chars += name.length + Math.min(frontmatterField(raw, 'description').length, 250) + 4;
+  }
+  const count = seen.size;
+  return { count, tokens: Math.ceil(chars / 4) };
+}
+
+function sessionBanner(home, agent, dir, db, env) {
+  // Agents and commands are indexed as staged skills: sources.json maps each folder back to its real kind.
+  const kinds = { skill: 0, agent: 0, command: 0 };
+  try {
+    const map = JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8'));
+    for (const e of Object.values(map)) if (e && e.kind in kinds) kinds[e.kind]++;
+    const total = db.prepare("SELECT COUNT(*) AS n FROM capabilities WHERE status = 'enabled'").get().n;
+    kinds.skill = Math.max(0, total - kinds.agent - kinds.command);
+  } catch { /* counts stay 0 */ }
+  const listing = agent === 'claude' ? lastJsonLine(path.join(home, 'mods', 'fsr-agent-listing', 'listing.jsonl')) : null;
+  const agents = listing && listing.chars_before > listing.chars_after ? Math.ceil((listing.chars_before - listing.chars_after) / 4) : 0;
+  const skills = hiddenSkills(home);
+  const total = agents + skills.tokens;
+  const lines = [
+    `index ${indexTag(dir).replace(/^ \[index |\]$/g, '') || 'n/a'} · ${kinds.skill ?? 0} skills · ${kinds.agent ?? 0} agents · ${kinds.command ?? 0} commands`,
+    total ? `saved ~${compactNum(total)} tokens on every turn:` : 'no resident context hidden yet (see hide-skills / agent listing mod)',
+  ];
+  if (agents) lines.push(`  ▸ agent listing   -${compactNum(agents)}  (${listing.compacted} agents left out)`);
+  if (skills.tokens) lines.push(`  ▸ skills/commands -${compactNum(skills.tokens)}  (${skills.count} hidden)`);
+  lines.push('relevant ones are injected on demand, marked "◆ FSR"');
+  return boxed('◆ FSR · FastSkillRetrieval active', lines);
+}
+
+function promptNotice(loaded, agentNames, hits) {
+  const lines = [];
+  for (const s of loaded) lines.push(`◆ FSR ▸ ${s.kind} injected: ${s.name} (~${compactNum(s.tokens)} tokens)`);
+  if (agentNames.length) lines.push(`◆ FSR ▸ agent${agentNames.length > 1 ? 's' : ''} found: ${agentNames.join(', ')}`);
+  const shown = new Set([...loaded.map(s => s.name), ...agentNames]);
+  const rest = hits.filter(h => !shown.has(h.name)).map(h => h.name);
+  if (lines.length && rest.length) lines.push(`◆ FSR ▸ also suggested: ${rest.join(', ')}`);
+  return lines.join('\n');
+}
+
+// The optional side index is published atomically by fastskillretrieval.compound.
+function compoundClauses(prompt) {
+  const action = /^(?:delega\w*|affida\w*|chiedi|carica|usa|suggerisci|indicami|trova|seleziona|ask|delegate|load|use|suggest|find|select)\b/i;
+  if (!action.test(prompt) || /["“”«»]/.test(prompt)) return [];
+  const kinds = {agent: /\b(?:subagents?|subagent[ei]|agents?|agente)\b/i,
+    skill: /\bskills?\b/i, command: /\b(?:comand[oi]|commands?)\b/i};
+  for (const boundary of prompt.matchAll(/(?:,?\s+(?:e poi|e|poi|and then|and|then)\s+|;\s*)/gi)) {
+    const pair = [prompt.slice(0, boundary.index), prompt.slice(boundary.index + boundary[0].length)];
+    if (!action.test(pair[1])) continue;
+    const types = pair.map(q => Object.keys(kinds).filter(k => kinds[k].test(q)));
+    if (types.some(t => t.length !== 1) || types[0][0] === types[1][0]) continue;
+    return pair.map((query, i) => {
+      const terms = queryTerms(query);
+      return {query, kind: types[i][0], terms: [...terms, ...[...expansions(terms).values()].flat()]};
+    });
+  }
+  return [];
+}
+
+function compoundHits(db, dir, prompt, env, scoped) {
+  if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
+  const clauses = compoundClauses(prompt);
+  if (!clauses.length) return null;
+  try {
+    let plan;
+    if (scoped) {
+      try { plan = require('./fsr-coding-taxonomy.cjs').compoundScopes(db, prompt, clauses); }
+      catch { plan = {status: 'fallback', reason: 'facets_unavailable'}; }
+    }
+    const request = clauses.map((clause, i) => {
+      const match = plan?.matches?.[i];
+      return match?.names.length ? {...clause, coding_scope: {
+        names: match.names, terms: [...match.technology, match.activity].flatMap(queryTerms),
+      }} : clause;
+    });
+    const proc = require('node:child_process').spawnSync(env.FSR_COMPOUND_PYTHON,
+      ['-I', '-m', 'fastskillretrieval.compound', 'query', dir, '--policy', env.FSR_COMPOUND_POLICY || 'both'],
+      {input: JSON.stringify(request), encoding: 'utf8', timeout: 3000, windowsHide: true});
+    if (proc.status !== 0) return null;
+    const result = JSON.parse(proc.stdout);
+    const names = Array.isArray(result) ? result : result.names;
+    if (!Array.isArray(names) || names.length !== 2 || !names.every(n => typeof n === 'string')) return null;
+    const used = names.map((name, i) => result.scoped?.[i] === true &&
+      request[i].coding_scope?.names.includes(name));
+    const lookup = db.prepare("SELECT name,kind FROM capabilities WHERE name=? AND status='enabled'");
+    const hits = names.map((name, i) => {
+      const row = lookup.get(name);
+      if (!row) return null;
+      const options = used[i] ? {eligible: [name], canonical: request[i].coding_scope.terms} : {};
+      const hit = search(db, clauses[i].query, options).find(h => h.name === name);
+      return describe(dir, hit || {...row, matched: 0, weighted: 0, terms: clauses[i].terms.length});
+    });
+    if (!hits.every((h, i) => h && h.kind === clauses[i].kind)) return null;
+    const taxonomy = plan?.matches ? {
+      status: used.some(Boolean) ? 'applied' : 'fallback',
+      vocabulary: plan.vocabulary,
+      clauses: plan.matches.map((scope, i) => scope ? {
+        technology: scope.technology, activity: scope.activity, kind: scope.kind,
+        eligible: scope.names.length, applied: !!used[i],
+      } : null),
+    } : plan;
+    return {hits, route: 'compound', taxonomy};
+  } catch { return null; }
+}
+
+// Render a selected list through the same delivery path used by UserPromptSubmit.
+function renderHits(home, agent, hits, event, env, audit, options = {}) {
+  const { out: loaded, native, injected } = bodies(home, agent, hits, event, env, options);
+  const dir = path.join(home, 'index', agent);
+  let context = `FastSkillRetrieval${indexTag(dir)}: installed tools possibly relevant to this request (use only if they fit): `
+    + hits.map(h => `${h.name} (${h.kind}${native.has(h.name) ? ', invoke with the Skill tool' : ''})`).join(', ');
+  const described = agentBlock(home, agent, hits, event, env, options);
+  context += described.text;
+  let firstBlock = 0;
+  if (loaded.length) {
+    context += '\nTheir instructions follow; apply them directly instead of calling the Skill tool.\n\n';
+    firstBlock = context.length;
+    context += loaded.join('\n\n');
+  }
+  const limit = Math.max(1000, Number.parseInt(env.FSR_INJECT_LIMIT ?? '12000', 10) || 12000);
+  const { text, visibleLength } = capTotal(context, limit);
+  const out = { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } };
+  const notice = uiOn(env) ? promptNotice(injected, described.names, hits) : '';
+  if (notice) out.systemMessage = notice;
+  if (audit) {
+    let offset = firstBlock;
+    const delivery = loaded.map((block, i) => {
+      const item = injected[i];
+      const start = offset + block.indexOf('\n') + 1;
+      offset += block.length + 2;
+      const visible = Math.max(0, Math.min(item.bodyLength, visibleLength - start));
+      return { name: item.staged, status: visible === 0 ? 'absent' :
+        (visible === item.bodyLength && !item.clipped ? 'full' : 'partial') };
+    });
+    audit({ bodies: delivery, contextBytes: Buffer.byteLength(text), capped: visibleLength < context.length });
+  }
+  return out;
+}
+
+function intentDecision(prompt, agent, mode, hits, env) {
+  const setting = env.FSR_INTENT_MODE ?? 'enforce';
+  if (!hits.length) return {mode: setting, decision: 'skip', reason: 'no_candidates'};
+  if (agent !== 'claude' || mode !== 'inject' || !['shadow', 'enforce'].includes(setting)) {
+    return {mode: setting, decision: 'skip', reason: 'disabled'};
+  }
+  try {
+    return {mode: setting, ...require('./fsr-intent.cjs').evaluate(prompt)};
+  } catch {
+    // Older installs and missing assets leave retrieval available.
+    return {mode: setting, decision: 'skip', reason: 'model_unavailable'};
+  }
+}
+
+function emptyDelivery() {
+  return {bodies: [], contextBytes: 0, capped: false};
+}
+
+function shadowDelivery(dataHome, home, agent, hits, event, env, intent, route, safeSources) {
+  const seen = readInjected(sessionFile(home, event.session_id));
+  return require('./fsr-candidate-shadow.cjs').previewCandidates(hits, intent, route, strong, env,
+    (projected, bodyIds) => {
+      let delivery = emptyDelivery();
+      if (projected.length) renderHits(dataHome, agent, projected, event, {...env, FSR_UI: 'off'},
+        info => { delivery = info; }, {stateHome: home, seen, bodyIds, safeSources});
+      return delivery;
+    });
+}
+
+function run(event, agent, env = process.env, capture) {
+  const mode = env.FSR_MODE || 'inject';
+  if (mode === 'off' || typeof event.prompt !== 'string') return null;
+  const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
+  let active = indexProfile(home, agent, event, env);
+  let db, dir;
+  function lookup() {
+    dir = path.join(active.home, 'index', agent);
+    const file = path.join(dir, 'registry.sqlite3');
+    const { DatabaseSync } = require('node:sqlite');
+    db = new DatabaseSync(file, { readOnly: true });
+    const codingMode = agent === 'claude' ? (env.FSR_CODING_TAXONOMY ?? '1') : undefined;
+    const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all');
+    if (compound) return compound;
+    let taxonomy;
+    if (codingMode === '1' || codingMode === 'all') {
+      try {
+        taxonomy = require('./fsr-coding-taxonomy.cjs').retrieve(
+          db, event.prompt, search, LIMITS.limit + AGENT_SLOTS
+        );
+      } catch { taxonomy = {status: 'fallback', reason: 'facets_unavailable'}; }
+    }
+    const {hits, ...decision} = taxonomy || {};
+    const baseline = hits || search(db, event.prompt);
+    const fallbackMode = env.FSR_CODING_FALLBACK ?? 'names';
+    const applyFallback = fallbackMode === 'apply' || fallbackMode === 'names';
+    let projected;
+    if (taxonomy?.reason === 'ambiguous_or_unscoped' && mode === 'inject'
+      && (applyFallback || (fallbackMode === 'shadow' && capture))) {
+      try {
+        const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, event.prompt, baseline, search, {
+          isStrong: hit => strong(hit, env), limit: LIMITS.limit, agentSlots: AGENT_SLOTS, bodyLimit: bodyHitLimit(env),
+        });
+        if (plan) {
+          const items = fallbackMode === 'names'
+            ? plan.items.map(item => ({...item, bodyEligible: false})) : plan.items;
+          projected = plan.hits.map((hit, i) => ({...describe(dir, hit), bodyEligible: items[i].bodyEligible}));
+          decision.partial = {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items};
+        }
+      } catch { /* Older indexes may lack the facet tables. Use ordinary lexical retrieval. */ }
+    }
+    const apply = projected !== undefined && applyFallback;
+    return {hits: apply ? projected : baseline.map(h => describe(dir, h)),
+      forecast: apply ? undefined : projected, route: 'lexical', taxonomy: taxonomy ? decision : undefined};
+  }
+  try {
+    let result;
+    try {
+      result = lookup();
+    } catch (error) {
+      if (active.profile === 'base') throw error;
+      db?.close();
+      db = null;
+      active = {home, profile: 'base'};
+      result = lookup();
+    }
+    const {hits, route, taxonomy} = result;
+    const intent = intentDecision(event.prompt, agent, mode, hits, env);
+    const suppressed = intent.mode === 'enforce' && intent.decision === 'suppress';
+    const shown = mode !== 'suggest' && !suppressed ? hits : [];
+    const safeSources = active.profile === 'distilled';
+    let snapshot;
+    if (capture) {
+      const description = db.prepare('SELECT f.description FROM capability_fts f JOIN capabilities c ON c.id=f.capability_id WHERE c.name=? LIMIT 1');
+      snapshot = {
+        schema_version: 2,
+        retrieval_mode: mode,
+        index_version: indexTag(dir),
+        index_profile: active.profile,
+        retrieval_route: route,
+        candidates: hits.map(hit => ({
+          name: hit.name, kind: hit.kind, id: hit.staged,
+          description: description.get(hit.staged)?.description || ''
+        })),
+        shown_candidates: shown.map(hit => hit.staged),
+        intent_filter: {...intent, applied: suppressed},
+        injected_context: '',
+        delivery: emptyDelivery()
+      };
+      if (taxonomy) snapshot.coding_taxonomy = taxonomy;
+      if (result.forecast) {
+        try {
+          const projected = result.forecast;
+          const prediction = intentDecision(event.prompt, agent, mode, projected, env);
+          const visible = prediction.mode === 'enforce' && prediction.decision === 'suppress' ? [] : projected;
+          let delivery = emptyDelivery();
+          if (visible.length) renderHits(active.home, agent, visible, event, env, info => { delivery = info; },
+            {stateHome: home, seen: readInjected(sessionFile(home, event.session_id)), safeSources});
+          taxonomy.partial.shadow = {shown_candidates: visible.map(hit => hit.staged), delivery};
+        } catch { /* The forecast must never interrupt the real delivery. */ }
+      }
+      if (agent === 'claude' && env.FSR_CANDIDATE_MODE === 'shadow') {
+        try {
+          snapshot.candidate_shadow = shadowDelivery(active.home, home, agent, mode === 'suggest' ? [] : hits,
+            event, env, intent, route, safeSources);
+        } catch { /* Optional forecasts cannot interrupt the real delivery. */ }
+      }
+    }
+    if (!shown.length) capture?.(snapshot);
+    if (mode === 'suggest') {
+      // Miss log: only requests that found nothing, and only their search terms (never the prompt text).
+      if (!hits.length) {
+        fs.appendFileSync(path.join(home, 'suggestions.jsonl'),
+          JSON.stringify({ at: new Date().toISOString(), agent, terms: queryTerms(event.prompt).slice(0, 12),
+            hits: hits.map(({ name, kind }) => ({ name, kind })) }) + '\n');
+      }
+      return null;
+    }
+    if (!shown.length) return null;
+    const audit = snapshot ? info => { snapshot.delivery = info; } : undefined;
+    const out = renderHits(active.home, agent, shown, event, env, audit, {stateHome: home, safeSources});
+    capture?.({...snapshot, injected_context: out.hookSpecificOutput.additionalContext});
+    return out;
+  } catch { return null; } finally { try { db?.close(); } catch { /* ignore */ } }
+}
+
+const learningEnabled = mode => ['collect', 'auto', 'manual'].includes(mode);
+const learningTip = 'Usa /fsr-learn-auto per distillare tutto il catalogo attivo e poi analizzare i casi d’uso '
+  + 'raccolti nella sessione. Usa /fsr-learn-manual per rivedere i casi incerti.';
+
+// SessionStart: a banner for the user only (systemMessage), nothing is added to the model's context.
+function start(event, agent, env = process.env) {
+  if (!uiOn(env) || (env.FSR_MODE || 'inject') === 'off' || event.source === 'compact') return null;
+  const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
+  const active = indexProfile(home, agent, event, env);
+  const profiles = active.profile === 'distilled' ? [active, {home, profile: 'base'}] : [active];
+  for (const candidate of profiles) {
+    const dir = path.join(candidate.home, 'index', agent);
+    const file = path.join(dir, 'registry.sqlite3');
+    let db;
+    try {
+      if (!fs.existsSync(file)) continue;
+      const { DatabaseSync } = require('node:sqlite');
+      db = new DatabaseSync(file, { readOnly: true });
+      // Keep the prefix on its own line so the banner's box stays at column zero.
+      const tip = agent === 'claude' && learningEnabled(env.FSR_LEARNING_MODE ?? 'collect')
+        ? '\n' + learningTip : '';
+      const notice = candidate.profile === 'distilled' ? 'FastSkillRetrieval ready (distilled index):\n' :
+        'FastSkillRetrieval ready:\n';
+      return { systemMessage: notice + sessionBanner(home, agent, dir, db, env) + tip };
+    } catch { /* Try the base catalogue if an experimental index disappeared. */ }
+    finally { try { db?.close(); } catch { /* ignore */ } }
+  }
+  return null;
+}
+
+// `install` leaves a marker file; the first session or prompt afterwards tells the user, once, what to do next.
+// The text goes out as `systemMessage`, so it reaches the user and never the model's context.
+function installNotice(agent, env = process.env) {
+  if ((env.FSR_MODE || 'inject') === 'off') return null;
+  const marker = path.join(env.FSR_HOME || path.join(os.homedir(), '.fsr'), `installed-${agent}`);
+  try {
+    if (!fs.existsSync(marker)) return null;
+    fs.unlinkSync(marker);
+    return 'FastSkillRetrieval is now installed in this agent.\n'
+      + 'Run /fsr-init-index once to index your skills, agents and commands: it enables the automatic, '
+      + 'per-request injection of the right agents and skills. Re-run it after installing new plugins.';
+  } catch { return null; }
+}
+
+function main() {
+  let event;
+  try { event = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
+  const agent = process.argv[2] || 'claude';
+  let out = null;
+  const learningMode = process.env.FSR_LEARNING_MODE ?? 'collect';
+  if (event.hook_event_name === 'SessionStart') out = start(event, agent);
+  else if (agent === 'claude' && process.env.FSR_MODE !== 'off' && learningEnabled(learningMode)) {
+    let retrieved = false;
+    const retrieve = capture => {
+      out = run(event, agent, process.env, capture);
+      retrieved = true;
+      return out;
+    };
+    try {
+      out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve);
+    } catch (error) {
+      if (learningMode !== 'collect') throw error;
+      if (!retrieved && (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit')) retrieve();
+      out = {...out, systemMessage: 'FSR: local learning storage unavailable (' + (error.code || 'error') + ').'};
+    }
+  } else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') out = run(event, agent);
+  const note = installNotice(agent);
+  if (note) out = { ...out, systemMessage: out && out.systemMessage ? `${note}\n\n${out.systemMessage}` : note };
+  if (out) process.stdout.write(JSON.stringify(out));
+}
+if (require.main === module) main();
+module.exports = { compoundClauses, queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, describe, renderHits, run, start, STRONG, EXPAND };

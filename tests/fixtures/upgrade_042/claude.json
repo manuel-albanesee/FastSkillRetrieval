@@ -1,0 +1,88 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"@HOOK@\" claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"@HOOK@\" claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"@HOOK@\" claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"@HOOK@\" claude",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^fsr-(manual-)?learning-routine$"
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"@HOOK@\" claude",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^fsr-(manual-)?learning-routine$"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"@HOOK@\" claude",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^SubagentHandback$"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"@HOOK@\" claude",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^(SubagentHandback|Agent|Task|Skill)$"
+      }
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "@MOD@"
+  }
+}
