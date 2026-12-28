@@ -473,3 +473,27 @@ test('sources.json is read once per event', t => {
   finally { fs.readFileSync = original; }
   assert.equal(reads, 1);
 });
+
+// Only its title supports the request, and one shared word keeps its score under the threshold.
+const FAINT = {name: 'cmd--terraform-drift', kind: 'command', text: `terraform ${'padding '.repeat(30)}`};
+const FAINT_ASK = 'use the command to inspect terraform drift before friday';
+
+test('AC-06 AC-08 an empty selection gets the one supported resource of the type, without its body', t => {
+  const home = typedHome(t, [FAINT]);
+  assert.equal(deliver(home, FAINT_ASK, {FSR_TYPE_MODE: 'off'}).text, '');
+  const applied = deliver(home, FAINT_ASK);
+  assert.deepEqual(applied.ids, ['cmd--terraform-drift']);
+  assert.equal(applied.text.includes('BODY'), false);
+  assert.deepEqual(applied.snapshot.type_selection.added, ['cmd--terraform-drift']);
+  // The intent filter still has the last word on what is shown.
+  assert.equal(deliver(home, `translate the sentence "${FAINT_ASK}"`).text, '');
+});
+
+test('AC-06 the score cuts stay in force without anyScore', t => {
+  assert.deepEqual(names(search(scored([['a', -1], ['b', -0.1]]), 'alpha beta', {anyScore: true})), ['a', 'b']);
+  assert.deepEqual(cut([['a', -1], ['b', -0.1]]), []);
+  const home = typedHome(t, [FAINT]);
+  const db = openIndex(t, path.join(home, 'index', 'claude', 'registry.sqlite3'));
+  assert.deepEqual(search(db, FAINT_ASK), []);
+});
+

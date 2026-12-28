@@ -192,7 +192,9 @@ function ranked(db, match, n, { only, eligible } = {}) {
 }
 
 function search(db, query, opts = {}) {
-  const { threshold, relative, limit } = LIMITS;
+  const { limit } = LIMITS;
+  // anyScore drops both score cuts (bm25 scores are negative); the caller then asks for other evidence.
+  const { threshold, relative } = opts.anyScore ? { threshold: 0, relative: 0 } : LIMITS;
   const request = ftsQuery(db, query, opts);
   if (!request) return [];
   const { terms, expanded, match } = request;

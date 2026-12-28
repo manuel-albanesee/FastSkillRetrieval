@@ -230,21 +230,28 @@ function support(name, description, tech, tasks) {
   const title = words(name.replace(/^(?:agent|cmd)--/, '').split('--')[0].replace(/[-_.]+/g, ' '));
   const named = technologies(title).concat(title.includes('go') ? ['go'] : []);
   // A title about another technology is not supported by a shared action.
-  if (tech.length && named.length && !named.some(concept => tech.includes(concept))) return {technology: 0, total: 0};
+  if (tech.length && named.length && !named.some(concept => tech.includes(concept))) {
+    return {technology: 0, action: 0, total: 0};
+  }
   const lead = description.slice(0, 400).split(SCOPE_END)[0];
   const rank = (wanted, inTitle, inText) => (wanted.some(c => inTitle.includes(c)) ? 2
     : wanted.some(c => inText.includes(c)) ? 1 : 0);
   const technology = rank(tech, named,
     technologies(words(lead)).concat(/\bGo\b/u.test(lead) ? ['go'] : []));
   const action = rank(tasks, activities(title), activities(words(lead)));
-  return {technology, total: technology + action};
+  return {technology, action, total: technology + action};
 }
 
 // Candidates of the requested kind ranked among the restricted search and the current selection.
 const TYPED_POOL = 10;
 
-// Puts the best supported resource of the requested type first, in place of the weakest hit of another type.
-// `current` are search hits; returns null when nothing changes. Throws on an index without the type table.
+// Evidence strong enough to show a resource whose lexical score misses the cuts: technology and action are both
+// supported, or the title names one of them.
+const admissible = ({technology, action}) => (technology > 0 && action > 0) || technology === 2 || action === 2;
+
+// Puts the best supported resource of the requested type first, in place of the weakest hit of another type;
+// an empty selection gets that resource alone. `current` are search hits; returns null when nothing changes.
+// Throws on an index without the type table.
 function selectType(db, prompt, current, search, kindOf) {
   const kind = requestedType(prompt);
   if (!kind) return null;
@@ -254,20 +261,23 @@ function selectType(db, prompt, current, search, kindOf) {
   if (!typed.size) return null;
   const scoped = search(db, prompt, {eligible: [...typed], limit: TYPED_POOL});
   const pool = new Map([...current.filter(hit => typed.has(hit.name)), ...scoped].map(hit => [hit.name, hit]));
-  if (!pool.size) return null;
   const tech = requestTechnologies(prompt), tasks = activities(words(prompt));
   const text = db.prepare('SELECT description FROM capability_fts WHERE capability_id=?');
   const evidence = hit => support(hit.name, text.get(hit.id)?.description || '', tech, tasks);
+  // Only name and description count, and only the first resource of the result can come from here.
+  for (const hit of search(db, prompt, {eligible: [...typed], limit: TYPED_POOL, anyScore: true})) {
+    if (!pool.has(hit.name) && admissible(evidence(hit))) pool.set(hit.name, hit);
+  }
   const [best] = [...pool.values()]
     .map(hit => ({hit, ...evidence(hit)}))
     .filter(item => item.total > 0)
     .sort((a, b) => b.total - a.total || b.technology - a.technology || a.hit.score - b.hit.score
       || a.hit.name.localeCompare(b.hit.name));
-  if (!best || !current.length || current[0].name === best.hit.name) return null;
+  if (!best || current[0]?.name === best.hit.name) return null;
   // Disagreeing evidence: the first hit covers the technology and the typed one only the action.
-  if (!best.technology && evidence(current[0]).technology) return null;
+  if (!best.technology && current.length && evidence(current[0]).technology) return null;
   const rest = current.filter(hit => hit.name !== best.hit.name);
-  if (rest.length === current.length) {
+  if (current.length && rest.length === current.length) {
     const other = rest.findLastIndex(hit => !typed.has(hit.name));
     rest.splice(other < 0 ? rest.length - 1 : other, 1);
   }

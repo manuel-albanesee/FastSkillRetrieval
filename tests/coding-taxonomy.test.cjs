@@ -165,8 +165,37 @@ test('typed selection: what it replaces and when it leaves the list alone', () =
   // Already listed: it only moves up. Already first, or nothing to replace: no change.
   assert.deepEqual(run(['a', 'cmd--review', 'b']), ['cmd--review', 'a', 'b']);
   assert.equal(run(['cmd--review', 'a']), null);
-  assert.equal(run([]), null);
+  assert.deepEqual(run([]), ['cmd--review']);
   assert.equal(select(entries, ['a'], []), null);
   assert.equal(select({a: other}, ['a'], []), null);
   assert.equal(select(entries, ['a'], ['cmd--review'], 'review the kubernetes service'), null);
 });
+
+// The candidate exists only when the score cuts are dropped.
+function admitted(name, text, current = [], prompt = 'use the command to review the kubernetes service') {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE fsr_resource_types (name TEXT, kind TEXT);'
+    + 'CREATE TABLE capability_fts (capability_id TEXT, description TEXT)');
+  db.prepare("INSERT INTO fsr_resource_types VALUES (?,'command')").run(name);
+  db.prepare('INSERT INTO capability_fts VALUES (?,?)').run(name, text);
+  const hit = id => ({id, name: id, score: -3});
+  const search = (_, __, opts) => (opts.anyScore && opts.eligible.includes(name) ? [hit(name)] : []);
+  const plan = selectType(db, prompt, current.map(hit), search,
+    id => (id === name ? 'command' : 'skill'));
+  db.close();
+  return plan && plan.hits.map(item => item.name);
+}
+
+test('AC-06 AC-07 under the score cuts only technology with action, or a title, admits', () => {
+  assert.deepEqual(admitted('cmd--notes', 'review of kubernetes manifests'), ['cmd--notes']);
+  assert.equal(admitted('cmd--notes', 'review of pull requests'), null);
+  assert.equal(admitted('cmd--notes', 'kubernetes pointers'), null);
+  assert.deepEqual(admitted('cmd--kubernetes', 'pointers'), ['cmd--kubernetes']);
+  assert.deepEqual(admitted('cmd--review', 'pointers'), ['cmd--review']);
+  // A title about another technology stays out, and so does a request that names no type.
+  assert.equal(admitted('cmd--helm-review', 'review kubernetes'), null);
+  assert.equal(admitted('cmd--review', 'kubernetes', [], 'review the kubernetes service'), null);
+  // With a selection it takes one place, not an extra one.
+  assert.deepEqual(admitted('cmd--review', 'pointers', ['a', 'b']), ['cmd--review', 'a']);
+});
+
