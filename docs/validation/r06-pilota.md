@@ -49,3 +49,7 @@ OTEL_RESOURCE_ATTRIBUTES=fsr.run_id=ID
 5. Analisi: `python scripts/usage_report.py --telemetry metrics.jsonl --observations osservazioni.json`. Ogni osservazione ha task, family, language, arm, repetition, run_id, success, telemetry_complete.
 
 Con 30 famiglie per lingua e nessuna perdita osservata la qualità resta indeterminata: ne servono 150 (regola del tre sul margine di 2 punti). Il pilota serve a misurare varianza e costo, non a chiudere il requisito.
+
+## Latenza
+
+Macchina libera, Linux e Windows: `node scripts/latency_bench.cjs --home FSR_HOME --out r.json` (1.000 richieste per serie; `--block i/4` e poi `--merge` per dividere). Un run non valido non ha percentili.
