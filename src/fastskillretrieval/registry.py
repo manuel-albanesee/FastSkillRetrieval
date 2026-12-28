@@ -154,15 +154,7 @@ class Registry:
                     self.db.execute("INSERT INTO config VALUES('active','0')")
             elif version != SCHEMA_VERSION:
                 raise Failure("migration_required", "unknown_registry_schema")
-            with sqlite3.connect(":memory:") as expected:
-                expected.executescript(SCHEMA)
-                for (table,) in expected.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                ):
-                    actual_columns = self.db.execute(f'PRAGMA table_info("{table}")').fetchall()
-                    expected_columns = expected.execute(f'PRAGMA table_info("{table}")').fetchall()
-                    if [tuple(row) for row in actual_columns] != expected_columns:
-                        raise Failure("migration_required", "unknown_registry_schema_shape")
+            self._check_schema_shape()
             stored = self.db.execute("SELECT value FROM config WHERE key='root'").fetchone()[0]
             if stored != self.identity_root:
                 raise Failure("policy_denied", "state_belongs_to_another_root")
@@ -187,6 +179,16 @@ class Registry:
             self.db.close()
             raise
         self.deadline = float("inf")
+
+    def _check_schema_shape(self) -> None:
+        """Every table of the current schema must exist with exactly its columns."""
+        with sqlite3.connect(":memory:") as expected:
+            expected.executescript(SCHEMA)
+            for (table,) in expected.execute("SELECT name FROM sqlite_master WHERE type='table'"):
+                actual_columns = self.db.execute(f'PRAGMA table_info("{table}")').fetchall()
+                expected_columns = expected.execute(f'PRAGMA table_info("{table}")').fetchall()
+                if [tuple(row) for row in actual_columns] != expected_columns:
+                    raise Failure("migration_required", "unknown_registry_schema_shape")
 
     def close(self):
         self.db.close()

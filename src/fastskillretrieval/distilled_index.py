@@ -255,6 +255,15 @@ def current_index(root: Path, signature: str, compound: bool) -> dict | None:
     return None
 
 
+def _isolated_env(target: Path, env) -> dict:
+    """The environment of a build inside ``target``; an explicit catalog choice is kept."""
+    isolated = {"FSR_HOME": str(target)}
+    chosen = (os.environ if env is None else env).get("FSR_CATALOG_DIR")
+    if chosen:
+        isolated["FSR_CATALOG_DIR"] = chosen
+    return isolated
+
+
 def build_distilled_index(
     project: Path,
     *,
@@ -290,10 +299,7 @@ def build_distilled_index(
         if review.is_file():
             (target / "review").mkdir()
             shutil.copyfile(review, target / "review" / "claude.json")
-        isolated_env = {"FSR_HOME": str(target)}
-        chosen = (os.environ if env is None else env).get("FSR_CATALOG_DIR")
-        if chosen:
-            isolated_env["FSR_CATALOG_DIR"] = chosen
+        isolated_env = _isolated_env(target, env)
         summary = agent_index.init_index(
             "claude", home=home, project=project, env=isolated_env, log=log,
             on_stage=on_stage, on_item=on_item, atomic=False,

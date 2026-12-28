@@ -263,18 +263,20 @@ class Router:
             "SELECT name,-bm25(idx,0,0,8,4,4,7,1,2) AS s FROM idx "
             f"WHERE idx MATCH ? AND kind=?{restriction} ORDER BY s DESC,name LIMIT 35", params,
         )) if match else []
-        if scoped:
+        return clause, lex, self._dense(clause["kind"], scores, allowed, excluded)
+
+    def _dense(self, kind, scores, allowed, excluded):
+        """The closest names by embedding: within ``allowed`` when given, else of ``kind``."""
+        if allowed is not None:
             indices = [i for i, name in enumerate(self.names) if name in allowed]
             ordered = np.argsort(-scores[indices], kind="stable")[:35]
-            dense = [self.names[indices[i]] for i in ordered]
-        else:
-            order = np.argsort(-scores, kind="stable")
-            dense = [
-                self.names[i]
-                for i in [i for i in order if self.names[i] not in excluded][:35]
-                if self.cards[self.names[i]][0] == clause["kind"]
-            ]
-        return clause, lex, dense
+            return [self.names[indices[i]] for i in ordered]
+        order = np.argsort(-scores, kind="stable")
+        return [
+            self.names[i]
+            for i in [i for i in order if self.names[i] not in excluded][:35]
+            if self.cards[self.names[i]][0] == kind
+        ]
 
     def ranks(self, clauses):
         for clause, scores in self._scores(clauses):
