@@ -99,10 +99,50 @@ def _sum(values):
     return None if not values or any(v is None for v in values) else sum(values)
 
 
-def parse_telemetry(*texts):
-    """Return one record per run: fsr.run_id when the operator set it, else session.id."""
-    series, errors, unattributed = {}, {}, False
-    duplicates = {}
+def _series_key(run, kind, attributes):
+    """The counted field of a point and the identity of the series it belongs to."""
+    field = attributes.get("type") if kind == "token" else "cost_usd"
+    extra = tuple(sorted((k, str(v)) for k, v in attributes.items() if not IGNORED.fullmatch(k)))
+    return field, (run, _label(attributes.get("query_source")),
+                   _label(attributes.get("model")), field, attributes.get("session.id"), extra)
+
+
+def _sample(kind, field, point):
+    """(value, (start, time), problem) of one data point; problem is None when it is sound."""
+    value = _number(point)
+    when = (_time(point, "startTimeUnixNano"), _time(point, "timeUnixNano"))
+    if kind == "token" and field not in TOKEN_TYPES:
+        return value, when, "unknown_token_type"
+    if value is None:
+        return value, when, "invalid_value"
+    return value, when, "invalid_time" if None in when else None
+
+
+def _add_point(series, found, run, kind, temporality, attributes, point) -> int:
+    """Record one point in its series and its problems in ``found``; 1 when it is a duplicate."""
+    field, key = _series_key(run, kind, attributes)
+    value, when, problem = _sample(kind, field, point)
+    if problem:
+        found.add(problem)
+    if temporality is None:
+        found.add("unknown_temporality")
+    declared, samples = series.setdefault(key, (temporality, {}))
+    if declared != temporality:
+        found.add("mixed_temporality")
+    if value is None or None in when:
+        return 0
+    if when not in samples:
+        samples[when] = value
+        return 0
+    if samples[when] == value:
+        return 1
+    found.add("conflicting_duplicate")
+    return 0
+
+
+def _read_series(texts):
+    """(series, problems per run, duplicates per run, whether a point names no run)."""
+    series, errors, duplicates, unattributed = {}, {}, {}, False
     for document in (d for text in texts for d in _documents(text)):
         for kind, temporality, attributes, point in _points(document):
             run = attributes.get("fsr.run_id") or attributes.get("session.id")
@@ -110,35 +150,15 @@ def parse_telemetry(*texts):
                 unattributed = True
                 continue
             found = errors.setdefault(run, set())
-            duplicates.setdefault(run, 0)
-            field = attributes.get("type") if kind == "token" else "cost_usd"
-            extra = tuple(sorted((k, str(v)) for k, v in attributes.items()
-                                 if not IGNORED.fullmatch(k)))
-            key = (run, _label(attributes.get("query_source")),
-                   _label(attributes.get("model")), field, attributes.get("session.id"), extra)
-            value = _number(point)
-            when = (_time(point, "startTimeUnixNano"), _time(point, "timeUnixNano"))
-            if kind == "token" and field not in TOKEN_TYPES:
-                found.add("unknown_token_type")
-            elif value is None:
-                found.add("invalid_value")
-            elif None in when:
-                found.add("invalid_time")
-            if temporality is None:
-                found.add("unknown_temporality")
-            entry = series.setdefault(key, (temporality, {}))
-            if entry[0] != temporality:
-                found.add("mixed_temporality")
-            if value is None or None in when:
-                continue
-            if when not in entry[1]:
-                entry[1][when] = value
-            elif entry[1][when] == value:
-                duplicates[run] += 1
-            else:
-                found.add("conflicting_duplicate")
+            duplicates[run] = duplicates.get(run, 0) + _add_point(
+                series, found, run, kind, temporality, attributes, point
+            )
+    return series, errors, duplicates, unattributed
 
-    counted, resets = {}, dict.fromkeys(errors, 0)
+
+def _count(series, runs):
+    """Totals per run, origin, model and field, plus the counter resets seen per run."""
+    counted, resets = {}, dict.fromkeys(runs, 0)
     for (run, source, model, field, *_), (temporality, samples) in series.items():
         models = counted.setdefault(run, {}).setdefault(source, {})
         fields = models.setdefault(model, {})
@@ -146,7 +166,13 @@ def parse_telemetry(*texts):
             total, seen = _total(temporality, samples)
             fields[field] = fields.get(field, 0) + total
             resets[run] += seen
+    return counted, resets
 
+
+def parse_telemetry(*texts):
+    """Return one record per run: fsr.run_id when the operator set it, else session.id."""
+    series, errors, duplicates, unattributed = _read_series(texts)
+    counted, resets = _count(series, errors)
     runs = {}
     for run, found in errors.items():
         if unattributed:
