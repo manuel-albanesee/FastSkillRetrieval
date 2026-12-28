@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import sqlite3
 from pathlib import Path
 
 import jsonschema
@@ -8,8 +9,9 @@ import pytest
 import yaml
 
 from fastskillretrieval import directory_catalog as dc
-from fastskillretrieval.agent_index import collect
+from fastskillretrieval.agent_index import collect, index_dir, init_index
 from fastskillretrieval.cli import main
+from fastskillretrieval.distilled_index import input_signature
 
 ROOT = Path(__file__).parents[1]
 SCHEMA = json.loads((ROOT / "schemas" / "directory-catalog-v1.schema.json").read_text("utf-8"))
@@ -73,11 +75,150 @@ def _catalog(tmp_path: Path, files: dict | None = None, name="catalog") -> Path:
     return root
 
 
+def _build(tmp_path: Path, home: Path, catalog: Path | None, **kwargs):
+    env = {"FSR_HOME": str(tmp_path / "fsr")}
+    env["FSR_CATALOG_DIR"] = str(catalog or tmp_path / "absent")
+    summary = init_index("claude", home=home, env=env, **kwargs)
+    return summary, index_dir("claude", env) / "registry.sqlite3", env
+
+
+def _rows(database: Path, query="SELECT * FROM fsr_directory_facets ORDER BY 1,2,3,4,5,6"):
+    db = sqlite3.connect(database)
+    try:
+        return db.execute(query).fetchall()
+    finally:
+        db.close()
+
+
+def _tables(database: Path) -> set[str]:
+    return {row[0] for row in _rows(database, "SELECT name FROM sqlite_master WHERE type='table'")}
+
+
 def _reasons(catalog: dc.Catalog) -> set[str]:
     return {item["reason"] for item in catalog.diagnostics}
 
 
+def _facts(database: Path) -> set[tuple]:
+    return {
+        (row[0], row[1], row[2])
+        for row in _rows(
+            database, "SELECT dimension, concept, provenance FROM fsr_directory_facets"
+        )
+    }
+
+
+# --- compilation -------------------------------------------------------------------------
+
+
+def test_card_compiles_path_contract_and_own_evidence(tmp_path):
+    catalog = _catalog(
+        tmp_path,
+        {
+            COMMAND: _card(exclude=["lint only"]),
+            "software/golang/CONTEXT.md": "---\nconcept: go\naliases:\n  en: [golang, go vet]\n"
+            "---\nProse with an alias that is never read: rustacean.\n",
+            "software/golang/build/CONTEXT.md": "---\nexclude: [code review]\n---\n",
+        },
+    )
+    summary, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+
+    assert summary["catalog"]["status"] == "ok"
+    assert (summary["catalog"]["cards"], summary["catalog"]["diagnostic_count"]) == (1, 0)
+    assert _facts(database) == {
+        ("technology", "go", "inherited"),
+        ("activity", "build", "inherited"),
+        ("kind", "command", "own"),
+        ("alias", "compilazione go", "own"),
+        ("alias", "go build", "own"),
+        ("alias", "golang", "inherited"),
+        ("alias", "go vet", "inherited"),
+        ("exclude", "code review", "inherited"),
+        ("exclude", "lint only", "own"),
+    }
+    first = _rows(database)[0]
+    assert first[0] == "ecc.command.go-build"
+    assert first[1] == "cmd--go-build"
+    assert first[2] == COMMAND
+    assert len({row[6] for row in _rows(database)}) == 1
+    assert summary["catalog"]["rows"] == len(_rows(database))
+    indexes = {r[0] for r in _rows(database, "SELECT name FROM sqlite_master WHERE type='index'")}
+    assert {"fsr_directory_by_concept", "fsr_directory_by_card", "fsr_directory_by_name"} <= indexes
+
+
+def test_more_specific_folder_and_card_remove_inherited_aliases(tmp_path):
+    catalog = _catalog(
+        tmp_path,
+        {
+            COMMAND: _card(exclude=["Go Vet"]),
+            "software/CONTEXT.md": "---\naliases:\n  en: [programming, golang, go vet]\n---\n",
+            "software/golang/build/CONTEXT.md": "---\nexclude: [programming]\n---\n",
+        },
+    )
+    _, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+    inherited = {concept for dim, concept, prov in _facts(database) if dim == "alias"
+                 and prov == "inherited"}
+    assert inherited == {"golang"}
+
+
+def test_general_activity_and_kinds_are_checked(tmp_path):
+    catalog = _catalog(
+        tmp_path,
+        {"software/golang/general/skills/golang-testing.skill.md":
+         _card("skill", "ecc:golang-testing")},
+    )
+    _, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+    assert {dim for dim, _, _ in _facts(database)} == {"technology", "kind", "alias"}
+
+
+def test_absent_catalog_leaves_the_index_as_before(tmp_path):
+    home = _home(tmp_path)
+    absent, database, _ = _build(tmp_path, home, None)
+    before = (_tables(database), _rows(database, "SELECT * FROM capability_fts ORDER BY 1"))
+    present, database, _ = _build(tmp_path, home, _catalog(tmp_path))
+    after = (_tables(database), _rows(database, "SELECT * FROM capability_fts ORDER BY 1"))
+
+    assert absent["catalog"]["status"] == "absent"
+    assert "fsr_directory_facets" not in before[0]
+    assert after[0] == before[0] | {"fsr_directory_facets"}
+    assert len(after[1]) == len(before[1]) == absent["published"]
+    assert sorted(row[1:] for row in after[1]) == sorted(row[1:] for row in before[1])
+    assert present["signature"] != absent["signature"]
+
+
+def test_invalid_catalog_keeps_the_base_index(tmp_path, monkeypatch):
+    monkeypatch.setattr(dc, "MAX_FILES", 1)
+    catalog = _catalog(tmp_path, {COMMAND: _card(), "software/CONTEXT.md": "---\n---\n"})
+    summary, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+
+    assert summary["status"] == "ok" and summary["published"] == 3
+    assert summary["catalog"]["status"] == "invalid"
+    assert summary["catalog"]["diagnostics"][0]["reason"] == "too_many_files"
+    assert "fsr_directory_facets" not in _tables(database)
+
+
+def test_context_files_never_become_resources(tmp_path):
+    catalog = _catalog(tmp_path, {COMMAND: _card(), "software/CONTEXT.md": "---\n---\n"})
+    summary, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+    assert summary["published"] == 3
+    assert not _rows(database, "SELECT 1 FROM capabilities WHERE name LIKE '%context%'")
+
+
 # --- resolution and conflicts ------------------------------------------------------------
+
+
+def test_same_name_from_two_origins_stays_distinct(tmp_path):
+    catalog = _catalog(
+        tmp_path,
+        {
+            COMMAND: _card(),
+            "software/golang/build/commands/go-build-other.command.md": _card(
+                name="other:go-build", origin="plugin:other"
+            ),
+        },
+    )
+    _, database, _ = _build(tmp_path, _home(tmp_path, ("ecc", "other")), catalog)
+    keys = dict(_rows(database, "SELECT DISTINCT card_id, name FROM fsr_directory_facets"))
+    assert len(keys) == len(set(keys.values())) == 2
 
 
 def _diagnose(tmp_path: Path, files: dict, plugins=("ecc",)):
@@ -182,6 +323,13 @@ def test_activity_folder_names_its_own_concept(tmp_path):
     assert not reasons and len(resolved.cards) == 1
 
 
+def test_no_resolved_card_means_no_table(tmp_path):
+    catalog = _catalog(tmp_path, {COMMAND: _card(name="ecc:gone")})
+    summary, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+    assert (summary["catalog"]["cards"], summary["catalog"]["rows"]) == (0, 0)
+    assert "fsr_directory_facets" not in _tables(database)
+
+
 def test_prose_only_contract_is_accepted(tmp_path):
     resolved, reasons = _diagnose(
         tmp_path, {COMMAND: _card(), "CONTEXT.md": "# Catalog\n\nHuman notes only.\n"}
@@ -260,7 +408,70 @@ def test_case_collisions_exclude_both(tmp_path):
     assert not loaded.cards and _reasons(loaded) == {"case_collision"}
 
 
+# --- roots and isolation between projects ------------------------------------------------
+
+
+def test_project_catalog_is_compiled_only_into_an_index_of_that_project(tmp_path):
+    home, project = _home(tmp_path), tmp_path / "project"
+    own = _catalog(project, name="fsr-catalog")
+    local = project / ".fsr" / "generation"
+
+    assert dc.select_root(home, project, local, {}) == (own, None)
+    shared, note = dc.select_root(home, project, tmp_path / "fsr", {})
+    assert shared != own and note == "project_catalog_ignored_in_shared_index"
+    assert dc.select_root(home, None, tmp_path / "fsr", {}) == (dc.distributed_root(), None)
+    assert dc.select_root(project, project, local, {})[0] == dc.distributed_root()
+    override = {"FSR_CATALOG_DIR": str(tmp_path / "chosen")}
+    assert dc.select_root(home, project, local, override) == (tmp_path / "chosen", None)
+
+
+def test_linked_project_catalog_is_ignored(tmp_path):
+    foreign, project = _catalog(tmp_path), tmp_path / "project"
+    project.mkdir()
+    try:
+        (project / "fsr-catalog").symlink_to(foreign, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks unavailable")
+    chosen, note = dc.select_root(tmp_path / "home", project, project / ".fsr", {})
+    assert chosen == dc.distributed_root() and note == "project_catalog_is_a_link"
+
+
+def test_shared_index_carries_no_catalog_of_a_project(tmp_path):
+    home, project = _home(tmp_path), tmp_path / "project"
+    _catalog(project, name="fsr-catalog", files={COMMAND: _card(aliases={
+        "it": ["segreto progetto"], "en": ["project secret"]})})
+    env = {"FSR_HOME": str(tmp_path / "fsr")}
+    summary = init_index("claude", home=home, project=project, env=env)
+    database = index_dir("claude", env) / "registry.sqlite3"
+
+    assert summary["catalog"]["note"] == "project_catalog_ignored_in_shared_index"
+    assert ("alias", "project secret", "own") not in _facts(database)
+
+    local = {"FSR_HOME": str(project / ".fsr" / "home")}
+    init_index("claude", home=home, project=project, env=local)
+    assert ("alias", "project secret", "own") in _facts(
+        index_dir("claude", local) / "registry.sqlite3"
+    )
+
+
 # --- signature ---------------------------------------------------------------------------
+
+
+def test_folder_rename_and_parent_contract_invalidate_the_index(tmp_path):
+    home, catalog = _home(tmp_path), _catalog(tmp_path)
+    first, database, _ = _build(tmp_path, home, catalog)
+    rows = _rows(database)
+    again, database, _ = _build(tmp_path, home, catalog)
+    assert again["signature"] == first["signature"] and _rows(database) == rows
+    assert _build(tmp_path, home, catalog, if_stale=True)[0]["status"] == "current"
+
+    _write(catalog / "software" / "CONTEXT.md", "---\naliases:\n  en: [code]\n---\n")
+    changed = _build(tmp_path, home, catalog, if_stale=True)[0]
+    assert changed["rebuilt"] and changed["signature"] != first["signature"]
+
+    (catalog / "software" / "golang" / "build").rename(catalog / "software" / "golang" / "test")
+    renamed = _build(tmp_path, home, catalog, if_stale=True)[0]
+    assert renamed["rebuilt"] and renamed["signature"] != changed["signature"]
 
 
 def test_digest_tracks_vocabulary_and_schema_versions(tmp_path, monkeypatch):
@@ -271,6 +482,94 @@ def test_digest_tracks_vocabulary_and_schema_versions(tmp_path, monkeypatch):
     second = dc.load(catalog).digest
     monkeypatch.setattr(dc.coding_taxonomy, "VOCABULARY_DIGEST", "other")
     assert len({first, second, dc.load(catalog).digest}) == 3
+
+
+def test_distilled_signature_follows_the_project_catalog(tmp_path, monkeypatch):
+    monkeypatch.delenv("FSR_CATALOG_DIR", raising=False)
+    home, project = _home(tmp_path), tmp_path / "project"
+    project.mkdir()
+
+    def current():
+        return input_signature(home, project, project / "cards", project / "review", None)
+
+    before = current()
+    _catalog(project, name="fsr-catalog")
+    assert current() != before
+
+
+# --- variants for the laboratory ---------------------------------------------------------
+
+
+def test_reassigned_paths_stay_within_a_kind_and_keep_own_aliases_once(tmp_path):
+    files = {
+        "software/golang/CONTEXT.md": "---\naliases:\n  en: [shared word]\n---\n",
+        "software/golang/build/commands/a.command.md": _card(
+            name="ecc:a", aliases={"en": ["python"]}
+        ),
+        "software/python/review/commands/b.command.md": _card(
+            name="ecc:b", aliases={"en": ["shared word"]}
+        ),
+        "software/kotlin/test/agents/c.agent.md": _card("agent", "ecc:c"),
+        "software/python/test/agents/d.agent.md": _card("agent", "ecc:d"),
+        "software/redis/cache/skills/e.skill.md": _card("skill", "ecc:e"),
+        "software/mysql/debug/skills/f.skill.md": _card("skill", "ecc:f"),
+    }
+    cards = dc.load(_catalog(tmp_path, files)).cards
+    mixed = {card.identity.split(":")[-1]: card for card in dc.lab_variant(cards, "D4")}
+
+    assert mixed["a"].path.startswith("software/python/review/commands/")
+    assert mixed["b"].path.startswith("software/golang/build/commands/")
+    assert mixed["c"].path.startswith("software/python/test/agents/")
+    assert mixed["e"].path.startswith("software/mysql/debug/skills/")
+    for card in mixed.values():
+        assert card.path.split("/")[3] == f"{card.identity.split('|')[1]}s"
+    assert ("technology", "python", "inherited") in mixed["a"].facts
+    assert ("alias", "python", "own") in mixed["a"].facts
+    assert [f for f in mixed["b"].facts if f[1] == "shared word"] == [
+        ("alias", "shared word", "own")
+    ]
+    assert ("technology", "go", "inherited") in mixed["b"].facts
+
+
+def test_reassignment_depends_only_on_the_seed(tmp_path):
+    files = {
+        f"software/python/build/commands/c{n}.command.md": _card(name=f"ecc:c{n}")
+        for n in range(8)
+    }
+    cards = dc.load(_catalog(tmp_path, files)).cards
+    assert dc.lab_variant(cards, "D4") == dc.lab_variant(cards, "D4", seed=0)
+    assert dc.lab_variant(cards, "D4") != dc.lab_variant(cards, "D4", seed=1)
+
+
+def test_lab_variants_are_flat_or_reassigned_with_a_fixed_seed(tmp_path):
+    commands = "software/{}/build/commands/{}.command.md"
+    files = {"software/golang/CONTEXT.md": "---\naliases:\n  en: [golang]\n---\n"}
+    for number, technology in enumerate(("golang", "python", "kotlin")):
+        files[commands.format(technology, f"c{number}")] = _card(
+            name=f"ecc:c{number}", aliases={"it": [f"uno {number}"], "en": [f"one {number}"]}
+        )
+    cards = dc.load(_catalog(tmp_path, files)).cards
+
+    flat = dc.lab_variant(cards, "D1")
+    assert {row[2] for card in flat for row in card.facts} == {"own"}
+    assert not any(row[1] == "golang" for card in flat for row in card.facts)
+    assert [card.path for card in flat] == [card.path for card in cards]
+
+    mixed = dc.lab_variant(cards, "D4", seed=7)
+    assert mixed == dc.lab_variant(cards, "D4", seed=7)
+    assert [card.identity for card in mixed] == [card.identity for card in cards]
+    assert sorted(card.path for card in mixed) == sorted(card.path for card in cards)
+    assert all(a.path != b.path for a, b in zip(mixed, cards, strict=True))
+    by_path = {card.path: card for card in cards}
+    for card in mixed:
+        placed = by_path[card.path]
+        technology = [f for f in card.facts if f[0] == "technology"]
+        assert technology == [f for f in placed.facts if f[0] == "technology"]
+        original = next(c for c in cards if c.identity == card.identity)
+        own_aliases = [f for f in original.facts if f[0] == "alias" and f[2] == "own"]
+        assert [f for f in card.facts if f[0] == "alias" and f[2] == "own"] == own_aliases
+    with pytest.raises(ValueError):
+        dc.lab_variant(cards, "D9")
 
 
 # --- inventory, validate, diff, sync -----------------------------------------------------

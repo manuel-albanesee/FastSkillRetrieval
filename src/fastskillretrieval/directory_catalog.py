@@ -1,4 +1,4 @@
-"""Folder catalog of installed resources: reference cards, validated against what is installed.
+"""Folder catalog of installed resources: reference cards, compiled into ``fsr_directory_facets``.
 
     <root>/<domain>/<technology>/<activity|general>/<skills|agents|commands>/<name>.<kind>.md
     <root>/**/CONTEXT.md    folder contract: validated front matter only, prose is never read
@@ -10,10 +10,12 @@ Everything read here is data: nothing is executed, followed or copied into a pro
 import hashlib
 import json
 import os
+import random
 import re
 import unicodedata
 from dataclasses import dataclass, replace
 from pathlib import Path
+from sqlite3 import Connection
 
 import yaml
 
@@ -71,13 +73,36 @@ def _require(condition, reason: str) -> None:
         raise _Rejected(reason)
 
 
-# --- shipped catalog ----------------------------------------------------------------------
+# --- roots --------------------------------------------------------------------------------
 
 
 def distributed_root() -> Path:
     """The catalog shipped with FSR: package data once installed, else the repository folder."""
     packaged = Path(__file__).with_name("fsr_catalog")
     return packaged if packaged.is_dir() else Path(__file__).parents[2] / "fsr-catalog"
+
+
+def select_root(home: Path, project: Path | None, data_home: Path, env=None):
+    """Return (root, note). A project's own catalog is compiled only into an index that lives inside
+    that project: an index in a shared FSR_HOME is read from every other project too."""
+    env = os.environ if env is None else env
+    if env.get("FSR_CATALOG_DIR"):  # an explicit choice of the user
+        return Path(env["FSR_CATALOG_DIR"]), None
+    note = None
+    if project is not None and os.path.lexists(project / "fsr-catalog"):
+        own, base = project / "fsr-catalog", project.resolve()
+        if own.resolve() != base / "fsr-catalog":
+            note = "project_catalog_is_a_link"
+        elif base != home.resolve() and data_home.resolve().is_relative_to(base):
+            return own, None
+        else:
+            note = "project_catalog_ignored_in_shared_index"
+    return distributed_root(), note
+
+
+def for_index(home: Path, project: Path | None, data_home: Path, env=None) -> Catalog:
+    root, note = select_root(home, project, data_home, env)
+    return replace(load(root), note=note)
 
 
 # --- reading ------------------------------------------------------------------------------
@@ -301,6 +326,9 @@ def load(root: Path) -> Catalog:
     )
 
 
+# --- compilation --------------------------------------------------------------------------
+
+
 def resolve(catalog: Catalog, staged: dict[str, dict]) -> Catalog:
     """Keep the cards that name exactly one staged source, once, and give them its staging key."""
     keys: dict[str, list[str]] = {}
@@ -321,6 +349,31 @@ def resolve(catalog: Catalog, staged: dict[str, dict]) -> Catalog:
     return replace(catalog, cards=tuple(cards), diagnostics=tuple(diagnostics))
 
 
+def write_table(db: Connection, cards) -> int:
+    """Create and fill the table; with no card the database is left as it was."""
+    rows = [
+        (card.card_id, card.name, card.path, *fact, card.revision)
+        for card in cards
+        for fact in card.facts
+    ]
+    if not rows:
+        return 0
+    db.execute("""
+        CREATE TABLE fsr_directory_facets (
+            card_id TEXT NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL,
+            dimension TEXT NOT NULL, concept TEXT NOT NULL, provenance TEXT NOT NULL,
+            revision TEXT NOT NULL, PRIMARY KEY (card_id, dimension, concept, provenance)
+        ) WITHOUT ROWID
+        """)
+    for index, columns in (
+        ("concept", "dimension, concept"), ("card", "card_id"), ("name", "name, dimension")
+    ):
+        db.execute(f"CREATE INDEX fsr_directory_by_{index} ON fsr_directory_facets ({columns})")
+    with db:
+        db.executemany("INSERT INTO fsr_directory_facets VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    return len(rows)
+
+
 def _report(catalog: Catalog, **extra) -> dict:
     report = {
         "status": catalog.status,
@@ -332,6 +385,57 @@ def _report(catalog: Catalog, **extra) -> dict:
     if catalog.note:
         report["note"] = catalog.note
     return report
+
+
+def compile_index(db: Connection, catalog: Catalog, staged: dict[str, dict]) -> dict:
+    """Add ``fsr_directory_facets`` to a staged registry and return the summary entry."""
+    published = {
+        name for (name,) in db.execute("SELECT name FROM capabilities WHERE status='enabled'")
+    }
+    resolved = resolve(catalog, {k: v for k, v in staged.items() if k in published})
+    return _report(resolved, rows=write_table(db, resolved.cards))
+
+
+# --- variants for the laboratory (no CLI) ---------------------------------------------------
+
+
+def _from_folders(fact: tuple[str, str, str]) -> bool:
+    return fact[2] == "inherited"
+
+
+def lab_variant(cards, variant: str, seed: int = 0) -> tuple[Card, ...]:
+    """D1: the same concepts and card aliases, flat, without inherited context.
+    D4: every card takes the path and inherited context of another card of its kind."""
+    cards = tuple(cards)
+    if variant == "D1":
+        return tuple(
+            replace(card, facts=tuple(sorted(
+                (dimension, concept, "own")
+                for dimension, concept, provenance in card.facts
+                if provenance == "own" or dimension in ("technology", "activity")
+            )))
+            for card in cards
+        )
+    if variant != "D4":
+        raise ValueError(f"unknown variant: {variant}")
+    generator, donors = random.Random(seed), {}
+    for kind in KINDS.values():
+        group = sorted(
+            (c for c in cards if c.identity.split("|")[1] == kind), key=lambda c: c.card_id
+        )
+        generator.shuffle(group)
+        donors.update((card.card_id, group[i - 1]) for i, card in enumerate(group))
+    mixed = []
+    for card in cards:
+        donor = donors[card.card_id]
+        own = [fact for fact in card.facts if not _from_folders(fact)]
+        aliases = {fact[1] for fact in own if fact[0] == "alias"}
+        placed = [
+            fact for fact in donor.facts
+            if _from_folders(fact) and not (fact[0] == "alias" and fact[1] in aliases)
+        ]
+        mixed.append(replace(card, path=donor.path, facts=tuple(sorted(own + placed))))
+    return tuple(mixed)
 
 
 # --- management ---------------------------------------------------------------------------

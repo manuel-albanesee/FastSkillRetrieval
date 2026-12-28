@@ -18,4 +18,17 @@ sourceRef: plans/FSR-1.0/FSR-Piano-1.0-Caronte-ICM.md § 6.1.4
 - AC-05: Go verbo e linguaggio, review e test, citazioni, due tecnologie, risorsa generica e plugin rimosso hanno un caso di controllo. Senza tabella si usa il percorso precedente.
 - AC-06: In modalità riferimento il file risolto coincide con la sorgente installata. L'archivio proprio resta spento senza una prova nel client.
 
+## Prove
+
+Test in `tests/test_directory_catalog.py`. Coprono la gestione e la compilazione, non il recupero.
+
+| Criterio | Prove | Resta aperto |
+|---|---|---|
+| AC-01 | `absent_catalog_leaves_the_index_as_before` (righe FTS e tabelle) | off e shadow sui 151 casi (PR05c) |
+| AC-02 | `same_name_from_two_origins_stays_distinct`, `duplicate_ids_references_and_cycles`, `context_files_never_become_resources` | |
+| AC-03 | `folder_rename_and_parent_contract_invalidate_the_index`, `digest_tracks_vocabulary_and_schema_versions`, `distilled_signature_follows_the_project_catalog` | |
+| AC-04 | `bad_card_is_excluded_with_a_diagnosis`, `ambiguous_source_is_left_out`, `links_are_not_followed`, `project_catalog_is_compiled_only_into_an_index_of_that_project`, `shared_index_carries_no_catalog_of_a_project` | |
+| AC-05 | `bad_card...` (`GO` rifiutato, sorgente rimossa), `sync_reports_changes_and_never_overwrites`, `no_resolved_card_means_no_table` | review e test, citazioni, due tecnologie, risorsa generica, fallback nel lettore (PR05c) |
+| AC-06 | `card_compiles_path_contract_and_own_evidence` (chiave di staging della sorgente installata) | prova in un client reale; archivio proprio non implementato |
+
 ## Accettazioni

@@ -24,7 +24,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import coding_taxonomy, index_generations
+from . import coding_taxonomy, directory_catalog, index_generations
 from .agent_quality import MAX_LENGTH, QUALITY_VERSION, alias_lines, correct, search_terms
 from .capabilities import parse_definition
 from .learning_agents import COMMANDS, PROFILES
@@ -381,7 +381,9 @@ def build_registry(
     return skipped
 
 
-def signature(sources: list[Source], extra: str = "", *, coding: bool = False) -> str:
+def signature(
+    sources: list[Source], extra: str = "", *, coding: bool = False, catalog: str = ""
+) -> str:
     """Cheap fingerprint of what is installed: kind, name and definition file stat (plus ``extra``)."""
     digest = hashlib.sha256()
     digest.update(f"agent-quality:{QUALITY_VERSION}\n".encode())
@@ -390,6 +392,8 @@ def signature(sources: list[Source], extra: str = "", *, coding: bool = False) -
         digest.update(f"coding-taxonomy:{coding_taxonomy.VOCABULARY_DIGEST}\n".encode())
     if extra:
         digest.update(f"review:{extra}\n".encode())
+    if catalog:
+        digest.update(f"directory-catalog:{catalog}\n".encode())
     for source in sorted(sources, key=lambda s: (s.kind, s.display, str(s.path))):
         file = source.path / "SKILL.md" if source.kind == "skill" else source.path
         try:
@@ -428,7 +432,10 @@ def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, 
     sources = collect(agent, home, project)
     from . import agent_review  # late: agent_review imports this module
 
-    fingerprint = signature(sources, agent_review.digest(agent, env), coding=agent == "claude")
+    catalog = directory_catalog.for_index(home, project, data, env)
+    fingerprint = signature(
+        sources, agent_review.digest(agent, env), coding=agent == "claude", catalog=catalog.digest
+    )
     if atomic and if_stale:
         unchanged = index_generations.current(data, agent, fingerprint)
         if unchanged:
@@ -439,7 +446,7 @@ def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, 
     with index_generations.staging(data, agent) if atomic else nullcontext(data) as target:
         stamp = {"generation": target.name} if atomic else {}
         summary = _build(agent, sources, target, fingerprint, env, log, on_stage, on_item,
-                         started, stamp)
+                         started, stamp, catalog)
         if atomic:
             index_generations.publish(data, agent, target)
             summary.update(index_generations.mirror(data, agent, target))
@@ -447,7 +454,7 @@ def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, 
 
 
 def _build(
-    agent, sources, target, fingerprint, env, log, on_stage, on_item, started, stamp
+    agent, sources, target, fingerprint, env, log, on_stage, on_item, started, stamp, catalog
 ) -> dict:
     """Stage and index ``sources`` inside ``target``, a home nobody is reading yet."""
     from . import agent_review
@@ -465,6 +472,7 @@ def _build(
             with db:
                 coding_taxonomy.index_facets(db, staged)
         coding_taxonomy.index_resource_types(db, staged)
+        compiled = directory_catalog.compile_index(db, catalog, staged)
     finally:
         db.close()
     (state / "sources.json").write_text(json.dumps(staged, ensure_ascii=False), encoding="utf-8")
@@ -476,6 +484,7 @@ def _build(
         "rebuilt": True,
         "index": str(index_dir(agent, env)),
         "found": kinds,
+        "catalog": compiled,
         "published": published,
         "skipped": skipped[:20],
         "skipped_count": len(skipped),

@@ -2,13 +2,14 @@
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import sqlite3
 import uuid
 from pathlib import Path
 
-from . import agent_index, coding_taxonomy
+from . import agent_index, coding_taxonomy, directory_catalog
 from .index_generations import update_pointer
 
 SCHEMA = 1
@@ -186,7 +187,7 @@ def source_files(folder: Path, ancestors=()):
 
 
 def input_signature(
-    home: Path, project: Path, cards: Path, review: Path, model: Path | None
+    home: Path, project: Path, cards: Path, review: Path, model: Path | None, env=None
 ) -> str:
     digest = hashlib.sha256()
 
@@ -195,7 +196,8 @@ def input_signature(
 
     add("distilled-index", SCHEMA)
     sources = agent_index.collect("claude", home, project)
-    add(agent_index.signature(sources, coding=True))
+    catalog = directory_catalog.for_index(home, project, project / ".fsr", env)
+    add(agent_index.signature(sources, coding=True, catalog=catalog.digest))
     for source in sources:
         add(source.kind, source.origin, source.name, str(source.path))
         files = source_files(source.path) if source.kind == "skill" else (source.path,)
@@ -270,7 +272,7 @@ def build_distilled_index(
             raise ValueError(f"Unsafe experimental index directory: {folder}")
     cards = local / "distilled"
     model = model.resolve(strict=True) if model is not None else None
-    signature = input_signature(home, project, cards, review, model)
+    signature = input_signature(home, project, cards, review, model, env)
     if if_stale:
         current = current_index(root, signature, model is not None)
         if current:
@@ -284,6 +286,9 @@ def build_distilled_index(
             (target / "review").mkdir()
             shutil.copyfile(review, target / "review" / "claude.json")
         isolated_env = {"FSR_HOME": str(target)}
+        chosen = (os.environ if env is None else env).get("FSR_CATALOG_DIR")
+        if chosen:
+            isolated_env["FSR_CATALOG_DIR"] = chosen
         summary = agent_index.init_index(
             "claude", home=home, project=project, env=isolated_env, log=log,
             on_stage=on_stage, on_item=on_item, atomic=False,
@@ -299,7 +304,7 @@ def build_distilled_index(
             for name in MODEL_FILES:
                 shutil.copyfile(model / name, copied_model / name)
             build(index, copied_model)
-        if signature != input_signature(home, project, cards, review, model):
+        if signature != input_signature(home, project, cards, review, model, env):
             raise ValueError("Experimental index inputs changed during the build")
         summary.update(
             signature=signature, generation=generation, distilled=distilled,
