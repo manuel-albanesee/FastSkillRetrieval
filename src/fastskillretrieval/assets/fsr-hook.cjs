@@ -501,24 +501,25 @@ function compoundClauses(prompt) {
   if (!action.test(prompt) || /["“”«»]/.test(prompt)) return [];
   const kinds = {agent: /\b(?:subagents?|subagent[ei]|agents?|agente)\b/i,
     skill: /\bskills?\b/i, command: /\b(?:comand[oi]|commands?)\b/i};
-  for (const boundary of prompt.matchAll(/(?:,?\s+(?:e poi|e|poi|and then|and|then)\s+|;\s*)/gi)) {
-    const pair = [prompt.slice(0, boundary.index), prompt.slice(boundary.index + boundary[0].length)];
-    if (!action.test(pair[1])) continue;
+  const accept = (left, right) => {
+    const pair = [left, right];
+    if (!action.test(right)) return null;
     const types = pair.map(q => Object.keys(kinds).filter(k => kinds[k].test(q)));
-    if (types.some(t => t.length !== 1) || types[0][0] === types[1][0]) continue;
+    if (types.some(t => t.length !== 1) || types[0][0] === types[1][0]) return null;
     return pair.map((query, i) => {
       const terms = queryTerms(query);
       return {query, kind: types[i][0], terms: [...terms, ...[...expansions(terms).values()].flat()]};
     });
-  }
-  return [];
+  };
+  return require('./fsr-clauses.cjs').divide(prompt, /(?:,?\s+(?:e poi|e|poi|and then|and|then)\s+|;\s*)/gi,
+    accept) ?? [];
 }
 
 function compoundHits(db, dir, prompt, env, scoped, sources) {
   if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
-  const clauses = compoundClauses(prompt);
-  if (!clauses.length) return null;
   try {
+    const clauses = compoundClauses(prompt);
+    if (!clauses.length) return null;
     let plan;
     if (scoped) {
       try { plan = require('./fsr-coding-taxonomy.cjs').compoundScopes(db, prompt, clauses); }

@@ -1,0 +1,544 @@
+{
+ "version": 2,
+ "kind": "cases",
+ "set": {
+  "id": "r04-generality",
+  "split": "dev",
+  "consulted": true,
+  "client": "claude",
+  "catalog": "fsr-extended"
+ },
+ "cases": [
+  {
+   "id": "r04-it:1",
+   "family": "r04-it:1",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Sul progetto Rust mi serve un comando che esegua i test e, per il borrow checker, un subagent che riveda le modifiche.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--rust-test"
+    ],
+    [
+     "agent--rust-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:2",
+   "family": "r04-it:2",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Vorrei il parere di un agente sulle query PostgreSQL; in più mi farebbe comodo una skill per le migrazioni.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ],
+    [
+     "database-migrations"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:3",
+   "family": "r04-it:3",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "La build Gradle non parte: comando per sistemarla e subagent Java per rileggere il codice.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--gradle-build"
+    ],
+    [
+     "agent--java-reviewer",
+     "agent--ecc-java-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:4",
+   "family": "r04-it:4",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Prima di fare il merge, fai controllare il codice Go a un subagent dopo aver lanciato il comando dei test Go.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--go-reviewer"
+    ],
+    [
+     "cmd--go-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:5",
+   "family": "r04-it:5",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Per la sicurezza dell'API un agente di revisione, per la copertura il comando apposito.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--security-reviewer"
+    ],
+    [
+     "cmd--test-coverage"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:6",
+   "family": "r04-it:6",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Oltre alla skill sulle cache Redis, avrei bisogno del subagent Python per la revisione.",
+   "request": "compound",
+   "groups": [
+    [
+     "redis-patterns"
+    ],
+    [
+     "agent--python-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:7",
+   "family": "r04-it:7",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Un comando per la review C++ e una skill per scrivere i test C++: li trovi?",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--cpp-review"
+    ],
+    [
+     "cpp-testing"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:8",
+   "family": "r04-it:8",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Il widget Flutter va rivisto da un subagent, mentre per compilare l'app serve il comando giusto.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--flutter-reviewer"
+    ],
+    [
+     "cmd--flutter-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:9",
+   "family": "r04-it:9",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Cercami sia l'agente che corregge gli errori di build Kotlin sia la skill sulle coroutine.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--kotlin-build-resolver"
+    ],
+    [
+     "kotlin-coroutines-flows"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:10",
+   "family": "r04-it:10",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Skill sui container Docker più subagent che controlli la sicurezza dell'immagine.",
+   "request": "compound",
+   "groups": [
+    [
+     "docker-patterns"
+    ],
+    [
+     "agent--security-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:11",
+   "family": "r04-it:11",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Quale comando uso per i test React, e quale subagent può rivedere i componenti?",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--react-test"
+    ],
+    [
+     "agent--react-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-it:12",
+   "family": "r04-it:12",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Assegna a un agente la revisione delle view Django e poi proponi una skill sui test Django.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--django-reviewer"
+    ],
+    [
+     "django-tdd",
+     "django-verification"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:1",
+   "family": "r04-en:1",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "For the Rust crate I want a command that runs the tests and, for the unsafe blocks, a subagent to review them.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--rust-test"
+    ],
+    [
+     "agent--rust-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:2",
+   "family": "r04-en:2",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "A second pair of eyes from an agent on these SQL queries would help, as well as a skill about migrations.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ],
+    [
+     "database-migrations"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:3",
+   "family": "r04-en:3",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "The Go build is red: which command fixes it, and which subagent should review the patch afterwards?",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--go-build"
+    ],
+    [
+     "agent--go-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:4",
+   "family": "r04-en:4",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Before merging, have a subagent check the TypeScript changes after running the test coverage command.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--typescript-reviewer",
+     "agent--ecc-typescript-reviewer"
+    ],
+    [
+     "cmd--test-coverage"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:5",
+   "family": "r04-en:5",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Python review command first, Django reviewer subagent second.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--python-review"
+    ],
+    [
+     "agent--django-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:6",
+   "family": "r04-en:6",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Alongside the Redis caching skill, I could use the Python subagent for a code review.",
+   "request": "compound",
+   "groups": [
+    [
+     "redis-patterns"
+    ],
+    [
+     "agent--python-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:7",
+   "family": "r04-en:7",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Can you get me both the C++ build command and a skill for writing C++ tests?",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--cpp-build"
+    ],
+    [
+     "cpp-testing"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:8",
+   "family": "r04-en:8",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "The Flutter screens should be reviewed by a subagent, while the app tests need the right command.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--flutter-reviewer"
+    ],
+    [
+     "cmd--flutter-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:9",
+   "family": "r04-en:9",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Kotlin coroutine skill plus an agent that resolves Kotlin compilation errors, please.",
+   "request": "compound",
+   "groups": [
+    [
+     "kotlin-coroutines-flows"
+    ],
+    [
+     "agent--kotlin-build-resolver"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:10",
+   "family": "r04-en:10",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Which skill covers Docker hardening, and is there a subagent for a security audit?",
+   "request": "compound",
+   "groups": [
+    [
+     "docker-patterns"
+    ],
+    [
+     "agent--security-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:11",
+   "family": "r04-en:11",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Set a React reviewer agent on the hooks; also the command for React testing.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--react-reviewer"
+    ],
+    [
+     "cmd--react-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "r04-en:12",
+   "family": "r04-en:12",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "We need an agent to review the FastAPI routes together with a skill on FastAPI patterns.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--fastapi-reviewer"
+    ],
+    [
+     "fastapi-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Written before the clause splitter was measured; structures differ from the development set.",
+   "criterion": "Every group has its own visible resource."
+  }
+ ]
+}

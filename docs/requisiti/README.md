@@ -18,6 +18,7 @@ Un file per comportamento. Il formato è quello di Caronte, verificato da `requi
 | [protocollo-misura-release.md](protocollo-misura-release.md) | R02 |
 | [selezione-comando-esplicito.md](selezione-comando-esplicito.md) | R03 |
 | [catalogo-gerarchico-risorse.md](catalogo-gerarchico-risorse.md) | R03b |
+| [richieste-composte.md](richieste-composte.md) | R04 |
 | [pubblicazione-atomica-indice.md](pubblicazione-atomica-indice.md) | R05 |
 | [dati-locali-learning.md](dati-locali-learning.md) | R05 |
 | [learning-controllato.md](learning-controllato.md) | R05 |

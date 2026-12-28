@@ -23,8 +23,8 @@ CLAUDE_HOOK_ASSETS = (
     "fsr-index-profile.cjs", "fsr-candidate-shadow.cjs",
     "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json", "fsr-directory.cjs",
 )
-# Also used by the Codex hook (it finds the published index generation): kept while either is.
-SHARED_HOOK_ASSETS = ("fsr-index-profile.cjs",)
+# Also used by the Codex hook (index generation and clause division): kept while either is.
+SHARED_HOOK_ASSETS = ("fsr-index-profile.cjs", "fsr-clauses.cjs")
 # Claude Code mod that shrinks the agent listing to the built-in agents (the prompt hook names the relevant
 # others). Loaded through CLAUDE_CODE_PLUGIN_DIRS in the `env` block of ~/.claude/settings.json.
 LISTING_MOD = "fsr-agent-listing"
