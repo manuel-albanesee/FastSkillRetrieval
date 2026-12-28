@@ -35,6 +35,13 @@ function safeDatabase(file, optional = false) {
   });
 }
 
+// The generation a current.json pointer publishes, or null when it is not a valid one.
+function publishedGeneration(pointer, format) {
+  const state = readJson(pointer);
+  const valid = state?.version === 1 && typeof state.generation === 'string' && format.test(state.generation);
+  return valid ? state.generation : null;
+}
+
 // Home that holds the base index and its sources for this event: the active generation published by
 // fastskillretrieval.index_generations, or `home` itself (legacy layout) when there is none or it is not safe.
 function resolveGeneration(home, agent) {
@@ -43,9 +50,9 @@ function resolveGeneration(home, agent) {
     const root = path.join(generations, agent);
     const pointer = path.join(root, 'current.json');
     if (![generations, root].every(directory) || !regular(pointer)) return home;
-    const state = readJson(pointer);
-    if (state?.version !== 1 || typeof state.generation !== 'string' || !GENERATION.test(state.generation)) return home;
-    const active = path.join(root, state.generation);
+    const generation = publishedGeneration(pointer, GENERATION);
+    if (!generation) return home;
+    const active = path.join(root, generation);
     const index = path.join(active, 'index');
     const sources = path.join(active, 'sources');
     const folder = path.join(index, agent);
@@ -66,15 +73,14 @@ function resolveIndexProfile(home, agent, event, env) {
     const root = path.join(local, 'experimental-index');
     const pointer = path.join(root, 'current.json');
     if (![local, root].every(directory) || !regular(pointer)) return base;
-    const state = readJson(pointer);
-    if (state?.version !== 1 || typeof state.generation !== 'string' || !DISTILLED.test(state.generation)) return base;
-    const generations = path.join(root, state.generation.length === 12 ? 'g' : 'generations');
-    if (!directory(generations)) return base;
-    const active = path.join(generations, state.generation);
+    const generation = publishedGeneration(pointer, DISTILLED);
+    if (!generation) return base;
+    const generations = path.join(root, generation.length === 12 ? 'g' : 'generations');
+    const active = path.join(generations, generation);
     const index = path.join(active, 'index');
     const sources = path.join(active, 'sources');
     const claude = path.join(index, 'claude');
-    if (![active, index, sources, claude, path.join(sources, 'claude')].every(directory)) return base;
+    if (![generations, active, index, sources, claude, path.join(sources, 'claude')].every(directory)) return base;
     const summaryFile = path.join(claude, 'index.json');
     const sourceFile = path.join(claude, 'sources.json');
     const registry = path.join(claude, 'registry.sqlite3');
@@ -82,7 +88,7 @@ function resolveIndexProfile(home, agent, event, env) {
         !safeDatabase(registry) || !safeDatabase(path.join(claude, 'compound.sqlite3'), true)) return base;
     const summary = readJson(summaryFile);
     const sourceMap = readJson(sourceFile);
-    if (summary?.generation !== state.generation || !/^[0-9a-f]{64}$/.test(summary?.signature) ||
+    if (summary?.generation !== generation || !/^[0-9a-f]{64}$/.test(summary?.signature) ||
         !sourceMap || typeof sourceMap !== 'object' || Array.isArray(sourceMap)) return base;
     const db = new DatabaseSync(registry, { readOnly: true });
     try {
