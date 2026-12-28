@@ -263,6 +263,56 @@ def _related_problems(cards: list[Card]) -> dict[str, str]:
     return {card_id: "related_cycle" for card_id in graph if reaches_itself(card_id)}
 
 
+def _read_files(files, digest, reject) -> tuple[dict, list]:
+    """(folder contracts, card front matters) of the files that pass their own checks."""
+    folded = [path.casefold() for path, _ in files]
+    contracts, fronts = {}, []
+    for path, file in files:
+        with file.open("rb") as stream:
+            raw = stream.read(MAX_BYTES + 1)
+        digest.update(f"{path}|{hashlib.sha256(raw).hexdigest()}\n".encode())
+        folder, _, name = path.rpartition("/")
+        try:
+            _require(folded.count(path.casefold()) == 1, "case_collision")
+            _require(len(raw) <= MAX_BYTES, "file_too_large")
+            if name == CONTRACT:
+                parts = folder.split("/") if folder else []
+                contracts[folder] = (raw, _contract(raw, parts))
+            else:
+                fronts.append((path, raw, _card_front(raw)))
+        except _Rejected as error:
+            reject(path, error)
+            if name == CONTRACT:  # its restrictions are unknown: nothing below is trusted
+                contracts[folder] = (raw, None)
+    return contracts, fronts
+
+
+def _build_cards(fronts, contracts, reject) -> tuple[list[Card], list]:
+    """(sound cards, (path, identity) of every readable card)."""
+    ids = [front["id"] for _, _, front in fronts]
+    cards, references = [], []
+    for path, raw, front in fronts:
+        source = front["source"]
+        references.append((path, _identity(source["origin"], source["kind"], source["name"])))
+        try:
+            _require(ids.count(front["id"]) == 1, "duplicate_id")
+            cards.append(_card(path, raw, front, contracts))
+        except _Rejected as error:
+            reject(path, error)
+    return cards, references
+
+
+def _without_cycles(cards, known: set, reject) -> list[Card]:
+    """Drop the cards on a ``related`` cycle; an unknown relation is only reported."""
+    problems = _related_problems(cards)
+    for card in cards:
+        if card.card_id in problems:
+            reject(card.path, problems[card.card_id])
+        elif set(card.related) - known:
+            reject(card.path, "unknown_related")  # reported, the card itself is sound
+    return [card for card in cards if card.card_id not in problems]
+
+
 def load(root: Path) -> Catalog:
     """Read and validate a catalog, without looking at what is installed."""
     if not root.is_dir():
@@ -277,52 +327,14 @@ def load(root: Path) -> Catalog:
         f"directory-catalog:{SCHEMA_VERSION}:{coding_taxonomy.VOCABULARY_DIGEST}\n".encode()
     )
     try:
-        files = _walk(root, diagnostics)
-        folded = [path.casefold() for path, _ in files]
-        contracts, fronts = {}, []
-        for path, file in files:
-            with file.open("rb") as stream:
-                raw = stream.read(MAX_BYTES + 1)
-            digest.update(f"{path}|{hashlib.sha256(raw).hexdigest()}\n".encode())
-            folder, _, name = path.rpartition("/")
-            try:
-                _require(folded.count(path.casefold()) == 1, "case_collision")
-                _require(len(raw) <= MAX_BYTES, "file_too_large")
-                if name == CONTRACT:
-                    parts = folder.split("/") if folder else []
-                    contracts[folder] = (raw, _contract(raw, parts))
-                else:
-                    fronts.append((path, raw, _card_front(raw)))
-            except _Rejected as error:
-                reject(path, error)
-                if name == CONTRACT:  # its restrictions are unknown: nothing below is trusted
-                    contracts[folder] = (raw, None)
+        contracts, fronts = _read_files(_walk(root, diagnostics), digest, reject)
     except (OSError, _Rejected) as error:
         reason = str(error) if isinstance(error, _Rejected) else "unreadable"
         return Catalog("invalid", diagnostics=({"path": str(root), "reason": reason},))
-    ids = [front["id"] for _, _, front in fronts]
-    cards, references = [], []
-    for path, raw, front in fronts:
-        source = front["source"]
-        references.append((path, _identity(source["origin"], source["kind"], source["name"])))
-        try:
-            _require(ids.count(front["id"]) == 1, "duplicate_id")
-            cards.append(_card(path, raw, front, contracts))
-        except _Rejected as error:
-            reject(path, error)
-    problems = _related_problems(cards)
-    known = set(ids)
-    for card in cards:
-        if card.card_id in problems:
-            reject(card.path, problems[card.card_id])
-        elif set(card.related) - known:
-            reject(card.path, "unknown_related")  # reported, the card itself is sound
+    cards, references = _build_cards(fronts, contracts, reject)
+    sound = _without_cycles(cards, {front["id"] for _, _, front in fronts}, reject)
     return Catalog(
-        "ok",
-        tuple(card for card in cards if card.card_id not in problems),
-        tuple(diagnostics),
-        digest.hexdigest(),
-        tuple(references),
+        "ok", tuple(sound), tuple(diagnostics), digest.hexdigest(), tuple(references)
     )
 
 
@@ -403,21 +415,16 @@ def _from_folders(fact: tuple[str, str, str]) -> bool:
     return fact[2] == "inherited"
 
 
-def lab_variant(cards, variant: str, seed: int = 0) -> tuple[Card, ...]:
-    """D1: the same concepts and card aliases, flat, without inherited context.
-    D4: every card takes the path and inherited context of another card of its kind."""
-    cards = tuple(cards)
-    if variant == "D1":
-        return tuple(
-            replace(card, facts=tuple(sorted(
-                (dimension, concept, "own")
-                for dimension, concept, provenance in card.facts
-                if provenance == "own" or dimension in ("technology", "activity")
-            )))
-            for card in cards
-        )
-    if variant != "D4":
-        raise ValueError(f"unknown variant: {variant}")
+def _flat(card: Card) -> Card:
+    return replace(card, facts=tuple(sorted(
+        (dimension, concept, "own")
+        for dimension, concept, provenance in card.facts
+        if provenance == "own" or dimension in ("technology", "activity")
+    )))
+
+
+def _donors(cards, seed: int) -> dict[str, Card]:
+    """Card id -> another card of the same kind, drawn with ``seed``."""
     generator, donors = random.Random(seed), {}
     for kind in KINDS.values():
         group = sorted(
@@ -425,17 +432,30 @@ def lab_variant(cards, variant: str, seed: int = 0) -> tuple[Card, ...]:
         )
         generator.shuffle(group)
         donors.update((card.card_id, group[i - 1]) for i, card in enumerate(group))
-    mixed = []
-    for card in cards:
-        donor = donors[card.card_id]
-        own = [fact for fact in card.facts if not _from_folders(fact)]
-        aliases = {fact[1] for fact in own if fact[0] == "alias"}
-        placed = [
-            fact for fact in donor.facts
-            if _from_folders(fact) and not (fact[0] == "alias" and fact[1] in aliases)
-        ]
-        mixed.append(replace(card, path=donor.path, facts=tuple(sorted(own + placed))))
-    return tuple(mixed)
+    return donors
+
+
+def _transplant(card: Card, donor: Card) -> Card:
+    """``card`` with the path and the inherited context of ``donor``; its own aliases win."""
+    own = [fact for fact in card.facts if not _from_folders(fact)]
+    aliases = {fact[1] for fact in own if fact[0] == "alias"}
+    placed = [
+        fact for fact in donor.facts
+        if _from_folders(fact) and not (fact[0] == "alias" and fact[1] in aliases)
+    ]
+    return replace(card, path=donor.path, facts=tuple(sorted(own + placed)))
+
+
+def lab_variant(cards, variant: str, seed: int = 0) -> tuple[Card, ...]:
+    """D1: the same concepts and card aliases, flat, without inherited context.
+    D4: every card takes the path and inherited context of another card of its kind."""
+    cards = tuple(cards)
+    if variant == "D1":
+        return tuple(map(_flat, cards))
+    if variant != "D4":
+        raise ValueError(f"unknown variant: {variant}")
+    donors = _donors(cards, seed)
+    return tuple(_transplant(card, donors[card.card_id]) for card in cards)
 
 
 # --- management ---------------------------------------------------------------------------
@@ -475,6 +495,36 @@ def _classify(source) -> tuple[str, str | None] | None:
     return technology.pop(), next(iter(activity), None)
 
 
+def _card_folder(technology: str, activity: str | None, kind: str) -> str:
+    return "/".join((
+        "data" if technology in DATABASES else "software",
+        "golang" if technology == "go" else _slug(technology),
+        activity or GENERAL,
+        f"{kind}s",
+    ))
+
+
+def _free_path(folder: str, title: str, origin: str, kind: str, taken: set, root: Path):
+    """(name, path) of a new card that overwrites neither a proposal nor a file."""
+    name, number = _slug(title), 1
+    while (path := f"{folder}/{name}.{kind}.md") in taken or (root / path).exists():
+        number += 1
+        name = f"{_slug(title)}-{origin}" + (f"-{number}" if number > 2 else "")
+    return name, path
+
+
+def _proposed_card(source, origin: str, name: str, title: str) -> dict:
+    words = " ".join(coding_taxonomy._words(title))
+    return {
+        "schema": 1,
+        "id": f"{origin}.{source.kind}.{name}",
+        "mode": "reference",
+        "proposed": True,
+        "source": {"origin": source.origin, "kind": source.kind, "name": source.display},
+        "aliases": {"it": [], "en": [words] if words not in ("", "go") else []},
+    }
+
+
 def inventory(sources, root: Path) -> dict:
     """Proposed cards for the sources no card refers to; the unsure ones are only queued."""
     known = {identity for _, identity in load(root).references}
@@ -488,31 +538,41 @@ def inventory(sources, root: Path) -> dict:
         if not found or not _NAME.fullmatch(source.display):
             queue.append({"origin": source.origin, "kind": source.kind, "name": source.display})
             continue
-        technology, activity = found
         title = source.display.split(":", 1)[-1]
         origin = _slug(source.origin.removeprefix("plugin:"))
-        folder = "/".join((
-            "data" if technology in DATABASES else "software",
-            "golang" if technology == "go" else _slug(technology),
-            activity or GENERAL,
-            f"{source.kind}s",
-        ))
-        name, number = _slug(title), 1
-        while (path := f"{folder}/{name}.{source.kind}.md") in taken or (root / path).exists():
-            number += 1
-            name = f"{_slug(title)}-{origin}" + (f"-{number}" if number > 2 else "")
+        folder = _card_folder(*found, source.kind)
+        name, path = _free_path(folder, title, origin, source.kind, taken, root)
         taken.add(path)
-        words = " ".join(coding_taxonomy._words(title))
-        card = {
-            "schema": 1,
-            "id": f"{origin}.{source.kind}.{name}",
-            "mode": "reference",
-            "proposed": True,
-            "source": {"origin": source.origin, "kind": source.kind, "name": source.display},
-            "aliases": {"it": [], "en": [words] if words not in ("", "go") else []},
-        }
-        proposals.append({"path": path, "card": card})
+        proposals.append({"path": path, "card": _proposed_card(source, origin, name, title)})
     return {"proposals": proposals, "queue": queue}
+
+
+def _renames(added: list, removed: list, previous: dict, now: dict) -> list[list[str]]:
+    """Move out of ``added`` and ``removed`` the pairs with the same definition, origin and kind."""
+    renamed = []
+    for old in list(removed):
+        same_group = old.rsplit("|", 1)[0]
+        for new in added:
+            if now[new] == previous[old] and new.rsplit("|", 1)[0] == same_group:
+                renamed.append([old, new])
+                removed.remove(old)
+                added.remove(new)
+                break
+    return renamed
+
+
+def _write_cards(root: Path, proposals: list[dict]) -> list[str]:
+    """Create the proposed card files, never over an existing one; return their paths."""
+    written = []
+    for item in proposals:
+        target = root / item["path"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _require(target.parent.resolve().is_relative_to(root.resolve()), "link")
+        front = yaml.safe_dump(item["card"], sort_keys=False, allow_unicode=True)
+        with target.open("x", encoding="utf-8") as stream:
+            stream.write(f"---\n{front}---\n")
+        written.append(item["path"])
+    return written
 
 
 def sync(sources, root: Path, write: bool = False) -> dict:
@@ -527,15 +587,7 @@ def sync(sources, root: Path, write: bool = False) -> dict:
         for s in sources
     }
     added, removed = sorted(set(now) - set(previous)), sorted(set(previous) - set(now))
-    renamed = []
-    for old in list(removed):
-        same_group = old.rsplit("|", 1)[0]
-        for new in added:
-            if now[new] == previous[old] and new.rsplit("|", 1)[0] == same_group:
-                renamed.append([old, new])
-                removed.remove(old)
-                added.remove(new)
-                break
+    renamed = _renames(added, removed, previous, now)
     found = inventory(sources, root)
     report = {
         "status": "ok",
@@ -549,14 +601,7 @@ def sync(sources, root: Path, write: bool = False) -> dict:
         "written": [],
     }
     if write:
-        for item in found["proposals"]:
-            target = root / item["path"]
-            target.parent.mkdir(parents=True, exist_ok=True)
-            _require(target.parent.resolve().is_relative_to(root.resolve()), "link")
-            front = yaml.safe_dump(item["card"], sort_keys=False, allow_unicode=True)
-            with target.open("x", encoding="utf-8") as stream:
-                stream.write(f"---\n{front}---\n")
-            report["written"].append(item["path"])
+        report["written"] = _write_cards(root, found["proposals"])
         root.mkdir(parents=True, exist_ok=True)
         (root / LOCK).write_text(json.dumps(now, sort_keys=True, indent=1), encoding="utf-8")
     return report
