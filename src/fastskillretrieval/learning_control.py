@@ -62,8 +62,12 @@ def cases(env=None) -> list[dict]:
     return [_case(*row) for row in _stored(env)]
 
 
-def _case(identity: str, dossier: str, verdict: str, source: str) -> dict:
-    dossier, verdict = _json(dossier), _json(verdict)
+def _one_of(value, allowed):
+    return value if value in allowed else None
+
+
+def _candidates(dossier: dict, verdict: dict) -> tuple[list[dict], list[str]]:
+    """The proposed resources with their label, and the names of those that were shown."""
     labels = {
         (item.get("name"), item.get("kind")): item.get("label")
         for item in _dicts(verdict.get("items"))
@@ -74,19 +78,23 @@ def _case(identity: str, dossier: str, verdict: str, source: str) -> dict:
         name, kind = item.get("name"), item.get("kind")
         if not _named(name):
             continue
-        label = labels.get((name, kind))
-        candidates.append({"name": name, "kind": kind, "label": label if label in LABELS else None})
+        label = _one_of(labels.get((name, kind)), LABELS)
+        candidates.append({"name": name, "kind": kind, "label": label})
         if item.get("id") in delivered:
             shown.append(name)
+    return candidates, shown
+
+
+def _case(identity: str, dossier: str, verdict: str, source: str) -> dict:
+    dossier, verdict = _json(dossier), _json(verdict)
+    candidates, shown = _candidates(dossier, verdict)
     names = {item["name"] for item in candidates}
     expected = verdict.get("expected")
     return {
         "id": hashlib.sha256(identity.encode()).hexdigest()[:16],
-        "source": source if source in ("llm", "user") else None,
-        "decision": verdict.get("decision") if verdict.get("decision") in DECISIONS else None,
-        "tool_intent": verdict.get("tool_intent")
-        if verdict.get("tool_intent") in INTENTS
-        else None,
+        "source": _one_of(source, ("llm", "user")),
+        "decision": _one_of(verdict.get("decision"), DECISIONS),
+        "tool_intent": _one_of(verdict.get("tool_intent"), INTENTS),
         "candidates": candidates,
         "shown": shown,
         "invoked": [
@@ -134,6 +142,49 @@ def delete(env=None) -> dict:
 INVOCABLE = ("skill", "agent")
 
 
+def _resource(found: dict, name: str, kind: str) -> dict:
+    return found.setdefault(
+        (name, kind),
+        {"name": name, "kind": kind, "proposed": 0, "shown": None,
+         "invoked": 0 if kind in INVOCABLE else None,
+         "applied": None,  # no host says whether the instructions were followed
+         "judged_useful": None},
+    )
+
+
+def _count_candidates(found: dict, dossier: dict) -> dict[str, dict]:
+    """Count what one case proposed and showed; return its records by name."""
+    delivered = dossier.get("shown_candidates")
+    candidates = {}
+    for item in _dicts(dossier.get("candidates")):
+        if not _named(item.get("name")) or not _named(item.get("kind")):
+            continue
+        candidates[item["name"]] = record = _resource(found, item["name"], item["kind"])
+        record["proposed"] += 1
+        if isinstance(delivered, list):
+            record["shown"] = (record["shown"] or 0) + (item.get("id") in delivered)
+    return candidates
+
+
+def _count_judgments(candidates: dict, verdict: dict) -> None:
+    for item in _dicts(verdict.get("items")):
+        record = candidates.get(item.get("name"))
+        if record and item.get("kind") == record["kind"] and item.get("label") in LABELS:
+            useful = item["label"] == "relevant"
+            record["judged_useful"] = (record["judged_useful"] or 0) + useful
+
+
+def _count_calls(found: dict, candidates: dict, dossier: dict) -> None:
+    for call in _dicts(dossier.get("calls")):
+        if not _named(call.get("target")):
+            continue
+        record = candidates.get(call["target"]) or _resource(
+            found, call["target"], "skill" if call.get("tool") == "Skill" else "agent"
+        )
+        if record["invoked"] is not None:
+            record["invoked"] += 1
+
+
 def counts(env=None) -> dict:
     """Per resource: proposed, shown, invoked, applied, judged_useful. None means unknown."""
     try:
@@ -141,40 +192,11 @@ def counts(env=None) -> dict:
     except (OSError, sqlite3.Error) as error:
         return {"status": "error", "reason": type(error).__name__}
     found: dict[tuple, dict] = {}
-
-    def resource(name: str, kind: str) -> dict:
-        return found.setdefault(
-            (name, kind),
-            {"name": name, "kind": kind, "proposed": 0, "shown": None,
-             "invoked": 0 if kind in INVOCABLE else None,
-             "applied": None,  # no host says whether the instructions were followed
-             "judged_useful": None},
-        )
-
     for _, dossier, verdict, _ in rows:
         dossier, verdict = _json(dossier), _json(verdict)
-        delivered = dossier.get("shown_candidates")
-        candidates = {}
-        for item in _dicts(dossier.get("candidates")):
-            if not _named(item.get("name")) or not _named(item.get("kind")):
-                continue
-            candidates[item["name"]] = record = resource(item["name"], item["kind"])
-            record["proposed"] += 1
-            if isinstance(delivered, list):
-                record["shown"] = (record["shown"] or 0) + (item.get("id") in delivered)
-        for item in _dicts(verdict.get("items")):
-            record = candidates.get(item.get("name"))
-            if record and item.get("kind") == record["kind"] and item.get("label") in LABELS:
-                useful = item["label"] == "relevant"
-                record["judged_useful"] = (record["judged_useful"] or 0) + useful
-        for call in _dicts(dossier.get("calls")):
-            if not _named(call.get("target")):
-                continue
-            record = candidates.get(call["target"]) or resource(
-                call["target"], "skill" if call.get("tool") == "Skill" else "agent"
-            )
-            if record["invoked"] is not None:
-                record["invoked"] += 1
+        candidates = _count_candidates(found, dossier)
+        _count_judgments(candidates, verdict)
+        _count_calls(found, candidates, dossier)
     return {"status": "ok", "resources": [found[key] for key in sorted(found)]}
 
 
