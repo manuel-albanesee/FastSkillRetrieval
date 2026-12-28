@@ -186,9 +186,11 @@ test('an --out that cannot be written is refused before anything is measured', t
   fs.writeFileSync(file, 'kept');
   // The home does not exist: reaching the measurement would fail with its ENOENT instead.
   const home = path.join(dir, 'no-home');
+  // Windows reports a directory opened as a file as a permission error.
+  const refusals = ['EEXIST', 'ENOTDIR', 'EISDIR', ...(process.platform === 'win32' ? ['EPERM', 'EACCES'] : [])];
   for (const out of [path.join(file, 'r.json'), dir]) {
     assert.throws(() => bench.main(['--home', home, '--out', out]),
-      error => ['EEXIST', 'ENOTDIR', 'EISDIR'].includes(error.code), out);
+      error => refusals.includes(error.code), out);
   }
   assert.equal(fs.readFileSync(file, 'utf8'), 'kept');
 });
