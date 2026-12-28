@@ -176,7 +176,8 @@ i propri strumenti e permessi.
 ## Integrazione con Claude Code e Codex (hook di prompt)
 
 Oltre al server MCP, FSR può suggerire strumenti installati prima che la richiesta arrivi al
-modello, con un hook `UserPromptSubmit` in sola lettura (richiede Node.js 22.5 o successivo).
+modello, con un hook `UserPromptSubmit` in sola lettura (richiede Node.js 22.16 o successivo
+della serie 22, oppure 24 o successivo).
 
 ```powershell
 fastskillretrieval install --agent claude      # oppure --agent codex

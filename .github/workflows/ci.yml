@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: mkdir -p .work reports
       - name: Python tests
-        run: uv run --no-sync coverage run -m pytest --junitxml=reports/pytest.xml
+        run: uv run --no-sync coverage run --branch -m pytest --junitxml=reports/pytest.xml
       - name: Check Python report (Linux)
         if: ${{ !cancelled() && runner.os != 'Windows' }}
         run: >-

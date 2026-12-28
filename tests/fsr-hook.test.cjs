@@ -83,6 +83,35 @@ test('strong requires two matched terms and the coverage share', () => {
   assert.equal(strong({matched: 3, weighted: 3, terms: 40}), false);
   assert.equal(strong({matched: 3, weighted: 3, terms: 40}, {FSR_STRONG_CAP: '10'}), true);
   assert.equal(strong({matched: 3, weighted: 3, terms: 10}, {FSR_STRONG_COVERAGE: '0.31'}), false);
+  // A cap of zero is ignored (default applies); a cap of one is honoured.
+  assert.equal(strong({matched: 3, weighted: 3, terms: 40}, {FSR_STRONG_CAP: '0'}), false);
+  assert.equal(strong({matched: 3, weighted: 3, terms: 40}, {FSR_STRONG_CAP: '1'}), true);
+});
+
+test('search expansion table, document-frequency filter and canonical terms', t => {
+  // 320 indexed rows, 10 of which contain "security": 10 / 320 is exactly 0.03125.
+  const rows = [{name: 'sec', text: 'security kubernetes ingress manifest'}];
+  for (let i = 0; i < 9; i++) rows.push({name: `s${i}`, text: 'security'});
+  for (let i = 0; i < 10; i++) rows.push({name: `p${i}`, text: 'padding'});
+  const db = openIndex(t, buildIndex(tempHome(t), rows));
+  const query = 'sicurezza kubernetes ingress manifest';
+  const matched = opts => search(db, query, opts).find(h => h.name === 'sec').matched;
+
+  // The filter is off without a positive limit, and inclusive at the limit itself.
+  assert.equal(matched({}), 4);
+  assert.equal(matched({maxDf: '0'}), 4);
+  assert.equal(matched({maxDf: '0.03125'}), 4);
+  assert.equal(matched({maxDf: '0.5'}), 4);
+  assert.equal(matched({maxDf: '0.03'}), 3);
+
+  // A caller-supplied expansion table replaces the built-in one.
+  assert.equal(matched({expand: new Map()}), 3);
+  assert.equal(matched({expand: new Map([['sicurezza', ['manifest', 'security']]])}), 4);
+
+  // Canonical terms widen the match even when no request word is indexed.
+  const canonical = ['security kubernetes ingress manifest'];
+  assert.deepEqual(search(db, 'zzqx wwvb'), []);
+  assert.equal(search(db, 'zzqx wwvb', {canonical})[0].name, 'sec');
 });
 
 test('AC-02 run returns null without throwing', t => {

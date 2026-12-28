@@ -1,6 +1,6 @@
 'use strict';
 // FastSkillRetrieval prompt hook (Claude Code `UserPromptSubmit`, Codex `UserPromptSubmit`).
-// Queries <FSR_HOME>/index/<agent>/registry.sqlite3 read-only with node:sqlite (Node >= 22.5).
+// Queries <FSR_HOME>/index/<agent>/registry.sqlite3 read-only with node:sqlite (Node 22.16+ in 22.x, or 24+).
 // Besides names, injects the SKILL.md text of the top hits from <FSR_HOME>/sources/<agent>/, once per session
 // (the only state it writes: <FSR_HOME>/sessions/<session_id>.json).
 // Usage: node fsr-hook.cjs <agent>

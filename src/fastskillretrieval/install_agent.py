@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -27,6 +28,34 @@ CLAUDE_HOOK_ASSETS = (
 LISTING_MOD = "fsr-agent-listing"
 PLUGIN_DIRS = "CLAUDE_CODE_PLUGIN_DIRS"
 _MOD_LOCAL = shutil.ignore_patterns("listing.jsonl", "config.json", "*.test.ts", "types")
+
+
+NODE_MINIMUM = "Node.js 22.16 or later in the 22 series, or 24 or later"
+# Prints the version first, so it is known even when node:sqlite or FTS5 then fails.
+NODE_PROBE = (
+    "process.stdout.write(process.version);"
+    "const {DatabaseSync} = require('node:sqlite');"
+    "new DatabaseSync(':memory:').exec('CREATE VIRTUAL TABLE probe USING fts5(body)')"
+)
+
+
+def _node_warning() -> str | None:
+    """Why the hook would stay silent with the `node` on PATH, or None when it can run."""
+    needs = f"the prompt hook needs {NODE_MINIMUM}"
+    node = shutil.which("node")
+    if node is None:
+        return f"Node.js not found on PATH: {needs}."
+    try:
+        probe = subprocess.run(
+            [node, "-e", NODE_PROBE], capture_output=True, encoding="utf-8", errors="replace",
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"could not check Node.js ({type(error).__name__}): {needs}."
+    if probe.returncode == 0:
+        return None
+    version = probe.stdout.strip() or "unknown version"
+    return f"Node.js {version} has no node:sqlite with FTS5: {needs}."
 
 
 def _plugin_dirs(config: dict, add: Path | None) -> None:
@@ -194,7 +223,7 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
     )
     # One-time notice for the user: the hook shows it in the agent's chat, then deletes this file.
     (fsr_home(env) / f"installed-{agent}").write_text("run /fsr-init-index\n", encoding="utf-8")
-    return {
+    result = {
         "status": "ok",
         "agent": agent,
         "hook": str(hook),
@@ -204,6 +233,10 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
         "next": "Run /fsr-init-index in the agent (or `fastskillretrieval init-index --agent "
         f"{agent}`) to build the search index.",
     }
+    warning = _node_warning()
+    if warning:
+        result["warning"] = warning
+    return result
 
 
 def uninstall(agent: str, home: Path | None = None, env=None) -> dict:

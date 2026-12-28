@@ -2,7 +2,12 @@
 
 import json
 import os
+import subprocess
+import sys
 
+import pytest
+
+from fastskillretrieval import install_agent
 from fastskillretrieval.install_agent import LISTING_MOD, MARKER, PLUGIN_DIRS, install, uninstall
 
 CLIENTS = {"claude": (".claude", "settings.json"), "codex": (".codex", "hooks.json")}
@@ -51,13 +56,15 @@ def test_uninstall_claude_removes_mod_and_keeps_codex(tmp_path):
 
 def test_repeated_install_and_uninstall_keep_foreign_settings(tmp_path):
     home, env = _sandbox(tmp_path)
-    events = ("UserPromptSubmit", "SessionStart", "Stop", "PreToolUse", "PostToolUse", "Notification")
+    events = ("UserPromptSubmit", "SessionStart", "Stop", "PreToolUse", "PostToolUse",
+              "Notification")
     initial = {}
     for client in CLIENTS:
         initial[client] = {
             "model": client,
             "env": {"KEEP_ME": "1",
-                    PLUGIN_DIRS: os.pathsep.join([str(tmp_path / "mod-a"), str(tmp_path / "mod-b")])},
+                    PLUGIN_DIRS: os.pathsep.join(
+                        [str(tmp_path / "mod-a"), str(tmp_path / "mod-b")])},
             "hooks": {event: [{"hooks": [{"type": "command", "command": f"echo {client} {event}"}]}]
                       for event in events},
         }
@@ -74,3 +81,87 @@ def test_repeated_install_and_uninstall_keep_foreign_settings(tmp_path):
 
     for client in CLIENTS:
         assert _read(_settings(home, client)) == initial[client]
+
+
+MINIMUM = "Node.js 22.16 or later in the 22 series, or 24 or later"
+# Preloaded into the real node to reproduce what unsuitable runtimes do with node:sqlite.
+STUB = """const Module = require('node:module');
+const load = Module._load;
+Module._load = function (request, ...rest) {
+  if (request !== 'node:sqlite') return load.call(this, request, ...rest);
+  %s
+};
+"""
+BROKEN = {
+    "no sqlite": "throw new Error('No such built-in module: node:sqlite');",
+    "no fts5": "return {DatabaseSync: class { exec(sql) {"
+               " if (/USING fts5/i.test(sql)) throw new Error('no such module: fts5'); } }};",
+}
+
+
+def _assert_installed(result, home):
+    assert result["status"] == "ok"
+    assert MARKER in _settings(home, "codex").read_text(encoding="utf-8")
+    assert (home / ".codex" / "prompts" / "fsr-init-index.md").is_file()
+
+
+@pytest.mark.parametrize("case", ["absent", "no sqlite", "no fts5"])
+def test_install_warns_when_node_lacks_fts5(tmp_path, monkeypatch, case):
+    home, env = _sandbox(tmp_path)
+    if case == "absent":
+        monkeypatch.setenv("PATH", str(tmp_path))
+    else:
+        stub = tmp_path / "stub.cjs"
+        stub.write_text(STUB % BROKEN[case], encoding="utf-8")
+        version = subprocess.run(["node", "--version"], capture_output=True, text=True)
+        monkeypatch.setenv("NODE_OPTIONS", f'--require "{stub.as_posix()}"')
+
+    result = install("codex", home=home, env=env)
+
+    _assert_installed(result, home)
+    assert MINIMUM in result["warning"]
+    if case == "absent":
+        assert "not found on PATH" in result["warning"]
+    else:
+        assert f"Node.js {version.stdout.strip()} " in result["warning"]
+
+
+def test_install_has_no_warning_with_supported_node(tmp_path):
+    home, env = _sandbox(tmp_path)
+
+    result = install("codex", home=home, env=env)
+
+    _assert_installed(result, home)
+    assert "warning" not in result
+    command = (home / ".codex" / "prompts" / "fsr-init-index.md").read_text(encoding="utf-8")
+    assert f'"{sys.executable}" -m fastskillretrieval' in command
+
+
+@pytest.mark.parametrize("error", [
+    subprocess.TimeoutExpired("node", 10), PermissionError("denied"),
+])
+def test_install_reports_unverified_node_not_a_missing_one(tmp_path, monkeypatch, error):
+    home, env = _sandbox(tmp_path)
+
+    def fail(command, **options):
+        assert 0 < options["timeout"] <= 30
+        raise error
+
+    monkeypatch.setattr(install_agent.subprocess, "run", fail)
+
+    result = install("codex", home=home, env=env)
+
+    _assert_installed(result, home)
+    assert "could not check" in result["warning"]
+    assert "not found" not in result["warning"]
+    assert MINIMUM in result["warning"]
+
+
+def test_install_reports_unknown_version_when_node_prints_none(tmp_path, monkeypatch):
+    home, env = _sandbox(tmp_path)
+    monkeypatch.setattr(
+        install_agent.subprocess, "run",
+        lambda command, **options: subprocess.CompletedProcess(command, 1, "", "boom"),
+    )
+
+    assert "unknown version" in install("codex", home=home, env=env)["warning"]

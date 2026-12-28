@@ -12,7 +12,7 @@ Il vantaggio cresce con la dimensione del catalogo. FSR può cercare anche tra l
 
 ## Installazione
 
-Servono Git, [uv](https://docs.astral.sh/uv/), **Python 3.13.x**, **Node.js 22.5 o successivo** e Claude Code. La ricerca di base usa SQLite FTS5 e funziona senza scaricare un modello di embedding.
+Servono Git, [uv](https://docs.astral.sh/uv/), **Python 3.13.x**, **Node.js 22.16 o successivo della serie 22, oppure 24 o successivo** e Claude Code. La ricerca di base usa SQLite FTS5 e funziona senza scaricare un modello di embedding.
 
 ### 1. Installa FSR dal terminale
 
