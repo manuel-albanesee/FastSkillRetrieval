@@ -36,14 +36,19 @@ const NO_OP = new RegExp(`^(?:${NO_OP_WORDS})$`, 'u');
 const OPENINGS = new RegExp(String.raw`^(?:${POLITE}(?:${NEGATE}|${TEXT_OP})|${REPORT_HEADS}|${META_HEADS}`
   + `|what does |was |${NO_OP_WORDS})`, 'u');
 
+// The clauses of a masked prompt that may be non operative; none when its opening already rules that out.
+function doubtfulClauses(masked) {
+  // Unless punctuation opens the prompt, its first clause starts where the prompt starts.
+  if (!/^[,.!?;]/.test(masked) && !OPENINGS.test(masked)) return [];
+  return masked.split(CLAUSE).map(text => text.replace(/^[ ,.!?;\t]+|[ ,.!?;\t]+$/g, '')).filter(Boolean);
+}
+
 function clearlyNonOperative(prompt) {
   const masked = prompt.normalize('NFKC').replace(QUOTED, text => (
     /\b(?:error|errors|errore|errori|exception|failed|failure|panic)\b/iu.test(text)
       ? ' diagnosticfragment ' : ' literalfragment '
   )).toLowerCase().trim();
-  // Unless punctuation opens the prompt, its first clause starts where the prompt starts.
-  if (!/^[,.!?;]/.test(masked) && !OPENINGS.test(masked)) return false;
-  const clauses = masked.split(CLAUSE).map(text => text.replace(/^[ ,.!?;\t]+|[ ,.!?;\t]+$/g, '')).filter(Boolean);
+  const clauses = doubtfulClauses(masked);
   return clauses.length > 0 && clauses.every(text => {
     if (NO_OP.test(text)) return true;
     if (NEGATED_HEAD.test(text) && !/^non (?:funziona|compila|parte|si avvia|riesco)\b/u.test(text)) {
