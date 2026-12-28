@@ -171,6 +171,19 @@ function docFreq(db, term) {
   return { df: c.terms.get(term), total: c.total };
 }
 
+// IDF-like filter: expanded terms present in more than maxDf of the rows are dropped. A limit set by the
+// caller applies as it is; the default one has the row floor.
+function dropCommon(db, expanded, opts) {
+  const chosen = opts.maxDf ?? process.env.FSR_EXPAND_MAX_DF;
+  const maxDf = Number.parseFloat(chosen ?? (process.env.FSR_EXPAND === 'base' ? '' : EXPAND_COMMON.share));
+  const floor = chosen === undefined ? EXPAND_COMMON.rows : 0;
+  if (!(maxDf > 0)) return;
+  for (const [w, list] of [...expanded]) {
+    const kept = list.filter(e => { const { df, total } = docFreq(db, e); return df <= Math.max(floor, maxDf * total); });
+    if (kept.length) expanded.set(w, kept); else expanded.delete(w);
+  }
+}
+
 // The FTS expression of a request: its words, their translations and any canonical term.
 function ftsQuery(db, query, opts) {
   const terms = queryTerms(query);
@@ -178,17 +191,7 @@ function ftsQuery(db, query, opts) {
   // Coverage stays measured on the request's own words: a word counts 1 if the hit contains it, EXPANDED_WEIGHT
   // if only one of its translations is there (see `expansions`).
   const expanded = expansions(terms, opts.expand || EXPAND);
-  // IDF-like filter: expanded terms present in more than maxDf of the rows are dropped. A limit set by the
-  // caller applies as it is; the default one has the row floor.
-  const chosen = opts.maxDf ?? process.env.FSR_EXPAND_MAX_DF;
-  const maxDf = Number.parseFloat(chosen ?? (process.env.FSR_EXPAND === 'base' ? '' : EXPAND_COMMON.share));
-  const floor = chosen === undefined ? EXPAND_COMMON.rows : 0;
-  if (maxDf > 0) {
-    for (const [w, list] of [...expanded]) {
-      const kept = list.filter(e => { const { df, total } = docFreq(db, e); return df <= Math.max(floor, maxDf * total); });
-      if (kept.length) expanded.set(w, kept); else expanded.delete(w);
-    }
-  }
+  dropCommon(db, expanded, opts);
   const canonical = (opts.canonical || []).flatMap(queryTerms);
   const searchTerms = terms.concat([...expanded.values()].flat());
   const match = searchTerms.concat(canonical.filter(term => !searchTerms.includes(term)))
@@ -522,7 +525,8 @@ function hiddenSkills(home) {
   return { count, tokens: Math.ceil(chars / 4) };
 }
 
-function sessionBanner(home, agent, dir, db, env) {
+// Enabled resources by kind, without the hidden ones.
+function indexedKinds(dir, db) {
   // Agents and commands are indexed as staged skills: sources.json maps each folder back to its real kind.
   const kinds = { skill: 0, agent: 0, command: 0 };
   try {
@@ -532,6 +536,11 @@ function sessionBanner(home, agent, dir, db, env) {
     const total = db.prepare("SELECT COUNT(*) AS n FROM capabilities WHERE status = 'enabled'").get().n;
     kinds.skill = Math.max(0, total - kinds.agent - kinds.command);
   } catch { /* counts stay 0 */ }
+  return kinds;
+}
+
+function sessionBanner(home, agent, dir, db, env) {
+  const kinds = indexedKinds(dir, db);
   const listing = agent === 'claude' ? lastJsonLine(path.join(home, 'mods', 'fsr-agent-listing', 'listing.jsonl')) : null;
   const agents = listing && listing.chars_before > listing.chars_after ? Math.ceil((listing.chars_before - listing.chars_after) / 4) : 0;
   const skills = hiddenSkills(home);
@@ -576,6 +585,9 @@ function compoundClauses(prompt) {
     accept) ?? [];
 }
 
+// A clause tells the compound route which names to leave out, when some are hidden.
+const excluding = (clause, exclude) => (exclude.length ? {...clause, exclude} : clause);
+
 function compoundHits(db, dir, prompt, env, scoped, sources) {
   if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
   try {
@@ -589,7 +601,7 @@ function compoundHits(db, dir, prompt, env, scoped, sources) {
     const exclude = [...HIDDEN.get(db)];
     const request = clauses.map((clause, i) => {
       const match = plan?.matches?.[i];
-      const sent = exclude.length ? {...clause, exclude} : clause;
+      const sent = excluding(clause, exclude);
       return match?.names.length ? {...sent, coding_scope: {
         names: match.names, terms: [...match.technology, match.activity].flatMap(queryTerms),
       }} : sent;
@@ -624,6 +636,22 @@ function compoundHits(db, dir, prompt, env, scoped, sources) {
   } catch { return null; }
 }
 
+// How much of each loaded body reached the context, where the bodies start at `firstBlock`.
+function bodyDelivery(loaded, injected, firstBlock, visibleLength) {
+  let offset = firstBlock;
+  return loaded.map((block, i) => {
+    const item = injected[i];
+    const start = offset + block.indexOf('\n') + 1;
+    offset += block.length + 2;
+    const visible = Math.max(0, Math.min(item.bodyLength, visibleLength - start));
+    return { name: item.staged, status: visible === 0 ? 'absent' :
+      (visible === item.bodyLength && !item.clipped ? 'full' : 'partial'),
+      // Recorded when its block is whole. The first one had all the room a message has, so a cut first body is
+      // recorded too: sending it again would not show more.
+      recorded: visible > 0 && (visible === item.bodyLength || i === 0) };
+  });
+}
+
 // Render a selected list through the same delivery path used by UserPromptSubmit.
 function renderHits(home, agent, hits, event, env, audit, options = {}) {
   const { out: loaded, native, injected } = bodies(home, agent, hits, event, env, options);
@@ -643,18 +671,7 @@ function renderHits(home, agent, hits, event, env, audit, options = {}) {
   const out = { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } };
   const notice = uiOn(env) ? promptNotice(injected, described.names, hits) : '';
   if (notice) out.systemMessage = notice;
-  let offset = firstBlock;
-  const delivery = loaded.map((block, i) => {
-    const item = injected[i];
-    const start = offset + block.indexOf('\n') + 1;
-    offset += block.length + 2;
-    const visible = Math.max(0, Math.min(item.bodyLength, visibleLength - start));
-    return { name: item.staged, status: visible === 0 ? 'absent' :
-      (visible === item.bodyLength && !item.clipped ? 'full' : 'partial'),
-      // Recorded when its block is whole. The first one had all the room a message has, so a cut first body is
-      // recorded too: sending it again would not show more.
-      recorded: visible > 0 && (visible === item.bodyLength || i === 0) };
-  });
+  const delivery = bodyDelivery(loaded, injected, firstBlock, visibleLength);
   recordBodies(options.stateHome || home, event, options, injected.filter((_, i) => delivery[i].recorded));
   audit?.({ bodies: delivery.map(({ name, status }) => ({ name, status })),
     contextBytes: Buffer.byteLength(text), capped: visibleLength < context.length });
@@ -749,167 +766,250 @@ function selectDirectory(db, prompt, selected, env, sources, mode) {
   return {hits, report: {mode, ...report, ms: Math.round((performance.now() - started) * 100) / 100}};
 }
 
+// A selection stage changes the result in 'apply'; in 'shadow' it only tells the diagnostics what it would do.
+const stageRuns = (mode, capture) => mode === 'apply' || (mode === 'shadow' && Boolean(capture));
+
+// The result of a stage that runs: its difference for the diagnostics, its selection only in 'apply'.
+function settle(mode, found, selected) {
+  if (!found) return {selected};
+  const { hits, ...difference } = found;
+  return { selected: mode === 'apply' ? hits : selected, report: { mode, ...difference } };
+}
+
+// The request as retrieval sees it: its two actions, if any, and the text to search.
+function readRequest(prompt, env, capture) {
+  const clauseMode = env.FSR_CLAUSE_MODE ?? 'apply';
+  const clauses = stageRuns(clauseMode, capture) ? requestClauses(prompt) : [];
+  const actions = clauses.filter(clause => !clause.negated);
+  // A negated action is not searched for.
+  const query = clauseMode === 'apply' && actions.length && actions.length < clauses.length
+    ? actions[0].text : prompt;
+  return { clauseMode, actions, query };
+}
+
+// The search scoped by the facets of the request, when the coding taxonomy is on.
+function facetRetrieval(db, query, codingMode) {
+  if (codingMode !== '1' && codingMode !== 'all') return undefined;
+  try {
+    return require('./fsr-coding-taxonomy.cjs').retrieve(db, query, search, LIMITS.limit + AGENT_SLOTS);
+  } catch { return {status: 'fallback', reason: 'facets_unavailable'}; }
+}
+
+// How the partial fallback runs: its mode and whether it changes the selection; null when it does not run.
+function fallbackRun(taxonomy, { env, mode, capture }) {
+  if (taxonomy?.reason !== 'ambiguous_or_unscoped' || mode !== 'inject') return null;
+  const fallbackMode = env.FSR_CODING_FALLBACK ?? 'names';
+  const applies = fallbackMode === 'apply' || fallbackMode === 'names';
+  if (!applies && !(fallbackMode === 'shadow' && capture)) return null;
+  return { fallbackMode, applies };
+}
+
+// A request the facets cannot scope may still name a technology or a type: the projection that puts such a
+// partial match forward, applied to the selection or only forecast. Null when there is none.
+function partialProjection(db, dir, request, taxonomy, baseline, sources) {
+  const fallback = fallbackRun(taxonomy, request);
+  if (!fallback) return null;
+  const { env, query } = request;
+  const { fallbackMode, applies } = fallback;
+  try {
+    const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, query, baseline, search, {
+      isStrong: hit => strong(hit, env), limit: LIMITS.limit, agentSlots: AGENT_SLOTS, bodyLimit: bodyHitLimit(env),
+    });
+    if (!plan) return null;
+    const items = fallbackMode === 'names'
+      ? plan.items.map(item => ({...item, bodyEligible: false})) : plan.items;
+    return {
+      applies, raw: plan.hits,
+      hits: plan.hits.map((hit, i) => ({...describe(dir, hit, sources()), bodyEligible: items[i].bodyEligible})),
+      report: {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items},
+    };
+  } catch { return null; /* Older indexes may lack the facet tables. Use ordinary lexical retrieval. */ }
+}
+
+// Requested type first. `raw` are the search hits behind `selected`.
+function typeStage(db, { env, capture, query }, raw, selected, sources) {
+  const mode = env.FSR_TYPE_MODE ?? 'apply';
+  if (!stageRuns(mode, capture)) return {selected};
+  return settle(mode, selectTyped(db, query, raw, selected, sources), selected);
+}
+
+// One resource per action when the request has two.
+function clauseStage(db, { actions, clauseMode }, selected, sources) {
+  if (actions.length !== 2) return {selected};
+  return settle(clauseMode, selectClauses(db, actions, selected, sources), selected);
+}
+
+// Folder catalog order. Two recognised actions keep one result each: the catalog does not reorder across them.
+function directoryStage(db, { agent, env, capture, query }, selected, sources, perAction) {
+  const mode = agent === 'claude' ? env.FSR_DIRECTORY_MODE : undefined;
+  if (!stageRuns(mode, capture) || perAction) return {selected};
+  const found = selectDirectory(db, query, selected, env, sources, mode);
+  return {selected: mode === 'apply' ? found.hits : selected, report: found.report};
+}
+
+// The selection stages in their order, each on the result of the one before.
+function selectionStages(db, request, raw, initial, sources, facetClauses) {
+  const typing = typeStage(db, request, raw, initial, sources);
+  const division = clauseStage(db, request, typing.selected, sources);
+  const perAction = facetClauses?.length > 1 || division.report?.mode === 'apply';
+  const directory = directoryStage(db, request, division.selected, sources, perAction);
+  return {hits: directory.selected, typing: typing.report, division: division.report, directory: directory.report};
+}
+
+function lexicalLookup(db, dir, request, codingMode, sources) {
+  const taxonomy = facetRetrieval(db, request.query, codingMode);
+  const {hits, ...decision} = taxonomy || {};
+  const baseline = hits || search(db, request.query);
+  const partial = partialProjection(db, dir, request, taxonomy, baseline, sources);
+  if (partial) decision.partial = partial.report;
+  const applied = partial?.applies ? partial : null;
+  const start = applied ?? { raw: baseline, hits: baseline.map(h => describe(dir, h, sources())) };
+  const selection = selectionStages(db, request, start.raw, start.hits, sources, decision.clauses);
+  return {...selection, forecast: applied ? undefined : partial?.hits, route: 'lexical',
+    taxonomy: taxonomy ? decision : undefined};
+}
+
+// The index one event reads: the profile in use, its connection, and sources.json read at most once per index.
+function eventIndex(active) {
+  const loaded = new Map();
+  const index = { active, db: null, dir: undefined,
+    sources: () => loaded.get(index.dir) ?? loaded.set(index.dir, readSources(index.dir)).get(index.dir) };
+  return index;
+}
+
+// Retrieval on the current profile of `index`, which keeps the connection for the caller to close.
+function lookup(index, request) {
+  const { event, agent, env } = request;
+  index.dir = path.join(index.active.home, 'index', agent);
+  index.db = openIndex(path.join(index.dir, 'registry.sqlite3'), event.cwd);
+  const { db, dir, sources } = index;
+  const codingMode = agent === 'claude' ? (env.FSR_CODING_TAXONOMY ?? '1') : undefined;
+  return compoundHits(db, dir, event.prompt, env, codingMode === 'all', sources)
+    ?? lexicalLookup(db, dir, request, codingMode, sources);
+}
+
+// Steps back towards the base index while the profile in use fails.
+function lookupWithFallback(index, request) {
+  const { home, agent } = request;
+  for (;;) {
+    try {
+      return lookup(index, request);
+    } catch (error) {
+      if (index.active.home === home) throw error; // nothing left to fall back to
+      index.db?.close();
+      index.db = null;
+      index.active = index.active.profile === 'distilled' ? baseProfile(home, agent) : {home, profile: 'base'};
+    }
+  }
+}
+
+// What the diagnostics keep of a selection, before any forecast.
+function baseSnapshot({ db, dir, active }, { mode }, result, { intent, suppressed, shown }) {
+  const { hits, route, taxonomy } = result;
+  const description = db.prepare('SELECT f.description FROM capability_fts f JOIN capabilities c ON c.id=f.capability_id WHERE c.name=? LIMIT 1');
+  const snapshot = {
+    schema_version: 2,
+    retrieval_mode: mode,
+    index_version: indexTag(dir),
+    index_profile: active.profile,
+    retrieval_route: route,
+    candidates: hits.map(hit => ({
+      name: hit.name, kind: hit.kind, id: hit.staged,
+      description: description.get(hit.staged)?.description || ''
+    })),
+    shown_candidates: shown.map(hit => hit.staged),
+    intent_filter: {...intent, applied: suppressed},
+    injected_context: '',
+    delivery: emptyDelivery()
+  };
+  if (taxonomy) snapshot.coding_taxonomy = taxonomy;
+  if (result.typing) snapshot.type_selection = result.typing;
+  if (result.division) snapshot.clause_selection = result.division;
+  if (result.directory) snapshot.directory_catalog = result.directory;
+  return snapshot;
+}
+
+// What applying the partial projection would have delivered, added to its report.
+function forecastPartial({ active }, request, { forecast, taxonomy }, safeSources) {
+  const { event, agent, env, mode, home } = request;
+  try {
+    const prediction = intentDecision(event.prompt, agent, mode, forecast, env);
+    const visible = prediction.mode === 'enforce' && prediction.decision === 'suppress' ? [] : forecast;
+    let delivery = emptyDelivery();
+    if (visible.length) renderHits(active.home, agent, visible, event, env, info => { delivery = info; },
+      {stateHome: home, seen: readInjected(sessionFile(home, event.session_id)), safeSources});
+    taxonomy.partial.shadow = {shown_candidates: visible.map(hit => hit.staged), delivery};
+  } catch { /* The forecast must never interrupt the real delivery. */ }
+}
+
+// The diagnostics record of one event, with its optional forecasts.
+function captureSnapshot(index, request, result, outcome) {
+  const { event, agent, env, mode, home } = request;
+  const snapshot = baseSnapshot(index, request, result, outcome);
+  if (result.forecast) forecastPartial(index, request, result, outcome.safeSources);
+  if (agent === 'claude' && env.FSR_CANDIDATE_MODE === 'shadow') {
+    try {
+      snapshot.candidate_shadow = shadowDelivery(index.active.home, home, agent, mode === 'suggest' ? [] : result.hits,
+        event, env, outcome.intent, result.route, outcome.safeSources);
+    } catch { /* Optional forecasts cannot interrupt the real delivery. */ }
+  }
+  return snapshot;
+}
+
+// Miss log: only requests that found nothing, and only their search terms (never the prompt text).
+function logMiss(home, agent, prompt) {
+  fs.appendFileSync(path.join(home, 'suggestions.jsonl'),
+    JSON.stringify({ at: new Date().toISOString(), agent, terms: queryTerms(prompt).slice(0, 12), hits: [] }) + '\n');
+}
+
+// What of the selection reaches the model: nothing in suggest mode or when the intent filter suppresses it.
+function filterByIntent({ event, agent, env, mode }, hits) {
+  const intent = intentDecision(event.prompt, agent, mode, hits, env);
+  const suppressed = intent.mode === 'enforce' && intent.decision === 'suppress';
+  return { intent, suppressed, shown: mode !== 'suggest' && !suppressed ? hits : [] };
+}
+
+// Filters the selection by intent, records it for the diagnostics and renders what is left.
+function deliver(index, request, result) {
+  const { event, agent, env, mode, home, capture } = request;
+  const { hits } = result;
+  const filtered = filterByIntent(request, hits);
+  const { shown } = filtered;
+  const safeSources = index.active.home !== home;
+  const snapshot = capture ? captureSnapshot(index, request, result, { ...filtered, safeSources }) : undefined;
+  if (!shown.length) {
+    capture?.(snapshot, index.active.home);
+    if (mode === 'suggest' && !hits.length) logMiss(home, agent, event.prompt);
+    return null;
+  }
+  const audit = snapshot ? info => { snapshot.delivery = info; } : undefined;
+  const out = renderHits(index.active.home, agent, shown, event, env, audit, {stateHome: home, safeSources});
+  capture?.({...snapshot, injected_context: out.hookSpecificOutput.additionalContext}, index.active.home);
+  return out;
+}
+
 function run(event, agent, env = process.env, capture) {
   const mode = env.FSR_MODE || 'inject';
   if (mode === 'off' || typeof event.prompt !== 'string') return null;
   const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
-  let active = indexProfile(home, agent, event, env);
-  let db, dir;
-  // sources.json is read at most once per event and index.
-  const loaded = new Map();
-  const sources = () => loaded.get(dir) ?? loaded.set(dir, readSources(dir)).get(dir);
-  const clauseMode = env.FSR_CLAUSE_MODE ?? 'apply';
-  const clauses = clauseMode === 'apply' || (clauseMode === 'shadow' && capture) ? requestClauses(event.prompt) : [];
-  const actions = clauses.filter(clause => !clause.negated);
-  // A negated action is not searched for.
-  const query = clauseMode === 'apply' && actions.length && actions.length < clauses.length
-    ? actions[0].text : event.prompt;
-  function lookup() {
-    dir = path.join(active.home, 'index', agent);
-    const file = path.join(dir, 'registry.sqlite3');
-    db = openIndex(file, event.cwd);
-    const codingMode = agent === 'claude' ? (env.FSR_CODING_TAXONOMY ?? '1') : undefined;
-    const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all', sources);
-    if (compound) return compound;
-    let taxonomy;
-    if (codingMode === '1' || codingMode === 'all') {
-      try {
-        taxonomy = require('./fsr-coding-taxonomy.cjs').retrieve(
-          db, query, search, LIMITS.limit + AGENT_SLOTS
-        );
-      } catch { taxonomy = {status: 'fallback', reason: 'facets_unavailable'}; }
-    }
-    const {hits, ...decision} = taxonomy || {};
-    const baseline = hits || search(db, query);
-    const fallbackMode = env.FSR_CODING_FALLBACK ?? 'names';
-    const applyFallback = fallbackMode === 'apply' || fallbackMode === 'names';
-    let projected, projectedRaw;
-    if (taxonomy?.reason === 'ambiguous_or_unscoped' && mode === 'inject'
-      && (applyFallback || (fallbackMode === 'shadow' && capture))) {
-      try {
-        const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, query, baseline, search, {
-          isStrong: hit => strong(hit, env), limit: LIMITS.limit, agentSlots: AGENT_SLOTS, bodyLimit: bodyHitLimit(env),
-        });
-        if (plan) {
-          const items = fallbackMode === 'names'
-            ? plan.items.map(item => ({...item, bodyEligible: false})) : plan.items;
-          projected = plan.hits.map((hit, i) => ({...describe(dir, hit, sources()),
-            bodyEligible: items[i].bodyEligible}));
-          projectedRaw = plan.hits;
-          decision.partial = {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items};
-        }
-      } catch { /* Older indexes may lack the facet tables. Use ordinary lexical retrieval. */ }
-    }
-    const apply = projected !== undefined && applyFallback;
-    let selected = apply ? projected : baseline.map(h => describe(dir, h, sources()));
-    const typeMode = env.FSR_TYPE_MODE ?? 'apply';
-    let typing;
-    if (typeMode === 'apply' || (typeMode === 'shadow' && capture)) {
-      const typed = selectTyped(db, query, apply ? projectedRaw : baseline, selected, sources);
-      if (typed) {
-        const { hits: reordered, ...difference } = typed;
-        typing = { mode: typeMode, ...difference };
-        if (typeMode === 'apply') selected = reordered;
-      }
-    }
-    let division;
-    if (actions.length === 2) {
-      const found = selectClauses(db, actions, selected, sources);
-      if (found) {
-        const { hits: reordered, ...difference } = found;
-        division = { mode: clauseMode, ...difference };
-        if (clauseMode === 'apply') selected = reordered;
-      }
-    }
-    const directoryMode = agent === 'claude' ? env.FSR_DIRECTORY_MODE : undefined;
-    let directory;
-    // Two recognised actions keep one result each: the catalog does not reorder across them.
-    if ((directoryMode === 'apply' || (directoryMode === 'shadow' && capture)) && !(decision.clauses?.length > 1) && !(division?.mode === 'apply')) {
-      const found = selectDirectory(db, query, selected, env, sources, directoryMode);
-      directory = found.report;
-      if (directoryMode === 'apply') selected = found.hits;
-    }
-    return {hits: selected, forecast: apply ? undefined : projected, route: 'lexical',
-      taxonomy: taxonomy ? decision : undefined, typing, division, directory};
-  }
+  const index = eventIndex(indexProfile(home, agent, event, env));
+  const request = { event, agent, env, capture, mode, home, ...readRequest(event.prompt, env, capture) };
   try {
-    let result;
-    for (;;) {
-      try {
-        result = lookup();
-        break;
-      } catch (error) {
-        if (active.home === home) throw error; // nothing left to fall back to
-        db?.close();
-        db = null;
-        active = active.profile === 'distilled' ? baseProfile(home, agent) : {home, profile: 'base'};
-      }
-    }
-    const {hits, route, taxonomy} = result;
-    const intent = intentDecision(event.prompt, agent, mode, hits, env);
-    const suppressed = intent.mode === 'enforce' && intent.decision === 'suppress';
-    const shown = mode !== 'suggest' && !suppressed ? hits : [];
-    const safeSources = active.home !== home;
-    let snapshot;
-    if (capture) {
-      const description = db.prepare('SELECT f.description FROM capability_fts f JOIN capabilities c ON c.id=f.capability_id WHERE c.name=? LIMIT 1');
-      snapshot = {
-        schema_version: 2,
-        retrieval_mode: mode,
-        index_version: indexTag(dir),
-        index_profile: active.profile,
-        retrieval_route: route,
-        candidates: hits.map(hit => ({
-          name: hit.name, kind: hit.kind, id: hit.staged,
-          description: description.get(hit.staged)?.description || ''
-        })),
-        shown_candidates: shown.map(hit => hit.staged),
-        intent_filter: {...intent, applied: suppressed},
-        injected_context: '',
-        delivery: emptyDelivery()
-      };
-      if (taxonomy) snapshot.coding_taxonomy = taxonomy;
-      if (result.typing) snapshot.type_selection = result.typing;
-      if (result.division) snapshot.clause_selection = result.division;
-      if (result.directory) snapshot.directory_catalog = result.directory;
-      if (result.forecast) {
-        try {
-          const projected = result.forecast;
-          const prediction = intentDecision(event.prompt, agent, mode, projected, env);
-          const visible = prediction.mode === 'enforce' && prediction.decision === 'suppress' ? [] : projected;
-          let delivery = emptyDelivery();
-          if (visible.length) renderHits(active.home, agent, visible, event, env, info => { delivery = info; },
-            {stateHome: home, seen: readInjected(sessionFile(home, event.session_id)), safeSources});
-          taxonomy.partial.shadow = {shown_candidates: visible.map(hit => hit.staged), delivery};
-        } catch { /* The forecast must never interrupt the real delivery. */ }
-      }
-      if (agent === 'claude' && env.FSR_CANDIDATE_MODE === 'shadow') {
-        try {
-          snapshot.candidate_shadow = shadowDelivery(active.home, home, agent, mode === 'suggest' ? [] : hits,
-            event, env, intent, route, safeSources);
-        } catch { /* Optional forecasts cannot interrupt the real delivery. */ }
-      }
-    }
-    if (!shown.length) capture?.(snapshot, active.home);
-    if (mode === 'suggest') {
-      // Miss log: only requests that found nothing, and only their search terms (never the prompt text).
-      if (!hits.length) {
-        fs.appendFileSync(path.join(home, 'suggestions.jsonl'),
-          JSON.stringify({ at: new Date().toISOString(), agent, terms: queryTerms(event.prompt).slice(0, 12),
-            hits: hits.map(({ name, kind }) => ({ name, kind })) }) + '\n');
-      }
-      return null;
-    }
-    if (!shown.length) return null;
-    const audit = snapshot ? info => { snapshot.delivery = info; } : undefined;
-    const out = renderHits(active.home, agent, shown, event, env, audit, {stateHome: home, safeSources});
-    capture?.({...snapshot, injected_context: out.hookSpecificOutput.additionalContext}, active.home);
-    return out;
-  } catch { return null; } finally { try { db?.close(); } catch { /* ignore */ } }
+    return deliver(index, request, lookupWithFallback(index, request));
+  } catch { return null; } finally { try { index.db?.close(); } catch { /* ignore */ } }
 }
 
 // Candidates reported by the diagnostics.
 const DIAGNOSE_POOL = 20;
+
+// Why `diagnose` did not see a candidate delivered: the first reason, or null when it was.
+function dropReason(row, { delivered, selected, global, best }) {
+  if (delivered.has(row.name)) return null;
+  if (selected.has(row.name)) return 'suppressed';
+  if (row.score > LIMITS.threshold) return 'threshold';
+  if (row.score > best(row) * LIMITS.relative) return 'relative';
+  return global.has(row.name) ? 'type' : 'position';
+}
 
 // Benchmark diagnostics, never reached from run/main: the best candidates by BM25 before any cut, each with the
 // first reason it was not delivered (threshold, relative, position, type, suppressed) or null. Writes nothing.
@@ -925,20 +1025,16 @@ function diagnose(event, agent, env = process.env) {
     const request = ftsQuery(db, event.prompt, {});
     if (!request) return [];
     const pool = ranked(db, request.match, DIAGNOSE_POOL);
-    // What the unscoped, untyped search would select: losing one of these later is a type decision.
-    const global = new Set(search(db, event.prompt).map(hit => hit.name));
-    const selected = new Set(snapshot.candidates.map(hit => hit.id));
-    const delivered = new Set(snapshot.shown_candidates);
     const isAgent = row => row.name.startsWith('agent--');
     const bestAgent = pool.find(isAgent)?.score;
-    const reason = row => {
-      if (delivered.has(row.name)) return null;
-      if (selected.has(row.name)) return 'suppressed';
-      if (row.score > LIMITS.threshold) return 'threshold';
-      if (row.score > (isAgent(row) ? bestAgent : pool[0].score) * LIMITS.relative) return 'relative';
-      return global.has(row.name) ? 'type' : 'position';
+    const seen = {
+      // What the unscoped, untyped search would select: losing one of these later is a type decision.
+      global: new Set(search(db, event.prompt).map(hit => hit.name)),
+      selected: new Set(snapshot.candidates.map(hit => hit.id)),
+      delivered: new Set(snapshot.shown_candidates),
+      best: row => (isAgent(row) ? bestAgent : pool[0].score),
     };
-    return pool.map((row, i) => ({ id: row.name, score: row.score, rank: i + 1, reason: reason(row) }));
+    return pool.map((row, i) => ({ id: row.name, score: row.score, rank: i + 1, reason: dropReason(row, seen) }));
   } catch { return []; } finally { db?.close(); }
 }
 
@@ -989,6 +1085,25 @@ function installNotice(agent, env = process.env) {
   } catch { return null; }
 }
 
+// A Claude prompt while learning data is collected: the collector runs the retrieval it records.
+function collect(event, agent, learningMode) {
+  let out = null;
+  let retrieved = false;
+  const retrieve = capture => {
+    out = run(event, agent, process.env, capture);
+    retrieved = true;
+    return out;
+  };
+  try {
+    out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve, process.env, openIndex);
+  } catch (error) {
+    // Busy, denied or broken storage never costs the user the retrieval.
+    if (!retrieved && (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit')) retrieve();
+    out = {...out, systemMessage: 'FSR: local learning storage unavailable (' + (error.code || 'error') + ').'};
+  }
+  return out;
+}
+
 function main() {
   let event;
   try { event = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
@@ -997,19 +1112,7 @@ function main() {
   const learningMode = process.env.FSR_LEARNING_MODE ?? 'off';
   if (event.hook_event_name === 'SessionStart') out = start(event, agent);
   else if (agent === 'claude' && process.env.FSR_MODE !== 'off' && learningEnabled(learningMode)) {
-    let retrieved = false;
-    const retrieve = capture => {
-      out = run(event, agent, process.env, capture);
-      retrieved = true;
-      return out;
-    };
-    try {
-      out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve, process.env, openIndex);
-    } catch (error) {
-      // Busy, denied or broken storage never costs the user the retrieval.
-      if (!retrieved && (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit')) retrieve();
-      out = {...out, systemMessage: 'FSR: local learning storage unavailable (' + (error.code || 'error') + ').'};
-    }
+    out = collect(event, agent, learningMode);
   } else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') {
     const command = agent === 'claude' && process.env.FSR_MODE !== 'off'
       && /^\/fsr-learn-(auto|manual)$/.test(String(event.prompt).trim());

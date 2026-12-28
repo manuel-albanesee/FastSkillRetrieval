@@ -300,8 +300,8 @@ def test_optional_compound_route_drops_excluded_names_before_its_limits():
     router.db.close()
 
 
-def _fake_compound(root: Path, sent: Path) -> Path:
-    """An interpreter whose compound module only records its request and fails.
+def _fake_compound(root: Path, sent: Path, names: list[str] | None = None) -> Path:
+    """An interpreter whose compound module records its request, then answers ``names`` or fails.
 
     The hook starts FSR_COMPOUND_PYTHON without a shell and with ``-I -m``: a small virtual
     environment is a real executable on every system and imports the stand-in module.
@@ -313,7 +313,7 @@ def _fake_compound(root: Path, sent: Path) -> Path:
     _write(site / "fastskillretrieval" / "compound.py",
            "import pathlib, sys\n"
            f"pathlib.Path({str(sent)!r}).write_bytes(sys.stdin.buffer.read())\n"
-           "sys.exit(1)\n")
+           + ("sys.exit(1)\n" if names is None else f"print({json.dumps(names)!r})\n"))
     return root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
@@ -335,6 +335,23 @@ def test_hook_tells_the_compound_route_what_to_leave_out(short_path):
     assert excluded[box.a] == [[], []]
     assert excluded[box.b][0] == excluded[box.b][1]
     assert excluded[box.b][0] and all(SENTINEL in name for name in excluded[box.b][0])
+
+
+@pytest.mark.parametrize("taxonomy", ["1", "all"])
+def test_hook_delivers_what_the_compound_route_answers(short_path, taxonomy):
+    box = Box(short_path, "claude")
+    box.init()
+    index = box.fsr / "g" / "claude"
+    active = index / json.loads((index / "current.json").read_text())["generation"]
+    (active / "index" / "claude" / "compound.sqlite3").write_bytes(b"")
+    # A skill that no word of the request matches: only the compound route can bring it in.
+    answer = ["filler-7", f"agent--{SENTINEL}-kubernetes-agent"]
+    fake = _fake_compound(short_path / "fake", short_path / "sent.json", answer)
+    out = box.ask(box.a, PROMPTS[2], FSR_COMPOUND_PYTHON=str(fake), FSR_CODING_TAXONOMY=taxonomy)
+    context = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+
+    listed = context.split("(use only if they fit): ")[1].split("\n")[0]
+    assert listed == f"filler-7 (skill), {SENTINEL}-kubernetes-agent (agent)"
 
 
 def test_the_hook_never_creates_a_missing_registry(short_path):
