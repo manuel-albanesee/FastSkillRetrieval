@@ -26,20 +26,28 @@ function signals(prompt) {
 const says = (request, alias) => request.text.includes(` ${alias} `)
   && (!alias.split(' ').includes('go') || request.technologies.includes('go'));
 
+// Dimensions a card states once.
+const SINGLE = new Set(['technology', 'activity', 'kind']);
+
+// Adds one row of the table to its card; throws when it contradicts what the card already says.
+function addFact(card, {card_id: id, dimension, concept, provenance}) {
+  const single = SINGLE.has(dimension);
+  if (card.id !== id || (single && card[dimension] && card[dimension] !== concept)) throw new Error('incoherent');
+  if (single) card[dimension] = concept;
+  else if (dimension === 'exclude') card.exclude.push(concept);
+  else card[provenance === 'own' ? 'own' : 'inherited'].push(concept);
+}
+
 // Facts of the cards of `names`, one card per staged name; throws when the table contradicts the index.
 function readCards(db, names, sources) {
   const rows = db.prepare(`SELECT name, card_id, dimension, concept, provenance FROM fsr_directory_facets
     WHERE name IN (SELECT value FROM json_each(?))`).all(JSON.stringify(names));
   const cards = new Map();
-  for (const {name, card_id: id, dimension, concept, provenance} of rows) {
-    const card = cards.get(name) ?? {id, technology: null, activity: null, kind: null,
+  for (const row of rows) {
+    const card = cards.get(row.name) ?? {id: row.card_id, technology: null, activity: null, kind: null,
       own: [], inherited: [], exclude: []};
-    cards.set(name, card);
-    const single = dimension === 'technology' || dimension === 'activity' || dimension === 'kind';
-    if (card.id !== id || (single && card[dimension] && card[dimension] !== concept)) throw new Error('incoherent');
-    if (single) card[dimension] = concept;
-    else if (dimension === 'exclude') card.exclude.push(concept);
-    else card[provenance === 'own' ? 'own' : 'inherited'].push(concept);
+    cards.set(row.name, card);
+    addFact(card, row);
   }
   for (const [name, card] of cards) {
     if (!card.technology || card.kind !== sources[name]?.kind) throw new Error('incoherent');
@@ -90,6 +98,41 @@ function typedFirst(db, hit, request) {
   return taxonomy.support(hit.staged, row.description, request.technologies, request.activities).total > 0;
 }
 
+// Past the name budget, the last result without evidence makes room, weak ones first. The first result and
+// what only the catalog brought in are never spared.
+function trimToBudget(pool, budget, {have, weightOf, strong}) {
+  const spare = (hit, i) => i > 0 && have.has(hit.staged) && !weightOf(hit);
+  while (pool.length > budget) {
+    let out = pool.findLastIndex((hit, i) => spare(hit, i) && !strong(hit));
+    if (out < 0) out = pool.findLastIndex(spare);
+    pool.splice(out < 0 ? pool.length - 1 : out, 1);
+  }
+}
+
+// Body restrictions of the previous selection stay; a result moved up here gets no body.
+function keepRestrictions(ordered, before) {
+  return ordered.map((hit, i) => {
+    const was = before.get(hit.staged);
+    if (was === undefined) return hit;
+    return {...hit, bodySlot: hit.bodySlot ?? was, ...(i < was ? {bodyEligible: false} : {})};
+  });
+}
+
+// What the catalog did to `hits`, with the evidence of each result that has a card.
+function outcome(hits, result, before, cards, why) {
+  const order = result.map(hit => hit.staged);
+  const changed = order.length !== hits.length || order.some((id, i) => id !== hits[i].staged);
+  return {
+    reason: changed ? 'changed' : 'unchanged',
+    hits: changed ? result : hits,
+    order,
+    added: order.filter(id => !before.has(id)),
+    removed: [...before.keys()].filter(id => !order.includes(id)),
+    evidence: order.filter(id => cards.has(id)).map(id => ({id, card: cards.get(id).id,
+      ...Object.fromEntries(Object.entries(why.get(id)).filter(([, value]) => value))})),
+  };
+}
+
 // `hits` are described hits in delivery order. Returns the new list and what the catalog did to the old one.
 // `maxHits` is the name budget of a selection; `add` turns a search hit into a described hit.
 function select(db, prompt, hits, {sources, search, strong, add, extend, maxHits}) {
@@ -105,35 +148,12 @@ function select(db, prompt, hits, {sources, search, strong, add, extend, maxHits
   const cards = readCards(db, pool.map(hit => hit.staged), sources);
   const why = new Map(pool.map(hit => [hit.staged, agreement(cards.get(hit.staged), request)]));
   const weightOf = hit => weight(why.get(hit.staged));
-  // Same budget of names: past it, the last result without evidence makes room, weak ones first.
-  const budget = Math.max(maxHits, hits.length);
-  const spare = (hit, i) => i > 0 && have.has(hit.staged) && !weightOf(hit);
-  while (pool.length > budget) {
-    let out = pool.findLastIndex((hit, i) => spare(hit, i) && !strong(hit));
-    if (out < 0) out = pool.findLastIndex(spare);
-    pool.splice(out < 0 ? pool.length - 1 : out, 1);
-  }
+  trimToBudget(pool, Math.max(maxHits, hits.length), {have, weightOf, strong});
   const pinned = typedFirst(db, pool[0], request) ? 1 : 0;
   const ordered = [...pool.slice(0, pinned),
     ...pool.slice(pinned).sort((a, b) => weightOf(b) - weightOf(a))];
   const before = new Map(hits.map((hit, i) => [hit.staged, i]));
-  const result = ordered.map((hit, i) => {
-    const was = before.get(hit.staged);
-    if (was === undefined) return hit;
-    // Body restrictions of the previous selection stay; a result moved up here gets no body.
-    return {...hit, bodySlot: hit.bodySlot ?? was, ...(i < was ? {bodyEligible: false} : {})};
-  });
-  const order = result.map(hit => hit.staged);
-  const changed = order.length !== hits.length || order.some((id, i) => id !== hits[i].staged);
-  return {
-    reason: changed ? 'changed' : 'unchanged',
-    hits: changed ? result : hits,
-    order,
-    added: order.filter(id => !before.has(id)),
-    removed: [...before.keys()].filter(id => !order.includes(id)),
-    evidence: order.filter(id => cards.has(id)).map(id => ({id, card: cards.get(id).id,
-      ...Object.fromEntries(Object.entries(why.get(id)).filter(([, value]) => value))})),
-  };
+  return outcome(hits, keepRestrictions(ordered, before), before, cards, why);
 }
 
 module.exports = {VERSION, signals, select};
