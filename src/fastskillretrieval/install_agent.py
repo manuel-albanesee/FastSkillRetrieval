@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,13 +21,43 @@ ASSETS = Path(__file__).parent / "assets"
 CLAUDE_HOOK_ASSETS = (
     "fsr-learning.cjs", "fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json",
     "fsr-index-profile.cjs", "fsr-candidate-shadow.cjs",
-    "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json",
+    "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json", "fsr-directory.cjs",
 )
+# Also used by the Codex hook (index generation and clause division): kept while either is.
+SHARED_HOOK_ASSETS = ("fsr-index-profile.cjs", "fsr-clauses.cjs")
 # Claude Code mod that shrinks the agent listing to the built-in agents (the prompt hook names the relevant
 # others). Loaded through CLAUDE_CODE_PLUGIN_DIRS in the `env` block of ~/.claude/settings.json.
 LISTING_MOD = "fsr-agent-listing"
 PLUGIN_DIRS = "CLAUDE_CODE_PLUGIN_DIRS"
 _MOD_LOCAL = shutil.ignore_patterns("listing.jsonl", "config.json", "*.test.ts", "types")
+
+
+NODE_MINIMUM = "Node.js 22.16 or later in the 22 series, or 24 or later"
+# Prints the version first, so it is known even when node:sqlite or FTS5 then fails.
+NODE_PROBE = (
+    "process.stdout.write(process.version);"
+    "const {DatabaseSync} = require('node:sqlite');"
+    "new DatabaseSync(':memory:').exec('CREATE VIRTUAL TABLE probe USING fts5(body)')"
+)
+
+
+def _node_warning() -> str | None:
+    """Why the hook would stay silent with the `node` on PATH, or None when it can run."""
+    needs = f"the prompt hook needs {NODE_MINIMUM}"
+    node = shutil.which("node")
+    if node is None:
+        return f"Node.js not found on PATH: {needs}."
+    try:
+        probe = subprocess.run(
+            [node, "-e", NODE_PROBE], capture_output=True, encoding="utf-8", errors="replace",
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"could not check Node.js ({type(error).__name__}): {needs}."
+    if probe.returncode == 0:
+        return None
+    version = probe.stdout.strip() or "unknown version"
+    return f"Node.js {version} has no node:sqlite with FTS5: {needs}."
 
 
 def _plugin_dirs(config: dict, add: Path | None) -> None:
@@ -146,46 +177,63 @@ def _save(path: Path, config: dict) -> None:
     path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _copy_assets(folder: Path, names) -> None:
+    for name in names:
+        shutil.copy2(ASSETS / name, folder / name)
+
+
+def _hook_entry(hook: Path, agent: str) -> dict:
+    return {"hooks": [{"type": "command", "command": f'node "{hook}" {agent}', "timeout": 5}]}
+
+
+def _register_prompt_and_session(config: dict, hook: Path, agent: str) -> None:
+    entries = [entry for entry in _entries(config) if not _ours(entry)]
+    entries.append(_hook_entry(hook, agent))
+    config["hooks"]["UserPromptSubmit"] = entries
+    # The session banner (user-facing, costs the model no tokens) is registered for Claude Code only.
+    starts = [entry for entry in _entries(config, "SessionStart") if not _ours(entry)]
+    if agent == "claude":
+        starts.append(_hook_entry(hook, agent))
+    if starts:
+        config["hooks"]["SessionStart"] = starts
+    else:
+        config["hooks"].pop("SessionStart", None)
+
+
+def _install_claude_extras(config, hook: Path, home: Path, env, agent_listing: bool) -> str | None:
+    """Learning hooks and the listing mod; returns the installed mod folder, if any."""
+    learning_agents.commands(home)
+    learning_agents.profiles(home, env)
+    _copy_assets(hook.parent, CLAUDE_HOOK_ASSETS)
+    for event, matcher in learning_agents.EVENTS.items():
+        kept = [entry for entry in _entries(config, event) if not _ours(entry)]
+        entry = _hook_entry(hook, "claude")
+        if matcher:
+            entry["matcher"] = matcher
+        config["hooks"][event] = [*kept, entry]
+    mod_dir = fsr_home(env) / "mods" / LISTING_MOD
+    mod = None
+    if agent_listing:
+        # The user's config.json (mode, keep) in the installed copy survives a reinstall.
+        shutil.copytree(ASSETS / LISTING_MOD, mod_dir, dirs_exist_ok=True, ignore=_MOD_LOCAL)
+        mod = str(mod_dir)
+    _plugin_dirs(config, mod_dir if agent_listing else None)
+    return mod
+
+
 def install(agent: str, home: Path | None = None, env=None, python: str | None = None,
             agent_listing: bool = True) -> dict:
     home = home or Path.home()
     config_file, command_file = _targets(agent, home)
     hook = fsr_home(env) / "hooks" / MARKER
     hook.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ASSETS / MARKER, hook)
+    _copy_assets(hook.parent, (MARKER, *SHARED_HOOK_ASSETS))
 
     config = _load(config_file)
-    entries = [entry for entry in _entries(config) if not _ours(entry)]
-    entries.append(
-        {"hooks": [{"type": "command", "command": f'node "{hook}" {agent}', "timeout": 5}]}
-    )
-    config["hooks"]["UserPromptSubmit"] = entries
-    # The session banner (user-facing, costs the model no tokens) is registered for Claude Code only.
-    starts = [entry for entry in _entries(config, "SessionStart") if not _ours(entry)]
-    if agent == "claude":
-        starts.append({"hooks": [{"type": "command", "command": f'node "{hook}" {agent}', "timeout": 5}]})
-    if starts:
-        config["hooks"]["SessionStart"] = starts
-    else:
-        config["hooks"].pop("SessionStart", None)
+    _register_prompt_and_session(config, hook, agent)
     mod = None
     if agent == "claude":
-        learning_agents.commands(home)
-        learning_agents.profiles(home, env)
-        for asset in CLAUDE_HOOK_ASSETS:
-            shutil.copy2(ASSETS / asset, hook.parent / asset)
-        for event, matcher in learning_agents.EVENTS.items():
-            kept = [entry for entry in _entries(config, event) if not _ours(entry)]
-            entry = {"hooks": [{"type": "command", "command": f'node "{hook}" claude', "timeout": 5}]}
-            if matcher:
-                entry["matcher"] = matcher
-            config["hooks"][event] = [*kept, entry]
-        mod_dir = fsr_home(env) / "mods" / LISTING_MOD
-        if agent_listing:
-            # The user's config.json (mode, keep) in the installed copy survives a reinstall.
-            shutil.copytree(ASSETS / LISTING_MOD, mod_dir, dirs_exist_ok=True, ignore=_MOD_LOCAL)
-            mod = str(mod_dir)
-        _plugin_dirs(config, mod_dir if agent_listing else None)
+        mod = _install_claude_extras(config, hook, home, env, agent_listing)
     _save(config_file, config)
 
     command_file.parent.mkdir(parents=True, exist_ok=True)
@@ -194,7 +242,7 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
     )
     # One-time notice for the user: the hook shows it in the agent's chat, then deletes this file.
     (fsr_home(env) / f"installed-{agent}").write_text("run /fsr-init-index\n", encoding="utf-8")
-    return {
+    result = {
         "status": "ok",
         "agent": agent,
         "hook": str(hook),
@@ -204,38 +252,59 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
         "next": "Run /fsr-init-index in the agent (or `fastskillretrieval init-index --agent "
         f"{agent}`) to build the search index.",
     }
+    if agent == "claude":
+        result["learning"] = (
+            "off unless you start Claude Code with FSR_LEARNING_MODE=collect; cases then stay in "
+            f"{fsr_home(env) / 'learning'} for FSR_LEARNING_DAYS (default 30)"
+        )
+    warning = _node_warning()
+    if warning:
+        result["warning"] = warning
+    return result
+
+
+def _remove_hooks(config_file: Path, agent: str) -> bool:
+    """Drop our entries from an existing settings file; True when there were any."""
+    if not config_file.exists():
+        return False
+    config = _load(config_file)
+    removed = False
+    events = learning_agents.EVENTS if agent == "claude" else ()
+    for event in ("UserPromptSubmit", "SessionStart", *events):
+        entries = _entries(config, event)
+        kept = [entry for entry in entries if not _ours(entry)]
+        removed = removed or len(kept) != len(entries)
+        if kept:
+            config["hooks"][event] = kept
+        else:
+            config["hooks"].pop(event, None)
+    if not config["hooks"]:
+        config.pop("hooks")
+    if agent == "claude":
+        _plugin_dirs(config, None)
+    _save(config_file, config)
+    return removed
+
+
+def _unlink_hooks(env, names) -> None:
+    for name in names:
+        (fsr_home(env) / "hooks" / name).unlink(missing_ok=True)
 
 
 def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
     home = home or Path.home()
     config_file, command_file = _targets(agent, home)
-    removed = False
-    if config_file.exists():
-        config = _load(config_file)
-        removed = False
-        for event in ("UserPromptSubmit", "SessionStart", *(learning_agents.EVENTS if agent == "claude" else ())):
-            entries = _entries(config, event)
-            kept = [entry for entry in entries if not _ours(entry)]
-            removed = removed or len(kept) != len(entries)
-            if kept:
-                config["hooks"][event] = kept
-            else:
-                config["hooks"].pop(event, None)
-        if not config["hooks"]:
-            config.pop("hooks")
-        if agent == "claude":
-            _plugin_dirs(config, None)
-        _save(config_file, config)
+    removed = _remove_hooks(config_file, agent)
     if command_file.exists():
         command_file.unlink()
     if agent == "claude":
         learning_agents.commands(home, remove=True)
         learning_agents.profiles(home, remove=True)
-        for asset in CLAUDE_HOOK_ASSETS:
-            (fsr_home(env) / "hooks" / asset).unlink(missing_ok=True)
+        _unlink_hooks(env, set(CLAUDE_HOOK_ASSETS) - set(SHARED_HOOK_ASSETS))
     other_settings, _ = _targets("claude" if agent == "codex" else "codex", home)
     if not any(_ours(entry) for entry in _entries(_load(other_settings))):
-        (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
+        _unlink_hooks(env, (MARKER, *SHARED_HOOK_ASSETS))
     (fsr_home(env) / f"installed-{agent}").unlink(missing_ok=True)
-    shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
+    if agent == "claude":  # the listing mod belongs to Claude Code only
+        shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
     return {"status": "ok", "agent": agent, "hook_removed": removed}

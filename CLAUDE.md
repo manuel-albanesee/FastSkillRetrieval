@@ -23,3 +23,7 @@
 - Alla consegna, apri con l’effetto concreto e lo stato del lavoro. Per modifiche di codice, indica i file rilevanti dal diff che hai letto e l’esito verificato dei test mirati. Indica separatamente l’esito della suite completa o «non eseguita». Una ricevuta mancante, fallita o obsoleta lascia il relativo controllo aperto.
 - Aggiungi impatto operativo, decisioni, azioni richieste, stato PR/CI o punto di ripresa solo se pertinenti. Brief, report del worker, log estesi e metriche restano consultabili su richiesta. Mostra i token soltanto se misurati e specifica il perimetro della misura.
 <!-- claude-routing-kit:end -->
+
+# Mappa del progetto
+
+Per orientarti nel codice e nelle fasi verso la 1.0 parti da [AGENTS.md](AGENTS.md).

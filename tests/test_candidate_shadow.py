@@ -134,7 +134,8 @@ def test_installed_profile_is_opt_in_and_keeps_state_in_global_home(tmp_path):
     def invoke(prompt_event, setting="0"):
         output = subprocess.run(
             ["node", str(dirs / HOOK.name), "claude"], input=json.dumps(prompt_event), text=True, capture_output=True,
-            env={**os.environ, **fsr_env, "FSR_DISTILLED_INDEX": setting, "FSR_CANDIDATE_MODE": "shadow"},
+            env={**os.environ, **fsr_env, "FSR_DISTILLED_INDEX": setting,
+                 "FSR_CANDIDATE_MODE": "shadow", "FSR_LEARNING_MODE": "collect"},
             check=True,
         ).stdout
         return json.loads(output)

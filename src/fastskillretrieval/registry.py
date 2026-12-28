@@ -97,6 +97,21 @@ PRAGMA user_version=3;
 """
 
 
+# Windows without long paths (MAX_PATH 260). None where there is no such limit.
+MAX_PATH = 259 if os.name == "nt" else None
+
+
+def path_too_long(folder: Path, names) -> bool:
+    return MAX_PATH is not None and any(len(str(folder / name)) >= MAX_PATH for name in names)
+
+
+def snapshot_too_long(state: Path, identity: str, revision: str, names) -> bool:
+    """Whether publishing ``names`` would cross the limit, in the snapshot or while staging it."""
+    return path_too_long(state / "packages" / identity / revision, names) or path_too_long(
+        state / "staging" / ("0" * 32), names
+    )
+
+
 class Registry:
     def __init__(
         self,
@@ -105,7 +120,10 @@ class Registry:
         limits: Limits | None = None,
         *,
         retrieval_policy: str = "graph",
+        identity_root: Path | None = None,
     ):
+        """``identity_root`` names the packages (config root, scope, ids) when ``source_root`` is a
+        per-build copy of them; files are always read from ``source_root``."""
         if retrieval_policy not in {"graph", "lexical"}:
             raise ValueError("retrieval_policy must be graph or lexical")
         self.retrieval_policy = retrieval_policy
@@ -117,7 +135,8 @@ class Registry:
             or self.root.is_relative_to(self.state)
         ):
             raise Failure("policy_denied", "invalid_source_or_state_scope")
-        self.scope = digest(os.path.normcase(str(self.root)).encode())[:24]
+        self.identity_root = os.path.normcase(str(safe_path(identity_root or self.root)))
+        self.scope = digest(self.identity_root.encode())[:24]
         self.state.mkdir(parents=True, exist_ok=True)
         if safe_path(self.state / "catalog.sqlite3").exists():
             raise Failure("migration_required", "explicit_sibling_migration_required")
@@ -131,24 +150,13 @@ class Registry:
             if version == 0 and not tables:
                 self.db.executescript(SCHEMA)
                 with self.db:
-                    self.db.execute(
-                        "INSERT INTO config VALUES('root',?)", (os.path.normcase(str(self.root)),)
-                    )
+                    self.db.execute("INSERT INTO config VALUES('root',?)", (self.identity_root,))
                     self.db.execute("INSERT INTO config VALUES('active','0')")
             elif version != SCHEMA_VERSION:
                 raise Failure("migration_required", "unknown_registry_schema")
-            with sqlite3.connect(":memory:") as expected:
-                expected.executescript(SCHEMA)
-                for (table,) in expected.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                ):
-                    actual_columns = self.db.execute(f'PRAGMA table_info("{table}")').fetchall()
-                    expected_columns = expected.execute(f'PRAGMA table_info("{table}")').fetchall()
-                    if [tuple(row) for row in actual_columns] != expected_columns:
-                        raise Failure("migration_required", "unknown_registry_schema_shape")
-            if self.db.execute("SELECT value FROM config WHERE key='root'").fetchone()[
-                0
-            ] != os.path.normcase(str(self.root)):
+            self._check_schema_shape()
+            stored = self.db.execute("SELECT value FROM config WHERE key='root'").fetchone()[0]
+            if stored != self.identity_root:
                 raise Failure("policy_denied", "state_belongs_to_another_root")
             # Derived lookup index; existing v2 tables and references stay unchanged.
             self.db.execute(
@@ -171,6 +179,16 @@ class Registry:
             self.db.close()
             raise
         self.deadline = float("inf")
+
+    def _check_schema_shape(self) -> None:
+        """Every table of the current schema must exist with exactly its columns."""
+        with sqlite3.connect(":memory:") as expected:
+            expected.executescript(SCHEMA)
+            for (table,) in expected.execute("SELECT name FROM sqlite_master WHERE type='table'"):
+                actual_columns = self.db.execute(f'PRAGMA table_info("{table}")').fetchall()
+                expected_columns = expected.execute(f'PRAGMA table_info("{table}")').fetchall()
+                if [tuple(row) for row in actual_columns] != expected_columns:
+                    raise Failure("migration_required", "unknown_registry_schema_shape")
 
     def close(self):
         self.db.close()
@@ -364,7 +382,7 @@ class Registry:
                 next_cursor = index
                 break
             folder = safe_path(directories[index])
-            identity = digest(f"{os.path.normcase(str(self.root))}/{folder.name}".encode())[:24]
+            identity = digest(f"{self.identity_root}/{folder.name}".encode())[:24]
             try:
                 entry = self._entry(folder)
                 kind = (
@@ -448,7 +466,7 @@ class Registry:
         if next_cursor is None:
             self.db.execute("DELETE FROM config WHERE key IN (?,?)", (fingerprint_key, cursor_key))
             listed = [
-                digest(f"{os.path.normcase(str(self.root))}/{folder.name}".encode())[:24]
+                digest(f"{self.identity_root}/{folder.name}".encode())[:24]
                 for folder in current_directories
             ]
             if listed:
@@ -593,12 +611,8 @@ class Registry:
             self._files(identity, revision, True)
             return
         files = self._files(identity, revision)
-        # Windows senza percorsi lunghi (MAX_PATH 260): meglio un errore esplicito che un
-        # stale_reference a metà pubblicazione, difficile da ricondurre alla causa.
-        staged = self.state / "staging" / ("0" * 32)
-        if os.name == "nt" and any(
-            len(str(destination / name)) >= 259 or len(str(staged / name)) >= 259 for name in files
-        ):
+        # Meglio un errore esplicito che un stale_reference a metà pubblicazione.
+        if snapshot_too_long(self.state, identity, revision, files):
             raise Failure("policy_denied", "state_path_too_long")
         staging = safe_path(self.state / "staging" / uuid.uuid4().hex)
         staging.mkdir(parents=True)

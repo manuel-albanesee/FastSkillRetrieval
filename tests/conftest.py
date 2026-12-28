@@ -1,5 +1,6 @@
 import json
 import shutil
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,13 @@ import pytest
 from fastskillretrieval.catalog import Catalog
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def short_path():
+    """For deep layouts: on Windows the pytest base leaves no room below MAX_PATH."""
+    with tempfile.TemporaryDirectory(prefix="f", ignore_cleanup_errors=True) as folder:
+        yield Path(folder).resolve()
 
 
 @pytest.fixture

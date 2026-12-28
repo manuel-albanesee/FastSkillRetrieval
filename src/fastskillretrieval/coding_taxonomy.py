@@ -11,6 +11,8 @@ _VOCABULARY_PATH = Path(__file__).with_name("assets") / "fsr-coding-vocabulary.j
 _VOCABULARY_BYTES = _VOCABULARY_PATH.read_bytes()
 _VOCABULARY = json.loads(_VOCABULARY_BYTES)
 VOCABULARY_DIGEST = hashlib.sha256(_VOCABULARY_BYTES).hexdigest()
+# Part of the index signature: bump it when fsr_resource_types changes (--if-stale).
+RESOURCE_TYPES_VERSION = 1
 _TOKEN = re.compile(r"c\+\+|c#|\.net|[^\W_]+")
 _SCOPE_END = re.compile(
     r"[.!?]\s|\n|\b(?:not|except|unlike|excluding|non supporta|tranne)\s", re.IGNORECASE
@@ -48,6 +50,28 @@ def _concepts(text: str, aliases: dict[tuple[str, ...], str]) -> set[str]:
         else:
             index += 1
     return concepts
+
+
+def index_resource_types(db: Connection, sources: dict[str, dict]) -> None:
+    """Store the operative type of each published resource (the registry calls them all skills).
+
+    ``sources`` is the mapping written to sources.json, so the two cannot disagree."""
+    with db:
+        db.execute("""
+            CREATE TABLE fsr_resource_types (
+                name TEXT PRIMARY KEY, display TEXT NOT NULL,
+                kind TEXT NOT NULL, origin TEXT NOT NULL
+            ) WITHOUT ROWID
+            """)
+        names = db.execute("SELECT name FROM capabilities WHERE status='enabled'").fetchall()
+        db.executemany(
+            "INSERT INTO fsr_resource_types VALUES (?, ?, ?, ?)",
+            (
+                (name, entry["name"], entry["kind"], entry["origin"])
+                for (name,) in names
+                if (entry := sources.get(name))
+            ),
+        )
 
 
 def index_facets(db: Connection, sources: dict[str, dict]) -> None:

@@ -23,10 +23,16 @@ dev = ["pytest==8.3.5", "build==1.4.0", "ruff==0.15.0", "coverage==7.13.3", "jso
 fastskillretrieval = "fastskillretrieval.cli:main"
 fastskillretrieval-experiment = "fastskillretrieval.experiment_cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+# The catalog stays in fsr-catalog/ at the repository root and ships as a data-only package.
+[tool.setuptools]
+packages = ["fastskillretrieval", "fastskillretrieval.fsr_catalog"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"fastskillretrieval.fsr_catalog" = "fsr-catalog"
 
 [tool.setuptools.package-data]
+"fastskillretrieval.fsr_catalog" = ["**/*.md"]
 fastskillretrieval = ["assets/*.cjs", "assets/fsr-intent-model.json", "assets/fsr-coding-vocabulary.json", "assets/fsr-agent-listing/.claude-plugin/*.json", "assets/fsr-agent-listing/hooks/*"]
 
 [tool.pytest.ini_options]

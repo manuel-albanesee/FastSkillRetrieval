@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fastskillretrieval.local/schemas/release-eval-v2.schema.json",
+  "title": "Release evaluation v2: a case set or a report",
+  "oneOf": [{"$ref": "#/$defs/caseSet"}, {"$ref": "#/$defs/report"}],
+  "$defs": {
+    "name": {"type": "string", "minLength": 1},
+    "names": {"type": "array", "items": {"$ref": "#/$defs/name"}},
+    "groups": {"type": "array", "items": {"$ref": "#/$defs/names", "minItems": 1}},
+    "split": {"enum": ["dev", "pilot", "blind"]},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "count": {"type": "integer", "minimum": 0},
+    "kind": {"enum": ["skill", "agent", "command"]},
+    "caseSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "set", "cases"],
+      "properties": {
+        "version": {"const": 2},
+        "kind": {"const": "cases"},
+        "set": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "split", "consulted", "client", "catalog"],
+          "properties": {
+            "id": {"$ref": "#/$defs/name"},
+            "split": {"$ref": "#/$defs/split"},
+            "consulted": {"type": "boolean"},
+            "client": {"$ref": "#/$defs/name"},
+            "catalog": {"$ref": "#/$defs/name"}
+          }
+        },
+        "cases": {"type": "array", "items": {"$ref": "#/$defs/case"}}
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "family", "lang", "origin", "split", "prompt", "request", "groups",
+        "allow_shared", "exclusions", "segment", "rationale", "criterion"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/name"},
+        "family": {"$ref": "#/$defs/name"},
+        "lang": {"enum": ["en", "it"]},
+        "origin": {"enum": ["synthetic", "translated", "natural"]},
+        "split": {"$ref": "#/$defs/split"},
+        "prompt": {"$ref": "#/$defs/name"},
+        "request": {"enum": ["single", "compound", "negative"]},
+        "groups": {"$ref": "#/$defs/groups"},
+        "missing": {"$ref": "#/$defs/groups"},
+        "allow_shared": {"type": "boolean"},
+        "exclusions": {"$ref": "#/$defs/names"},
+        "segment": {"enum": ["typed", "ambiguous", "unclassified"]},
+        "rationale": {"type": "string"},
+        "criterion": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"request": {"const": "negative"}}},
+          "then": {"properties": {"groups": {"maxItems": 0}}}
+        },
+        {
+          "if": {"properties": {"request": {"const": "single"}}},
+          "then": {"properties": {"groups": {"minItems": 1, "maxItems": 1}}}
+        },
+        {
+          "if": {"properties": {"request": {"const": "compound"}}},
+          "then": {"properties": {"groups": {"minItems": 2}}}
+        }
+      ]
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "meta", "rows_sha256", "summary", "rows"],
+      "properties": {
+        "version": {"const": 2},
+        "kind": {"const": "report"},
+        "meta": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["arm", "platform", "node", "head", "fingerprints"],
+          "properties": {
+            "arm": {"type": "string"},
+            "platform": {"type": "string"},
+            "node": {"type": "string"},
+            "head": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "fingerprints": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cases", "registry", "sources", "selector", "config", "evaluator",
+                "dependencies"
+              ],
+              "properties": {
+                "cases": {"$ref": "#/$defs/sha256"},
+                "registry": {"$ref": "#/$defs/sha256"},
+                "sources": {"$ref": "#/$defs/sha256"},
+                "selector": {"$ref": "#/$defs/sha256"},
+                "config": {"$ref": "#/$defs/sha256"},
+                "evaluator": {"$ref": "#/$defs/sha256"},
+                "dependencies": {"$ref": "#/$defs/sha256"}
+              }
+            }
+          }
+        },
+        "rows_sha256": {"$ref": "#/$defs/sha256"},
+        "summary": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"$ref": "#/$defs/count"}
+          }
+        },
+        "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
+      }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "status", "error", "visible", "suppression", "candidates", "route", "pool",
+        "contextBytes", "ms", "stderr"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/name"},
+        "status": {"enum": ["ok", "error", "timeout"]},
+        "error": {"type": ["string", "null"]},
+        "visible": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "body", "described"],
+            "properties": {
+              "id": {"$ref": "#/$defs/name"},
+              "kind": {"$ref": "#/$defs/kind"},
+              "body": {"enum": ["full", "partial", "absent", "none"]},
+              "described": {"type": "boolean"}
+            }
+          }
+        },
+        "suppression": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["suppressed", "decision", "reason"],
+          "properties": {
+            "suppressed": {"type": "boolean"},
+            "decision": {"type": ["string", "null"]},
+            "reason": {"type": ["string", "null"]}
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind"],
+            "properties": {"id": {"$ref": "#/$defs/name"}, "kind": {"$ref": "#/$defs/kind"}}
+          }
+        },
+        "route": {"type": ["string", "null"]},
+        "pool": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/names"}]},
+        "contextBytes": {"$ref": "#/$defs/count"},
+        "ms": {"$ref": "#/$defs/count"},
+        "stderr": {"type": "boolean"}
+      }
+    }
+  }
+}

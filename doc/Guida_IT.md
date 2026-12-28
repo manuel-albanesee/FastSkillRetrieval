@@ -176,7 +176,8 @@ i propri strumenti e permessi.
 ## Integrazione con Claude Code e Codex (hook di prompt)
 
 Oltre al server MCP, FSR può suggerire strumenti installati prima che la richiesta arrivi al
-modello, con un hook `UserPromptSubmit` in sola lettura (richiede Node.js 22.5 o successivo).
+modello, con un hook `UserPromptSubmit` in sola lettura (richiede Node.js 22.16 o successivo
+della serie 22, oppure 24 o successivo).
 
 ```powershell
 fastskillretrieval install --agent claude      # oppure --agent codex
@@ -215,11 +216,45 @@ fastskillretrieval init-index --agent claude --if-stale
   con backup byte per byte.
 - Variabili: `FSR_HOME`, `FSR_MODE` (`inject`, `suggest`, `off`), `FSR_INJECT_BODY`,
   `FSR_BODY_HITS`, `FSR_BODY_LIMIT`, `FSR_INJECT_LIMIT`, `FSR_STRONG_COVERAGE`, `FSR_STRONG_CAP`,
-  `FSR_AGENT_DESC`, `FSR_UI`. Valori predefiniti nel [README](../README.md).
+  `FSR_AGENT_DESC`, `FSR_UI`, `FSR_LEARNING_MODE`, `FSR_LEARNING_DAYS`, `FSR_TYPE_MODE`,
+  `FSR_EXPAND`, `FSR_CLAUSE_MODE`, `FSR_DIRECTORY_MODE`.
+- Dati locali: la raccolta per il learning è disattivata (`FSR_LEARNING_MODE=off`) finché non la
+  scegli con `collect`, `auto` o `manual`. I casi restano in `~/.fsr/learning/` per
+  `FSR_LEARNING_DAYS` giorni (30 se assente, `0` senza scadenza). `learning export` produce un
+  rapporto senza testo libero, `learning delete` cancella tutto. `FSR_MODE=suggest` scrive sul disco,
+  in `~/.fsr/suggestions.jsonl`, i termini di ricerca delle richieste senza risultati. Dettagli nel
+  [README](../README.md#dati-raccolti).
+- Learning controllato: `learning counts` mostra i conteggi per risorsa (`null` se il dato non è
+  noto). `learning propose` registra una nuova versione di una scheda, `learning apply` la applica
+  solo con un rapporto su due periodi separati, `learning rollback` torna alla scheda precedente.
+  Nessuna risorsa viene rimossa automaticamente.
 - `scripts/hook_eval.cjs` esegue richieste etichettate (`scripts/hook_eval_cases.json`) per
   tarare le soglie; `scripts/agent_eval.cjs [casi.json] [--verbose]` misura recall@3, top-1 e
   falsi positivi sugli agent (i casi in `scripts/agent_eval_cases.json` usano gli agent della
   macchina del maintainer: adattali ai tuoi). Un hook in errore non produce output e non blocca mai il prompt.
+
+### Differenze rispetto alla 0.4.2
+
+- **Indice.** `init-index` pubblica ogni costruzione in `~/.fsr/g/<client>/` e tiene una copia in
+  `~/.fsr/index/<client>/` e `~/.fsr/sources/<client>/`, che la 0.4.2 sa leggere.
+  `fastskillretrieval rollback-index --agent claude|codex` torna all'indice precedente; dopo il
+  primo aggiornamento dalla 0.4.2 non ce n'è ancora uno.
+- **Scelte predefinite e ritorno.** La scelta per tipo si spegne con `FSR_TYPE_MODE=off`, il limite
+  sui termini tradotti frequenti con `FSR_EXPAND=base` (per i nomi di prima servono entrambi), la
+  scelta per due azioni con `FSR_CLAUSE_MODE=off`. Il catalogo a cartelle è spento
+  (`FSR_DIRECTORY_MODE=off`). `FSR_BODY_HITS` conta i testi scritti, senza opzione di ritorno.
+- **Codex.** Riceve `fsr-hook.cjs`, `fsr-index-profile.cjs` e `fsr-clauses.cjs`. Senza i moduli di
+  Claude Code la scelta per tipo e per due azioni resta inattiva; con entrambi i client sullo stesso
+  `FSR_HOME` vale anche per Codex.
+- **Profili provati.** Hook eseguiti con Node su Linux in cartelle temporanee, per i due client.
+  Nessuna sessione reale Claude Code o Codex con questa versione; Windows è affidato alla CI.
+- **Progetti.** L'indice è uno per client, non per progetto. Le risorse che esistono solo per il
+  progetto indicizzato (le sue, e i plugin installati o abilitati solo lì) non vengono proposte
+  fuori dalla sua cartella. Le risorse di un altro progetto compaiono solo dopo `init-index` in quel
+  progetto, che sostituisce l'indice precedente; per tenerli pronti entrambi avvia il client con un
+  `FSR_HOME` diverso per progetto. Un indice costruito prima di questa correzione va ricostruito.
+- **Ritorno alla 0.4.2.** [Procedura](../docs/icm/release/promozione.md#tornare-alla-versione-precedente).
+  Attenzione: la 0.4.2 raccoglie i dati di learning se `FSR_LEARNING_MODE` non è impostata.
 
 ## Capability Retrieval v0.2 (opt-in)
 

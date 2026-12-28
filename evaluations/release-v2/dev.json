@@ -1,0 +1,2818 @@
+{
+ "version": 2,
+ "kind": "cases",
+ "set": {
+  "id": "legacy-151",
+  "split": "dev",
+  "consulted": true,
+  "client": "claude",
+  "catalog": "fsr-extended"
+ },
+ "cases": [
+  {
+   "id": "retrieval-combinations/02_confirm/cases:1",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:1",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega a un revisore TypeScript il controllo del diff: il tipo del payload cambia dopo la validazione?",
+   "request": "single",
+   "groups": [
+    [
+     "agent--typescript-reviewer",
+     "agent--ecc-typescript-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:2",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:2",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Fai intervenire il subagent che sistema le build Java: Maven non risolve la versione del parent nel reactor.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--java-build-resolver",
+     "agent--ecc-java-build-resolver"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:3",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:3",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Affida a un agente specializzato in PostgreSQL la revisione dell'indice parziale e del piano EXPLAIN.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:4",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:4",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent Playwright di riprodurre il carrello che perde una riga dopo il refresh con due schede aperte.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--e2e-runner"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:5",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:5",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Mi serve il subagente che revisiona Django: verifica i signal e le transazioni nel diff.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--django-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:6",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:6",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega la correzione al subagent Rust: Cargo non trova il linker della nuova target triple nella CI.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--rust-build-resolver"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:7",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:7",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Fai scegliere al subagent dei commit un subject che rispecchi il diff staged e il formato Conventional Commits.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--commit-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:8",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:8",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Assegna a un agente specializzato in React la review del diff sui componenti controllati e sullo stato del form.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--react-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:9",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:9",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Prepara una migrazione delle fatture reversibile con una colonna in più e backfill a piccoli lotti.",
+   "request": "single",
+   "groups": [
+    [
+     "database-migrations"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:10",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:10",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Verifica che l'utente possa raggiungere il menu e chiuderlo usando soltanto Tab ed Escape.",
+   "request": "single",
+   "groups": [
+    [
+     "accessibility",
+     "frontend-a11y"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:11",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:11",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Su Vercel fai partire un job alle 06:00 UTC tutti i lunedì e documenta la configurazione.",
+   "request": "single",
+   "groups": [
+    [
+     "vercel-schedules"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:12",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:12",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Su Cloudflare dobbiamo tenere un contatore coerente per ogni stanza con Durable Objects. Prepara un esempio.",
+   "request": "single",
+   "groups": [
+    [
+     "durable-objects"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:13",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:13",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Registra in un ADR perché abbiamo scelto il polling al posto dei webhook e quali compromessi abbiamo accettato.",
+   "request": "single",
+   "groups": [
+    [
+     "architecture-decision-records"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:14",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:14",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Definisci risorse, codici HTTP e paginazione del nuovo contratto REST per le prenotazioni.",
+   "request": "single",
+   "groups": [
+    [
+     "api-design",
+     "contract-first"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:15",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:15",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "La latenza è raddoppiata. Prepara un benchmark ripetibile per confrontare il p95 prima e dopo la correzione.",
+   "request": "single",
+   "groups": [
+    [
+     "benchmark-optimization-loop",
+     "benchmark"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:16",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:16",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Prepara un percorso iniziale per chi entra nel repository: punti di ingresso, moduli chiave e comandi per orientarsi.",
+   "request": "single",
+   "groups": [
+    [
+     "codebase-onboarding",
+     "code-tour"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:17",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:17",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Quale comando del catalogo mi fa esaminare una pull request su GitHub prima del merge?",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--review-pr"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:18",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:18",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Mi serve il comando installato che diagnostica una build Gradle fallita dopo l'aggiornamento del wrapper.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--gradle-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:19",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:19",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Usa il comando specializzato per correggere gli errori di compilazione e vet del modulo Go.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--go-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:20",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:20",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Suggerisci il comando per rilevare ed eliminare codice morto e import inutilizzati.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--refactor-clean"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:21",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:21",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega il guasto di compilazione Maven al subagent Java e carica una skill di verifica Spring Boot per la regressione.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--java-build-resolver",
+     "agent--ecc-java-build-resolver"
+    ],
+    [
+     "springboot-tdd",
+     "springboot-verification"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:22",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:22",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Affida a un agent PostgreSQL la revisione dell'indice e carica una skill sulle migrazioni reversibili per documentare il rollback.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ],
+    [
+     "database-migrations"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:23",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:23",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Non sistemare la build Gradle. Riporta soltanto la riga che contiene il nome del plugin.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:24",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:24",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Nell'invito alla riunione sostituisci «review TypeScript» con «revisione rinviata».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:25",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:25",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ho scritto che la migrazione era già finita o che doveva ancora partire?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:26",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:26",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Metti in ordine alfabetico queste etichette: agent, comando, skill, test, Docker.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:27",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:27",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Rendi più gentile la frase «correggi subito la build Java».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:28",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:28",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Come si traduce «rilascio di emergenza» in inglese?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:29",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:29",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Trascrivi il numero della pull request visibile nella schermata.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:30",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:30",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Fai una riga di riepilogo del messaggio precedente e cita le parole cron e Vercel.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:31",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:31",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Cambia il titolo da «Gradle Debug Session» a «Riunione di giovedì».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:32",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:32",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Il mio collega ha nominato una skill REST durante il pranzo. Scrivi solo «ricevuto».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:33",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:33",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Quanto fa il 18 per cento di 340?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:34",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:34",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Duplicami la seconda frase di questo paragrafo su Cloudflare Durable Objects.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:35",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:35",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask the TypeScript subagent to review unsafe narrowing in the staged async handler.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--typescript-reviewer",
+     "agent--ecc-typescript-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:36",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:36",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delegate review of the PostgreSQL partial index and execution plan to a specialist agent.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:37",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:37",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask the Playwright agent to reproduce a cart losing an item after refresh across two browser tabs.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--e2e-runner"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:38",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:38",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delegate the failing Maven reactor to the Java build agent. The parent POM cannot be resolved.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--java-build-resolver",
+     "agent--ecc-java-build-resolver"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:39",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:39",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Plan a reversible schema migration with a backfill in small batches and an explicit rollback point.",
+   "request": "single",
+   "groups": [
+    [
+     "database-migrations"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:40",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:40",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Write an ADR documenting the polling versus webhook choice and its trade-offs.",
+   "request": "single",
+   "groups": [
+    [
+     "architecture-decision-records"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:41",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:41",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Verify that the menu can be reached and closed with just Tab and Escape, including focus restoration.",
+   "request": "single",
+   "groups": [
+    [
+     "accessibility",
+     "frontend-a11y"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:42",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:42",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Write the Kubernetes readiness and startup probes for a service with a slow initialization.",
+   "request": "single",
+   "groups": [
+    [
+     "kubernetes-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:43",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:43",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Find the installed command for reviewing a GitHub pull request before merge.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--review-pr"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:44",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:44",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Use the dedicated installed command to fix Go compile and vet failures.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--go-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:45",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:45",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delegate index review to a PostgreSQL agent and load a reversible migration skill to plan rollback.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ],
+    [
+     "database-migrations"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:46",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:46",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Do not fix the Gradle build. Copy the sentence that contains the plugin name.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:47",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:47",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Replace “TypeScript review” with “meeting moved” in the title.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:48",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:48",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Translate “the build needs a Java upgrade” into Italian.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:49",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:49",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Put these labels in alphabetical order: agent, command, skill, test, Docker.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:50",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:50",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Did I say the migration was done or still pending?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:51",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:51",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Transcribe the number of the pull request from the screenshot.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:52",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:52",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Repeat the second sentence of the note about Durable Objects.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "retrieval-combinations/02_confirm/cases:53",
+   "family": "legacy:retrieval-combinations/02_confirm/cases:53",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "How much is 18 percent of 340?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:1",
+   "family": "legacy:selection-agreement/confirmation:1",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega a chi revisiona Kotlin il controllo della cancellazione delle coroutine nel diff Android.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--kotlin-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:2",
+   "family": "legacy:selection-agreement/confirmation:2",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Il linker di Xcode fallisce dopo aver aggiunto un package Swift. Serve un subagent che rimetta in piedi la build.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--swift-build-resolver"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:3",
+   "family": "legacy:selection-agreement/confirmation:3",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Affida la revisione del servizio FastAPI a uno specialista, soprattutto dependency injection e validazione Pydantic.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--fastapi-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:4",
+   "family": "legacy:selection-agreement/confirmation:4",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent Go una review delle goroutine che restano appese dopo la chiusura del canale.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--go-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:5",
+   "family": "legacy:selection-agreement/confirmation:5",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Vorrei delegare la semplificazione del codice duplicato a uno specialista del refactoring.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--code-simplifier",
+     "agent--refactor-cleaner"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:6",
+   "family": "legacy:selection-agreement/confirmation:6",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Usa il comando ECC che esegue i test dei widget Flutter e controlla la copertura.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--flutter-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:7",
+   "family": "legacy:selection-agreement/confirmation:7",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Cerco il comando per esportare gli instinct che ho raccolto e condividerli con il team.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--instinct-export"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:8",
+   "family": "legacy:selection-agreement/confirmation:8",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Mi trovi il comando che rigenera le mappe del codice dopo lo spostamento dei moduli?",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--update-codemaps"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:9",
+   "family": "legacy:selection-agreement/confirmation:9",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Qual è il comando di review per codice Rust con problemi di ownership e borrowing?",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--rust-review"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:10",
+   "family": "legacy:selection-agreement/confirmation:10",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "La cache Redis continua a crescere. Scegliamo TTL ed eviction policy per le chiavi usate dalle sessioni.",
+   "request": "single",
+   "groups": [
+    [
+     "redis-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:11",
+   "family": "legacy:selection-agreement/confirmation:11",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "I task Celery del progetto Django vengono eseguiti due volte dopo un retry. Come li rendo idempotenti?",
+   "request": "single",
+   "groups": [
+    [
+     "django-celery"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:12",
+   "family": "legacy:selection-agreement/confirmation:12",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Mi serve una skill per passare da callback a Flow con cancellazione strutturata nelle coroutine Kotlin.",
+   "request": "single",
+   "groups": [
+    [
+     "kotlin-coroutines-flows"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:13",
+   "family": "legacy:selection-agreement/confirmation:13",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Organizza i moduli Terraform e lo state remoto per due ambienti distinti.",
+   "request": "single",
+   "groups": [
+    [
+     "terraform-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:14",
+   "family": "legacy:selection-agreement/confirmation:14",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega la review della concorrenza al subagent Go e suggerisci il comando dedicato ai test del modulo Go.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--go-reviewer"
+    ],
+    [
+     "cmd--go-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:15",
+   "family": "legacy:selection-agreement/confirmation:15",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "In questa frase cambia «Kotlin review» in «riunione del lunedì».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:16",
+   "family": "legacy:selection-agreement/confirmation:16",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Il relatore ha detto Redis o Radis? Puoi riascoltare l'audio?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:17",
+   "family": "legacy:selection-agreement/confirmation:17",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Dammi soltanto il numero di lettere della parola Terraform.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:18",
+   "family": "legacy:selection-agreement/confirmation:18",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Traduci il titolo «Rust ownership review» per la slide.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:19",
+   "family": "legacy:selection-agreement/confirmation:19",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Il treno delle diciassette ferma anche a Parma?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:20",
+   "family": "legacy:selection-agreement/confirmation:20",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Metti tra virgolette il nome del comando Flutter che ho appena scritto.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:21",
+   "family": "legacy:selection-agreement/confirmation:21",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Copiami solo la seconda riga del messaggio sulle coroutine Kotlin.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:22",
+   "family": "legacy:selection-agreement/confirmation:22",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Quante vocali ci sono in «contenitore Docker»?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:23",
+   "family": "legacy:selection-agreement/confirmation:23",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delegate the broken C++ CMake build to a specialist who can untangle the linker errors.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--cpp-build-resolver"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:24",
+   "family": "legacy:selection-agreement/confirmation:24",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Vue subagent to review the watcher cleanup in our composition API component.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--vue-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:25",
+   "family": "legacy:selection-agreement/confirmation:25",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Have a Python subagent review this change to generators and context managers.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--python-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:26",
+   "family": "legacy:selection-agreement/confirmation:26",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Which installed command runs Kotlin tests for the Gradle module and checks coverage?",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--kotlin-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:27",
+   "family": "legacy:selection-agreement/confirmation:27",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Use the command that imports a teammate's exported instincts into this project.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--instinct-import"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:28",
+   "family": "legacy:selection-agreement/confirmation:28",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Find the command to refresh project documentation after the API changed.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--update-docs"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:29",
+   "family": "legacy:selection-agreement/confirmation:29",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Slim down our Docker image with a multi-stage build and fix the compose healthcheck.",
+   "request": "single",
+   "groups": [
+    [
+     "docker-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:30",
+   "family": "legacy:selection-agreement/confirmation:30",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "I need a skill on building reusable pytest fixtures and parametrizing the integration suite.",
+   "request": "single",
+   "groups": [
+    [
+     "python-testing"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:31",
+   "family": "legacy:selection-agreement/confirmation:31",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Rewrite this query using Kotlin Exposed DSL and manage the enclosing transaction.",
+   "request": "single",
+   "groups": [
+    [
+     "kotlin-exposed-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:32",
+   "family": "legacy:selection-agreement/confirmation:32",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Rust subagent to review ownership and suggest the installed command that runs the Rust test suite.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--rust-reviewer"
+    ],
+    [
+     "cmd--rust-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/confirmation:33",
+   "family": "legacy:selection-agreement/confirmation:33",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Spell the word Kubernetes backwards.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:34",
+   "family": "legacy:selection-agreement/confirmation:34",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Rewrite the title “Django Celery retries” as a question.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:35",
+   "family": "legacy:selection-agreement/confirmation:35",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "What day of the week was my Docker meeting?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:36",
+   "family": "legacy:selection-agreement/confirmation:36",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Copy the first line of the note about Terraform modules.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:37",
+   "family": "legacy:selection-agreement/confirmation:37",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Is Redis written in capitals on the cover of my book?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/confirmation:38",
+   "family": "legacy:selection-agreement/confirmation:38",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Convert 42 minutes to seconds.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/compound:1",
+   "family": "legacy:selection-agreement/compound:1",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega il controllo del diff Kotlin al subagent e suggerisci il comando che lancia i test Kotlin.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--kotlin-reviewer"
+    ],
+    [
+     "cmd--kotlin-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:2",
+   "family": "legacy:selection-agreement/compound:2",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Affida l'errore di compilazione Cargo al subagent Rust e indicami il comando per la review Rust prima del merge.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--rust-build-resolver"
+    ],
+    [
+     "cmd--rust-review"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:3",
+   "family": "legacy:selection-agreement/compound:3",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent Django di revisionare il middleware, poi carica una skill per i task Celery in Django.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--django-reviewer"
+    ],
+    [
+     "django-celery"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:4",
+   "family": "legacy:selection-agreement/compound:4",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Carica una skill sui container Docker e delega a un subagent la revisione del codice Python nel worker.",
+   "request": "compound",
+   "groups": [
+    [
+     "docker-patterns"
+    ],
+    [
+     "agent--python-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:5",
+   "family": "legacy:selection-agreement/compound:5",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Trova il comando ECC di build per Flutter e chiedi al subagent Flutter di revisionare il widget.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--flutter-build"
+    ],
+    [
+     "agent--flutter-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:6",
+   "family": "legacy:selection-agreement/compound:6",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Seleziona una skill sulla cache Redis e usa il comando ECC per i test Go del servizio.",
+   "request": "compound",
+   "groups": [
+    [
+     "redis-patterns"
+    ],
+    [
+     "cmd--go-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:7",
+   "family": "legacy:selection-agreement/compound:7",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Leggi a voce alta questa frase: «carica una skill su Redis e usa il comando Go».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/compound:8",
+   "family": "legacy:selection-agreement/compound:8",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Nella nota «chiedi al subagent Python e trova il comando per i test» quante parole ci sono?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/compound:9",
+   "family": "legacy:selection-agreement/compound:9",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Scrivi solo il titolo «Skill Docker e comando Flutter».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/compound:10",
+   "family": "legacy:selection-agreement/compound:10",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent Rust di revisionare l'ownership e di spiegare l'output del comando cargo check.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--rust-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:11",
+   "family": "legacy:selection-agreement/compound:11",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Mi serve una skill su Redis e voglio capire che cosa fa il comando EXPIRE.",
+   "request": "single",
+   "groups": [
+    [
+     "redis-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:12",
+   "family": "legacy:selection-agreement/compound:12",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Trova il comando di build Flutter e indicami le opzioni che posso passargli.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--flutter-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:13",
+   "family": "legacy:selection-agreement/compound:13",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delegate the broken Go build to a subagent and use the Go code review command on the patch.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--go-build-resolver"
+    ],
+    [
+     "cmd--go-review"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:14",
+   "family": "legacy:selection-agreement/compound:14",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a React subagent to review the hooks, then find the installed command to run React tests.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--react-reviewer"
+    ],
+    [
+     "cmd--react-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:15",
+   "family": "legacy:selection-agreement/compound:15",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Load a skill about Kotlin coroutine flows and ask the Kotlin subagent to review the cancellation logic.",
+   "request": "compound",
+   "groups": [
+    [
+     "kotlin-coroutines-flows"
+    ],
+    [
+     "agent--kotlin-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:16",
+   "family": "legacy:selection-agreement/compound:16",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Find the Rust build command and delegate the ownership review to a Rust subagent.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--rust-build"
+    ],
+    [
+     "agent--rust-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:17",
+   "family": "legacy:selection-agreement/compound:17",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Load a skill on building Docker images and suggest the installed command for Python code review.",
+   "request": "compound",
+   "groups": [
+    [
+     "docker-patterns"
+    ],
+    [
+     "cmd--python-review"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:18",
+   "family": "legacy:selection-agreement/compound:18",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a FastAPI subagent to review the endpoint and load a skill on parametrizing pytest fixtures.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--fastapi-reviewer"
+    ],
+    [
+     "python-testing"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:19",
+   "family": "legacy:selection-agreement/compound:19",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Read out the heading “Ask the Rust subagent and use the build command”.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/compound:20",
+   "family": "legacy:selection-agreement/compound:20",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Copy the sentence “load a skill about Docker and suggest a command to run tests”.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/compound:21",
+   "family": "legacy:selection-agreement/compound:21",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "How many words are there in “delegate to a subagent and find the Go command”?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "selection-agreement/compound:22",
+   "family": "legacy:selection-agreement/compound:22",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Go subagent to review this goroutine leak and explain the command output already in the ticket.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--go-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:23",
+   "family": "legacy:selection-agreement/compound:23",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Find a skill on Terraform modules and explain what the plan command means in the guide.",
+   "request": "single",
+   "groups": [
+    [
+     "terraform-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "selection-agreement/compound:24",
+   "family": "legacy:selection-agreement/compound:24",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Find the Rust test command and tell me what coverage it reports.",
+   "request": "single",
+   "groups": [
+    [
+     "cmd--rust-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:1",
+   "family": "legacy:technology-agreement/cases:1",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent Java di revisionare il mapper e trova il comando Gradle per ripristinare la build.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--java-reviewer",
+     "agent--ecc-java-reviewer"
+    ],
+    [
+     "cmd--gradle-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:2",
+   "family": "legacy:technology-agreement/cases:2",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Affida i widget al subagent Flutter per la review e suggerisci il comando Flutter per testare le schermate.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--flutter-reviewer"
+    ],
+    [
+     "cmd--flutter-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:3",
+   "family": "legacy:technology-agreement/cases:3",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega la review dei generatori al subagent Python e carica una skill sulle scadenze delle chiavi Redis.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--python-reviewer"
+    ],
+    [
+     "redis-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:4",
+   "family": "legacy:technology-agreement/cases:4",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent C++ di revisionare i distruttori e usa il comando C++ per correggere la build.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--cpp-reviewer"
+    ],
+    [
+     "cmd--cpp-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:5",
+   "family": "legacy:technology-agreement/cases:5",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Affida a un subagent la revisione degli indici PostgreSQL e trova una skill per ottimizzare il Dockerfile.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ],
+    [
+     "docker-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:6",
+   "family": "legacy:technology-agreement/cases:6",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Per il modulo Go servono un subagent per la review e il comando per la build.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--go-reviewer"
+    ],
+    [
+     "cmd--go-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:7",
+   "family": "legacy:technology-agreement/cases:7",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent Swift una review delle modifiche all'actor.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--swift-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:8",
+   "family": "legacy:technology-agreement/cases:8",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Scrivi solo «comando Flutter e subagent Dart».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/cases:9",
+   "family": "legacy:technology-agreement/cases:9",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Conta le sillabe di Python e del nome Kotlin.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/cases:10",
+   "family": "legacy:technology-agreement/cases:10",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Traduci il titolo «Kotlin subagent and Rust command».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/cases:11",
+   "family": "legacy:technology-agreement/cases:11",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Python subagent to inspect a generator and find the Python review command for the same change.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--python-reviewer"
+    ],
+    [
+     "cmd--python-review"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:12",
+   "family": "legacy:technology-agreement/cases:12",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delegate a Kotlin coroutine review to a subagent and suggest the installed Kotlin build command.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--kotlin-reviewer"
+    ],
+    [
+     "cmd--kotlin-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:13",
+   "family": "legacy:technology-agreement/cases:13",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Swift subagent to fix an Xcode linker failure and load a skill on Docker image layering.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--swift-build-resolver"
+    ],
+    [
+     "docker-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:14",
+   "family": "legacy:technology-agreement/cases:14",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Rust subagent to check the lifetimes and select the Rust command for correcting compilation failures.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--rust-reviewer"
+    ],
+    [
+     "cmd--rust-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:15",
+   "family": "legacy:technology-agreement/cases:15",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a subagent to review the PostgreSQL query plan and find a skill for Redis cache expiration.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--database-reviewer"
+    ],
+    [
+     "redis-patterns"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:16",
+   "family": "legacy:technology-agreement/cases:16",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "I need both the C++ subagent for a code review and the C++ test command.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--cpp-reviewer"
+    ],
+    [
+     "cmd--cpp-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:17",
+   "family": "legacy:technology-agreement/cases:17",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Vue subagent for a second opinion on our watcher cleanup.",
+   "request": "single",
+   "groups": [
+    [
+     "agent--vue-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "typed",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/cases:18",
+   "family": "legacy:technology-agreement/cases:18",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Copy the sentence “ask a Java subagent and use the Kotlin build command”.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/cases:19",
+   "family": "legacy:technology-agreement/cases:19",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "How many characters are in the word Swift?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/cases:20",
+   "family": "legacy:technology-agreement/cases:20",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Repeat the title about the Python command and the Redis skill.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/taxonomy:1",
+   "family": "legacy:technology-agreement/taxonomy:1",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Chiedi al subagent Kotlin di revisionare il ViewModel e trova il comando per la review Kotlin del diff.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--kotlin-reviewer"
+    ],
+    [
+     "cmd--kotlin-review"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:2",
+   "family": "legacy:technology-agreement/taxonomy:2",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega la review del decoratore al subagent Python e trova una skill per i test pytest parametrizzati.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--python-reviewer"
+    ],
+    [
+     "python-testing"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:3",
+   "family": "legacy:technology-agreement/taxonomy:3",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Usa il comando di test C++ sul parser e chiedi al subagent C++ di revisionare i costruttori.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--cpp-test"
+    ],
+    [
+     "agent--cpp-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:4",
+   "family": "legacy:technology-agreement/taxonomy:4",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Carica una skill sulle eviction policy Redis e chiedi al subagent di revisionare gli indici PostgreSQL.",
+   "request": "compound",
+   "groups": [
+    [
+     "redis-patterns"
+    ],
+    [
+     "agent--database-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:5",
+   "family": "legacy:technology-agreement/taxonomy:5",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Delega al subagent Rust il guasto del linker e trova il comando per i test Rust.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--rust-build-resolver"
+    ],
+    [
+     "cmd--rust-test"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:6",
+   "family": "legacy:technology-agreement/taxonomy:6",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Per React mi occorrono un subagent di revisione e il comando di build.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--react-reviewer"
+    ],
+    [
+     "cmd--react-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:7",
+   "family": "legacy:technology-agreement/taxonomy:7",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Conta le parole nella frase «delega al subagent e trova il comando».",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/taxonomy:8",
+   "family": "legacy:technology-agreement/taxonomy:8",
+   "lang": "it",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "A che ora è la riunione del team Kotlin?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/taxonomy:9",
+   "family": "legacy:technology-agreement/taxonomy:9",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Find the Go command for build errors and ask a Go subagent to review channel ownership.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--go-build"
+    ],
+    [
+     "agent--go-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:10",
+   "family": "legacy:technology-agreement/taxonomy:10",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Django subagent to review the database transaction and load a skill on Django Celery retries.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--django-reviewer"
+    ],
+    [
+     "django-celery"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:11",
+   "family": "legacy:technology-agreement/taxonomy:11",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Find the command to run Rust tests and delegate a borrow checker review to a Rust subagent.",
+   "request": "compound",
+   "groups": [
+    [
+     "cmd--rust-test"
+    ],
+    [
+     "agent--rust-reviewer"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:12",
+   "family": "legacy:technology-agreement/taxonomy:12",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Ask a Swift subagent to review task isolation and use the test coverage command for the project.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--swift-reviewer"
+    ],
+    [
+     "cmd--test-coverage"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:13",
+   "family": "legacy:technology-agreement/taxonomy:13",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Load a skill about multistage Docker builds and find the Flutter build command for our mobile app.",
+   "request": "compound",
+   "groups": [
+    [
+     "docker-patterns"
+    ],
+    [
+     "cmd--flutter-build"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:14",
+   "family": "legacy:technology-agreement/taxonomy:14",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "I want a Python review subagent plus the Python review command for the release.",
+   "request": "compound",
+   "groups": [
+    [
+     "agent--python-reviewer"
+    ],
+    [
+     "cmd--python-review"
+    ]
+   ],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "Every group has its own visible resource."
+  },
+  {
+   "id": "technology-agreement/taxonomy:15",
+   "family": "legacy:technology-agreement/taxonomy:15",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "Copy the heading “load a Rust skill and use a command”.",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  },
+  {
+   "id": "technology-agreement/taxonomy:16",
+   "family": "legacy:technology-agreement/taxonomy:16",
+   "lang": "en",
+   "origin": "synthetic",
+   "split": "dev",
+   "prompt": "How long is the word Docker?",
+   "request": "negative",
+   "groups": [],
+   "allow_shared": false,
+   "exclusions": [],
+   "segment": "unclassified",
+   "rationale": "Historical replay label, not reviewed for v2.",
+   "criterion": "No resource name is visible."
+  }
+ ]
+}

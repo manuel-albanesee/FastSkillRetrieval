@@ -47,8 +47,9 @@ def _registry(home: Path, entries: dict[str, str]) -> None:
 
 def _run(home: Path, event: dict | None = None, **env: str) -> dict | None:
     event = {"prompt": PROMPT, "session_id": "sess-1"} if event is None else event
-    proc = subprocess.run(["node", str(HOOK), "claude"], input=json.dumps(event), text=True, encoding="utf-8", capture_output=True,
-                          env={**os.environ, "FSR_HOME": str(home), **env}, check=True)
+    env = {**os.environ, "FSR_HOME": str(home), "FSR_LEARNING_MODE": "collect", **env}
+    proc = subprocess.run(["node", str(HOOK), "claude"], input=json.dumps(event), text=True,
+                          encoding="utf-8", capture_output=True, env=env, check=True)
     return json.loads(proc.stdout) if proc.stdout.strip() else None
 
 
@@ -408,8 +409,10 @@ def _search_hit(query: str, present: list[str]) -> dict:
     script = (
         f"const have = new Set({json.dumps(present)}.map(w => '\"' + w + '\"'));"
         "const db = { prepare: sql => ({"
-        "  all: () => [{ id: 1, name: 'doc-skill', kind: 'skill', score: -50 }],"
-        "  get: (term, id) => have.has(term) ? { 1: 1 } : undefined }) };"
+        "  all: term => sql.includes('bm25')"
+        "    ? [{ id: 1, name: 'doc-skill', kind: 'skill', score: -50 }]"
+        "    : have.has(term) ? [{ id: 1 }] : [],"
+        "  get: () => undefined }) };"
         f"const hits = h.search(db, {json.dumps(query)});"
         "console.log(JSON.stringify({ hit: hits[0], strong: hits.length ? h.strong(hits[0]) : null }));"
     )
@@ -580,7 +583,7 @@ def test_learning_contract_round_trip(tmp_path, mode):
             ("done", "user" if mode == "manual" else "llm")]
 
 
-def test_learning_collects_abstentions_by_default_with_explicit_opt_out(tmp_path):
+def test_learning_collects_abstentions_when_chosen(tmp_path):
     _registry(tmp_path, {})
     prompt = {"prompt": "salve", "session_id": "chat"}
     assert _run(tmp_path, prompt, FSR_LEARNING_MODE="off") is None

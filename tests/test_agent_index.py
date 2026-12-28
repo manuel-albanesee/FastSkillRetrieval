@@ -3,7 +3,8 @@ import os
 import sqlite3
 from pathlib import Path
 
-from fastskillretrieval.agent_index import collect, focus, index_dir, init_index
+from fastskillretrieval import coding_taxonomy
+from fastskillretrieval.agent_index import collect, focus, index_dir, init_index, signature
 from fastskillretrieval.coding_taxonomy import VOCABULARY_DIGEST
 from fastskillretrieval.install_agent import LISTING_MOD, MARKER, PLUGIN_DIRS, install, uninstall
 
@@ -71,9 +72,9 @@ def _skills_dir_plugin(root: Path, *, default_enabled: bool = True) -> None:
     _write(root / "commands" / "deploy.md", COMMAND)
 
 
-def test_init_index_discovers_caronte_ecc_with_empty_registry(tmp_path):
-    home = tmp_path / "home"
-    project = tmp_path / "project"
+def test_init_index_discovers_caronte_ecc_with_empty_registry(short_path):
+    home = short_path / "home"
+    project = short_path / "project"
     registry = home / ".claude" / "plugins" / "installed_plugins.json"
     _write(registry, '{"plugins": {}}')
     _write(
@@ -92,7 +93,7 @@ def test_init_index_discovers_caronte_ecc_with_empty_registry(tmp_path):
     assert {item["name"] for item in mapping.values()} == {
         "sql-tuner", "ecc:gradle-helper", "ecc:reviewer", "ecc:deploy",
     }
-    assert {item.display for item in collect("claude", home, tmp_path / "other")} == {"sql-tuner"}
+    assert {item.display for item in collect("claude", home, short_path / "other")} == {"sql-tuner"}
     assert registry.read_text("utf-8") == '{"plugins": {}}'
 
     _write(project / ".claude" / "settings.local.json", '{"enabledPlugins":{"ecc@skills-dir":false}}')
@@ -165,6 +166,34 @@ def test_init_index_builds_searchable_registry(tmp_path):
     assert row == ("gradle-helper",)
     mapping = json.loads((index_dir("claude", env) / "sources.json").read_text("utf-8"))
     assert mapping["agent--reviewer"]["name"] == "demo:reviewer"
+    with sqlite3.connect(index_dir("claude", env) / "registry.sqlite3") as db:
+        _assert_types_match(db, mapping)
+
+
+def _assert_types_match(db, mapping):
+    rows = db.execute("SELECT name, display, kind, origin FROM fsr_resource_types").fetchall()
+    assert {name: {"kind": kind, "name": display, "origin": origin}
+            for name, display, kind, origin in rows} == mapping
+    assert {kind for _, _, kind, _ in rows} >= {"skill", "command"}
+
+
+def test_codex_index_has_the_resource_types(tmp_path):
+    home = tmp_path / "home"
+    _write(home / ".codex" / "skills" / "helper" / "SKILL.md",
+           "---\nname: helper\ndescription: Helps with the Gradle build of a Java project.\n---\n")
+    _write(home / ".codex" / "prompts" / "ship.md",
+           "---\ndescription: Ship the current branch after running every release check.\n---\n")
+    env = {"FSR_HOME": str(tmp_path / "fsr")}
+    init_index("codex", home=home, env=env)
+    mapping = json.loads((index_dir("codex", env) / "sources.json").read_text("utf-8"))
+    with sqlite3.connect(index_dir("codex", env) / "registry.sqlite3") as db:
+        _assert_types_match(db, mapping)
+
+
+def test_signature_follows_the_resource_types_version(monkeypatch):
+    before = signature([])
+    monkeypatch.setattr(coding_taxonomy, "RESOURCE_TYPES_VERSION", 999)
+    assert signature([]) != before
 
 
 def test_focus_reads_the_name():

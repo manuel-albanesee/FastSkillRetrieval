@@ -6,11 +6,11 @@ import os
 import re
 import shutil
 import sqlite3
-import tempfile
 import uuid
 from pathlib import Path
 
-from . import agent_index, coding_taxonomy
+from . import agent_index, coding_taxonomy, directory_catalog
+from .index_generations import update_pointer
 
 SCHEMA = 1
 CATEGORIES = {"agent": "agents", "skill": "skills"}
@@ -18,7 +18,8 @@ CARD_SECTIONS = {"Quando usarla": "use_when", "Parole chiave": "keywords"}
 CARD_LIMIT = 64 * 1024
 RECEIPT = re.compile(rb"<!-- fsr-card: 1 ([0-9a-f]{64}) ([0-9a-f]{64}) -->")
 IDENTITY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-GENERATION = re.compile(r"[0-9a-f]{32}")
+# 32 hex digits under generations/ up to 0.4.2; new builds use 12 under g/ (short Windows paths).
+GENERATION = re.compile(r"[0-9a-f]{12}|[0-9a-f]{32}")
 MODEL_FILES = ("model.onnx", "tokenizer.json")
 
 
@@ -187,7 +188,7 @@ def source_files(folder: Path, ancestors=()):
 
 
 def input_signature(
-    home: Path, project: Path, cards: Path, review: Path, model: Path | None
+    home: Path, project: Path, cards: Path, review: Path, model: Path | None, env=None
 ) -> str:
     digest = hashlib.sha256()
 
@@ -196,7 +197,8 @@ def input_signature(
 
     add("distilled-index", SCHEMA)
     sources = agent_index.collect("claude", home, project)
-    add(agent_index.signature(sources, coding=True))
+    catalog = directory_catalog.for_index(home, project, project / ".fsr", env)
+    add(agent_index.signature(sources, coding=True, catalog=catalog.digest))
     for source in sources:
         add(source.kind, source.origin, source.name, str(source.path))
         files = source_files(source.path) if source.kind == "skill" else (source.path,)
@@ -217,6 +219,10 @@ def input_signature(
     return digest.hexdigest()
 
 
+def generation_dir(root: Path, generation: str) -> Path:
+    return root / ("g" if len(generation) == 12 else "generations") / generation
+
+
 def current_index(root: Path, signature: str, compound: bool) -> dict | None:
     try:
         pointer = root / "current.json"
@@ -230,7 +236,7 @@ def current_index(root: Path, signature: str, compound: bool) -> dict | None:
             or not GENERATION.fullmatch(generation)
         ):
             return None
-        active = root / "generations" / generation
+        active = generation_dir(root, generation)
         index = active / "index" / "claude"
         if not owned_directory(active / "sources" / "claude"):
             return None
@@ -249,17 +255,13 @@ def current_index(root: Path, signature: str, compound: bool) -> dict | None:
     return None
 
 
-def update_pointer(root: Path, generation: str) -> None:
-    fd, filename = tempfile.mkstemp(dir=root)
-    tmp = Path(filename)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as pointer:
-            json.dump({"version": SCHEMA, "generation": generation}, pointer)
-            pointer.flush()
-            os.fsync(pointer.fileno())
-        os.replace(tmp, root / "current.json")
-    finally:
-        tmp.unlink(missing_ok=True)
+def _isolated_env(target: Path, env) -> dict:
+    """The environment of a build inside ``target``; an explicit catalog choice is kept."""
+    isolated = {"FSR_HOME": str(target)}
+    chosen = (os.environ if env is None else env).get("FSR_CATALOG_DIR")
+    if chosen:
+        isolated["FSR_CATALOG_DIR"] = chosen
+    return isolated
 
 
 def build_distilled_index(
@@ -278,29 +280,29 @@ def build_distilled_index(
     review = agent_index.fsr_home(env) / "review" / "claude.json"
     local = project / ".fsr"
     root = local / "experimental-index"
-    generations = root / "generations"
+    generations = root / "g"
     for folder in (local, root, generations):
         if not owned_directory(folder, create=True):
             raise ValueError(f"Unsafe experimental index directory: {folder}")
     cards = local / "distilled"
     model = model.resolve(strict=True) if model is not None else None
-    signature = input_signature(home, project, cards, review, model)
+    signature = input_signature(home, project, cards, review, model, env)
     if if_stale:
         current = current_index(root, signature, model is not None)
         if current:
             return current
-    generation = uuid.uuid4().hex
-    target = generations / generation
+    generation = uuid.uuid4().hex[:12]
+    target = generation_dir(root, generation)
     target.mkdir(mode=0o700)
     published = False
     try:
         if review.is_file():
             (target / "review").mkdir()
             shutil.copyfile(review, target / "review" / "claude.json")
-        isolated_env = {"FSR_HOME": str(target)}
+        isolated_env = _isolated_env(target, env)
         summary = agent_index.init_index(
             "claude", home=home, project=project, env=isolated_env, log=log,
-            on_stage=on_stage, on_item=on_item,
+            on_stage=on_stage, on_item=on_item, atomic=False,
         )
         index = agent_index.index_dir("claude", isolated_env)
         staged = agent_index.sources_dir("claude", isolated_env)
@@ -313,7 +315,7 @@ def build_distilled_index(
             for name in MODEL_FILES:
                 shutil.copyfile(model / name, copied_model / name)
             build(index, copied_model)
-        if signature != input_signature(home, project, cards, review, model):
+        if signature != input_signature(home, project, cards, review, model, env):
             raise ValueError("Experimental index inputs changed during the build")
         summary.update(
             signature=signature, generation=generation, distilled=distilled,

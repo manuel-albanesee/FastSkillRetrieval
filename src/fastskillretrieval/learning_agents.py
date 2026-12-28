@@ -90,4 +90,6 @@ def commands(home: Path, remove=False):
                 f"{STAMP}\nFollow the FSR hook through the distillation batches before reviewing cases. "
                 "Dispatch the named reviewer with Agent in the foreground for each batch or case. "
                 "Follow the hook until the queue is empty or a human decision is needed. "
-                "If no hook status was delivered, report that learning is unavailable.\n", encoding="utf-8")
+                "If no hook status was delivered, report that learning is unavailable: it is off "
+                "unless Claude Code was started with FSR_LEARNING_MODE=collect.\n",
+                encoding="utf-8")

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -150,6 +151,39 @@ def agent_parser() -> argparse.ArgumentParser:
     review.add_argument("--keywords", help="Up to 16 Italian keywords, comma separated (apply)")
     review.add_argument("--description-vs-prompt", type=int, help="Score 1-5 (apply)")
     review.add_argument("--name-vs-description", type=int, help="Score 1-5 (apply)")
+    catalog = commands.add_parser(
+        "catalog", help="Manage the folder catalog of skills, subagents and commands"
+    )
+    catalog.add_argument("action", choices=["inventory", "validate", "diff", "sync"])
+    catalog.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    catalog.add_argument("--project", type=Path, help="Default: the current directory")
+    catalog.add_argument(
+        "--catalog", type=Path, help="Default: FSR_CATALOG_DIR, else <project>/fsr-catalog"
+    )
+    catalog.add_argument(
+        "--write", action="store_true", help="sync only: add proposed cards and the state file"
+    )
+    rollback = commands.add_parser(
+        "rollback-index", help="Point the index back to the previously published generation"
+    )
+    rollback.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    learning = commands.add_parser(
+        "learning", help="Local learning data and controlled changes to agent cards"
+    )
+    learning.add_argument(
+        "action", choices=["export", "delete", "counts", "propose", "apply", "rollback"],
+        help="export: ids, resource names, counts and judgments, no free text; delete: erase all; "
+        "counts: per resource; propose/apply/rollback: one agent card",
+    )
+    learning.add_argument("target", nargs="?", help="Agent folder (propose) or proposal number")
+    learning.add_argument("--description", help="Proposed description (propose)")
+    learning.add_argument("--label", help="Proposed name label (propose)")
+    learning.add_argument("--keywords", help="Comma separated (propose)")
+    learning.add_argument("--description-vs-prompt", type=int, help="Score 1-5 (propose)")
+    learning.add_argument("--name-vs-description", type=int, help="Score 1-5 (propose)")
+    learning.add_argument("--report", type=Path, help="Offline report, JSON (apply)")
+    learning.add_argument("--final-test", type=Path, help="Cases reserved as final test (apply)")
+    learning.add_argument("--project", type=Path, help="Project to index, default: here")
     hide = commands.add_parser(
         "hide-skills", help="Hide plugin skills from Claude's resident list (FSR injects them instead)"
     )
@@ -165,98 +199,170 @@ def agent_parser() -> argparse.ArgumentParser:
     return result
 
 
-def agent_main(argv) -> int:
-    args = agent_parser().parse_args(argv)
-    if args.command == "install":
-        from .install_agent import install
+def _learning(args) -> dict:
+    from . import learning_control
 
-        result = install(args.agent, agent_listing=args.agent_listing)
-        if args.index:
-            from . import console_ui
-            from .agent_index import init_index
+    if args.action in ("export", "delete", "counts"):
+        return getattr(learning_control, args.action)()
+    if not args.target:
+        agent_parser().error(f"learning {args.action} requires a folder or a proposal number")
+    if args.action == "propose":
+        return learning_control.propose(
+            args.target, args.description or "", args.label or "", args.description_vs_prompt,
+            args.name_vs_description, keywords=args.keywords,
+        )
+    number = int(args.target) if args.target.isdigit() else None
+    if args.action == "apply":
+        return learning_control.apply(number, args.report, args.final_test, args.project)
+    return learning_control.rollback(number, args.project)
 
-            console_ui.banner(args.agent)
-            try:
-                result["index"] = init_index(
-                    args.agent,
-                    project=Path.cwd(),
-                    log=lambda m: print(f"  {m}", file=sys.stderr, flush=True),
-                    if_stale=True,
-                    on_stage=console_ui.on_stage,
-                    on_item=console_ui.on_item,
-                )
-                console_ui.done(result["index"])
-                result.pop("next", None)
-            except Exception as error:  # the install itself succeeded; the index can be rebuilt later
-                print(f"  Indexing failed: {error}", file=sys.stderr, flush=True)
-                result["index"] = {"status": "error", "error": str(error)}
-    elif args.command == "uninstall":
-        from .install_agent import uninstall
 
-        result = uninstall(args.agent)
-    elif args.command == "review-agents":
-        from . import agent_review
+def catalog_command(args) -> dict:
+    from . import directory_catalog
+    from .agent_index import collect
 
-        if args.action in ("show", "apply") and not args.folder:
-            agent_parser().error(f"review-agents {args.action} requires the agent folder")
-        if args.action == "list":
-            result = {"status": "ok", "agent": args.agent, "agents": agent_review.list_agents(args.agent)}
-        elif args.action == "show":
-            result = agent_review.show(args.agent, args.folder)
-        elif args.action == "apply":
-            result = agent_review.apply(
-                args.agent, args.folder, args.description or "", args.label or "",
-                args.description_vs_prompt, args.name_vs_description,
-                keywords=args.keywords,
-            )
-        else:
-            result = agent_review.summary(args.agent)
-    elif args.command == "hide-skills":
-        from .hide_skills import hide, restore
+    project = args.project or Path.cwd()
+    chosen = os.environ.get("FSR_CATALOG_DIR")
+    root = args.catalog or (Path(chosen) if chosen else project / "fsr-catalog")
+    sources = collect(args.agent, Path.home(), project)
+    if args.action == "inventory":
+        return {"status": "ok", **directory_catalog.inventory(sources, root)}
+    if args.action == "validate":
+        return directory_catalog.validate(sources, root)
+    return directory_catalog.sync(sources, root, write=args.action == "sync" and args.write)
 
-        result = restore() if args.restore else hide()
-    elif args.command == "hide-agents":
-        from . import hide_agents
 
-        if args.restore:
-            result = hide_agents.restore(args.settings)
-        else:
-            if not args.plugins:
-                agent_parser().error("hide-agents requires --plugin unless --restore")
-            result = hide_agents.hide(
-                args.plugins, args.settings, keep=args.keep, dry_run=args.dry_run
-            )
-    else:
-        from . import console_ui
-        from .agent_index import init_index
+def _log(message) -> None:
+    print(f"  {message}", file=sys.stderr, flush=True)
 
-        if args.distilled and args.agent != "claude":
-            agent_parser().error("--distilled requires --agent claude")
-        if args.compound_model and not args.distilled:
-            agent_parser().error("--compound-model requires --distilled")
-        console_ui.banner(args.agent)
-        options = dict(
-            log=lambda m: print(f"  {m}", file=sys.stderr, flush=True),
-            if_stale=args.if_stale,
+
+def _index_after_install(agent: str, result: dict) -> None:
+    from . import console_ui
+    from .agent_index import init_index
+
+    console_ui.banner(agent)
+    try:
+        result["index"] = init_index(
+            agent,
+            project=Path.cwd(),
+            log=_log,
+            if_stale=True,
             on_stage=console_ui.on_stage,
             on_item=console_ui.on_item,
         )
-        if args.distilled:
-            from .distilled_index import build_distilled_index
+        console_ui.done(result["index"])
+        result.pop("next", None)
+    except Exception as error:  # the install itself succeeded; the index can be rebuilt later
+        print(f"  Indexing failed: {error}", file=sys.stderr, flush=True)
+        result["index"] = {"status": "error", "error": str(error)}
 
-            result = build_distilled_index(
-                args.project or Path.cwd(), model=args.compound_model, **options,
-            )
-        else:
-            result = init_index(args.agent, project=args.project, **options)
-        console_ui.done(result)
+
+def _install(args) -> dict:
+    from .install_agent import install
+
+    result = install(args.agent, agent_listing=args.agent_listing)
+    if args.index:
+        _index_after_install(args.agent, result)
+    return result
+
+
+def _uninstall(args) -> dict:
+    from .install_agent import uninstall
+
+    return uninstall(args.agent)
+
+
+def _rollback_index(args) -> dict:
+    from . import index_generations
+    from .agent_index import fsr_home
+
+    return index_generations.rollback(fsr_home(), args.agent)
+
+
+def _review_agents(args) -> dict:
+    from . import agent_review
+
+    if args.action in ("show", "apply") and not args.folder:
+        agent_parser().error(f"review-agents {args.action} requires the agent folder")
+    if args.action == "list":
+        return {"status": "ok", "agent": args.agent, "agents": agent_review.list_agents(args.agent)}
+    if args.action == "show":
+        return agent_review.show(args.agent, args.folder)
+    if args.action == "apply":
+        return agent_review.apply(
+            args.agent, args.folder, args.description or "", args.label or "",
+            args.description_vs_prompt, args.name_vs_description,
+            keywords=args.keywords,
+        )
+    return agent_review.summary(args.agent)
+
+
+def _hide_skills(args) -> dict:
+    from .hide_skills import hide, restore
+
+    return restore() if args.restore else hide()
+
+
+def _hide_agents(args) -> dict:
+    from . import hide_agents
+
+    if args.restore:
+        return hide_agents.restore(args.settings)
+    if not args.plugins:
+        agent_parser().error("hide-agents requires --plugin unless --restore")
+    return hide_agents.hide(args.plugins, args.settings, keep=args.keep, dry_run=args.dry_run)
+
+
+def _init_index(args) -> dict:
+    from . import console_ui
+    from .agent_index import init_index
+
+    if args.distilled and args.agent != "claude":
+        agent_parser().error("--distilled requires --agent claude")
+    if args.compound_model and not args.distilled:
+        agent_parser().error("--compound-model requires --distilled")
+    console_ui.banner(args.agent)
+    options = dict(
+        log=_log,
+        if_stale=args.if_stale,
+        on_stage=console_ui.on_stage,
+        on_item=console_ui.on_item,
+    )
+    if args.distilled:
+        from .distilled_index import build_distilled_index
+
+        result = build_distilled_index(
+            args.project or Path.cwd(), model=args.compound_model, **options,
+        )
+    else:
+        result = init_index(args.agent, project=args.project, **options)
+    console_ui.done(result)
+    return result
+
+
+AGENT_COMMANDS = {
+    "install": _install,
+    "uninstall": _uninstall,
+    "init-index": _init_index,
+    "rollback-index": _rollback_index,
+    "learning": _learning,
+    "hide-skills": _hide_skills,
+    "hide-agents": _hide_agents,
+    "review-agents": _review_agents,
+    "catalog": catalog_command,
+}
+
+
+def agent_main(argv) -> int:
+    args = agent_parser().parse_args(argv)
+    result = AGENT_COMMANDS[args.command](args)
     sys.stdout.write(serialized(result) + "\n")
-    return 0
+    return 2 if args.command == "learning" and result["status"] != "ok" else 0
 
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    if argv and argv[0] in ("install", "uninstall", "init-index", "hide-skills", "hide-agents", "review-agents"):
+    if argv and argv[0] in AGENT_COMMANDS:
         return agent_main(argv)
     args = vars(parser().parse_args(argv))
     source, state = args.pop("source_root"), args.pop("state")

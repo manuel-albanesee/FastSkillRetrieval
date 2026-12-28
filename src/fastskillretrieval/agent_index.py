@@ -5,6 +5,9 @@ Layout (one convention shared by every client, including Caronte):
     <FSR_HOME>/sources/<agent>/   staged copies, one folder per capability (read by the registry)
     <FSR_HOME>/index/<agent>/     registry state: registry.sqlite3, sources.json, index.json
 
+Each build is published as an immutable generation with that same layout (``index_generations``);
+the two folders above are copies of the active one, for readers that do not follow the pointer.
+
 ``FSR_HOME`` defaults to ``~/.fsr``. Originals are only read, never modified.
 """
 
@@ -17,10 +20,11 @@ import re
 import shutil
 import sqlite3
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import coding_taxonomy
+from . import coding_taxonomy, directory_catalog, index_generations, registry
 from .agent_quality import MAX_LENGTH, QUALITY_VERSION, alias_lines, correct, search_terms
 from .capabilities import parse_definition
 from .learning_agents import COMMANDS, PROFILES
@@ -28,6 +32,8 @@ from .registry import SCHEMA_VERSION, Registry
 
 AGENTS = ("claude", "codex")
 PREFIX = {"skill": "", "agent": "agent--", "command": "cmd--"}
+# Part of the index signature: bump it when fsr_project_scope changes (--if-stale).
+PROJECT_SCOPE_VERSION = 1
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
 _IGNORED = shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".venv")
 
@@ -213,10 +219,54 @@ def collect(agent: str, home: Path, project: Path | None = None) -> list[Source]
     raise ValueError(f"unsupported agent: {agent}")
 
 
-def stage(sources: list[Source], root: Path, progress=None) -> dict[str, dict]:
+def project_only(
+    agent: str, home: Path, project: Path | None, sources: list[Source]
+) -> set[Source]:
+    """The sources that are collected only because of ``project``: no other directory may see them.
+
+    A difference, so that a project which disables or overrides a user plugin is covered too."""
+    return set(sources) - set(collect(agent, home)) if project else set()
+
+
+def _files_of(folder: Path) -> list[str]:
+    """Relative names of the files a staged copy of ``folder`` holds."""
+    found = (p.relative_to(folder) for p in folder.rglob("*") if p.is_file())
+    return [p.as_posix() for p in found if not _IGNORED(str(folder), p.parts)]
+
+
+def _free_folder(source: Source, taken: dict) -> str:
+    """A folder name for ``source`` that no staged source has."""
+    base = PREFIX[source.kind] + _UNSAFE.sub("-", source.name).strip("-")
+    folder, count = base, 1
+    if folder in taken:
+        folder = f"{base}--{_UNSAFE.sub('-', source.origin).strip('-')}"
+    while folder in taken:
+        count += 1
+        folder = f"{base}--{count}"
+    return folder
+
+
+def _copy_source(source: Source, target: Path) -> bool:
+    """Copy one definition into ``target``; False when a path would be too long."""
+    names = _files_of(source.path) if source.kind == "skill" else ["SKILL.md"]
+    if registry.path_too_long(target, names):
+        return False
+    if source.kind == "skill":
+        shutil.copytree(source.path, target, ignore=_IGNORED)
+    else:
+        target.mkdir()
+        shutil.copy2(source.path, target / "SKILL.md")
+    return True
+
+
+def stage(
+    sources: list[Source], root: Path, progress=None, skipped: list | None = None,
+    private: set[Source] = frozenset(),
+) -> dict[str, dict]:
     """Copy every source into <root>/<folder>/ and return folder -> descriptor.
 
-    ``progress(position, total, source)`` is called before each copy, to show what is being read."""
+    ``progress(position, total, source)`` is called before each copy, to show what is being read.
+    A source too long to be copied is left out and added to ``skipped``."""
     if root.exists():
         shutil.rmtree(root)
     root.mkdir(parents=True)
@@ -224,21 +274,24 @@ def stage(sources: list[Source], root: Path, progress=None) -> dict[str, dict]:
     for position, source in enumerate(sources, 1):
         if progress:
             progress(position, len(sources), source)
-        base = PREFIX[source.kind] + _UNSAFE.sub("-", source.name).strip("-")
-        folder, count = base, 1
-        if folder in staged:
-            folder = f"{base}--{_UNSAFE.sub('-', source.origin).strip('-')}"
-        while folder in staged:
-            count += 1
-            folder = f"{base}--{count}"
-        target = root / folder
-        if source.kind == "skill":
-            shutil.copytree(source.path, target, ignore=_IGNORED)
-        else:
-            target.mkdir()
-            shutil.copy2(source.path, target / "SKILL.md")
+        folder = _free_folder(source, staged)
+        if not _copy_source(source, root / folder):
+            if skipped is not None:
+                skipped.append({"name": folder, "reason": "path_too_long"})
+            continue
         staged[folder] = {"kind": source.kind, "name": source.display, "origin": source.origin}
+        if source in private:
+            staged[folder]["project_only"] = True
     return staged
+
+
+def index_project_scope(db: sqlite3.Connection, project: str, staged: dict[str, dict]) -> None:
+    """Record what only ``project`` (a real path) may see; the hook hides it elsewhere."""
+    rows = [(folder, project) for folder, entry in staged.items() if entry.get("project_only")]
+    if rows:
+        with db:
+            db.execute("CREATE TABLE fsr_project_scope (name TEXT PRIMARY KEY, root TEXT NOT NULL)")
+            db.executemany("INSERT INTO fsr_project_scope VALUES (?, ?)", rows)
 
 
 def focus(folder: str) -> str:
@@ -326,14 +379,36 @@ def _inventory(store: Registry) -> list[dict]:
             return items
 
 
+def _submit(store: Registry, root: Path, item: dict, overrides: dict | None) -> str | None:
+    """Submit one discovered definition; the reason when it was not accepted."""
+    try:
+        # One definition that cannot be published must not stop the others.
+        if registry.snapshot_too_long(
+            store.state, item["id"], item["source_revision"], _files_of(root / item["name"]),
+        ):
+            raise ValueError("path_too_long")
+        candidate = _candidate(root, item, overrides)
+    except Exception as error:  # noqa: BLE001 - one bad definition must not stop the index
+        return str(error)[:80]
+    result = store.call(
+        "submit",
+        f"fsr-submit-{item['id']}",
+        capability_id=item["id"],
+        source_revision=item["source_revision"],
+        candidate=candidate,
+    )
+    return None if result["status"] == "ok" else str(result.get("reason"))
+
+
 def build_registry(
-    state: Path, root: Path, log=lambda message: None, progress=None, overrides: dict | None = None
+    state: Path, root: Path, log=lambda message: None, progress=None, overrides: dict | None = None,
+    identity_root: Path | None = None,
 ) -> list[dict]:
     """Discover, submit and publish every staged folder. Returns the skipped items.
 
     ``progress(position, total, item, outcome)`` is called per definition; outcome is ok or skipped."""
     skipped: list[dict] = []
-    store = Registry(state, root)
+    store = Registry(state, root, identity_root=identity_root)
     try:
         cursor = None
         for round_number in range(200):
@@ -343,24 +418,11 @@ def build_registry(
                 raise RuntimeError(f"discover_failed:{found.get('reason')}")
             todo = [i for i in _inventory(store) if i["state"] in ("discovered", "needs_revision")]
             for position, item in enumerate(todo, 1):
-                try:
-                    candidate = _candidate(root, item, overrides)
-                except Exception as error:  # noqa: BLE001 - one bad definition must not stop the index
-                    skipped.append({"name": item["name"], "reason": str(error)[:80]})
-                    if progress:
-                        progress(position, len(todo), item, "skipped")
-                    continue
-                result = store.call(
-                    "submit",
-                    f"fsr-submit-{item['id']}",
-                    capability_id=item["id"],
-                    source_revision=item["source_revision"],
-                    candidate=candidate,
-                )
-                if result["status"] != "ok":
-                    skipped.append({"name": item["name"], "reason": str(result.get("reason"))})
+                reason = _submit(store, root, item, overrides)
+                if reason is not None:
+                    skipped.append({"name": item["name"], "reason": reason})
                 if progress:
-                    progress(position, len(todo), item, "ok" if result["status"] == "ok" else "skipped")
+                    progress(position, len(todo), item, "ok" if reason is None else "skipped")
             while True:
                 published = store.call("publish", "fsr-publish", batch_size=100, deadline_ms=30000)
                 if published["status"] == "ok":
@@ -376,14 +438,21 @@ def build_registry(
     return skipped
 
 
-def signature(sources: list[Source], extra: str = "", *, coding: bool = False) -> str:
+def signature(
+    sources: list[Source], extra: str = "", *, coding: bool = False, catalog: str = "",
+    scope: str = "",
+) -> str:
     """Cheap fingerprint of what is installed: kind, name and definition file stat (plus ``extra``)."""
     digest = hashlib.sha256()
     digest.update(f"agent-quality:{QUALITY_VERSION}\n".encode())
+    digest.update(f"resource-types:{coding_taxonomy.RESOURCE_TYPES_VERSION}\n".encode())
+    digest.update(f"project-scope:{PROJECT_SCOPE_VERSION}:{scope}\n".encode())
     if coding:
         digest.update(f"coding-taxonomy:{coding_taxonomy.VOCABULARY_DIGEST}\n".encode())
     if extra:
         digest.update(f"review:{extra}\n".encode())
+    if catalog:
+        digest.update(f"directory-catalog:{catalog}\n".encode())
     for source in sorted(sources, key=lambda s: (s.kind, s.display, str(s.path))):
         file = source.path / "SKILL.md" if source.kind == "skill" else source.path
         try:
@@ -404,40 +473,73 @@ def init_index(
     if_stale: bool = False,
     on_stage=None,
     on_item=None,
+    atomic: bool = True,
 ) -> dict:
     """Rebuild the index for ``agent`` from scratch and return a summary.
 
     With ``if_stale`` the rebuild is skipped when the installed set is unchanged since the last one.
+    ``atomic=False`` writes straight into <FSR_HOME>, for a home that is itself not yet published.
     """
-    started = time.time()
-    home = home or Path.home()
+    with index_generations.writer_lock(fsr_home(env), agent) if atomic else nullcontext():
+        return _publish_index(
+            agent, home or Path.home(), project, env, log, if_stale, on_stage, on_item, atomic
+        )
+
+
+def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, atomic) -> dict:
+    started, data = time.time(), fsr_home(env)
     sources = collect(agent, home, project)
     from . import agent_review  # late: agent_review imports this module
 
-    fingerprint = signature(sources, agent_review.digest(agent, env), coding=agent == "claude")
-    root, state = sources_dir(agent, env), index_dir(agent, env)
-    if if_stale and (state / "registry.sqlite3").is_file():
-        try:
-            previous = json.loads((state / "index.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            previous = {}
-        if previous.get("signature") == fingerprint:
-            return {**previous, "status": "current", "rebuilt": False}
+    catalog = directory_catalog.for_index(home, project, data, env)
+    private = project_only(agent, home, project, sources)
+    # The root and the private set: a copy of the project elsewhere must not look up to date.
+    root = os.path.realpath(project) if private else ""
+    fingerprint = signature(
+        sources, agent_review.digest(agent, env), coding=agent == "claude", catalog=catalog.digest,
+        scope="\n".join([root, *sorted(f"{s.kind}|{s.display}|{s.origin}" for s in private)]),
+    )
+    if atomic and if_stale:
+        unchanged = index_generations.current(data, agent, fingerprint)
+        if unchanged:
+            return unchanged
     log(f"Found {len(sources)} items: " + ", ".join(
         f"{sum(1 for s in sources if s.kind == kind)} {kind}s" for kind in PREFIX
     ))
-    staged = stage(sources, root, on_stage)
-    state.parent.mkdir(parents=True, exist_ok=True)
-    live, state = state, state.with_name(state.name + ".building")  # the hook keeps the old index until the swap
-    if state.exists():
-        shutil.rmtree(state)
-    skipped = build_registry(state, root, log, on_item, agent_review.overrides(agent, env))
+    with index_generations.staging(data, agent) if atomic else nullcontext(data) as target:
+        stamp = {"generation": target.name} if atomic else {}
+        summary = _build(agent, sources, target, fingerprint, env, log, on_stage, on_item,
+                         started, stamp, catalog, (root, private))
+        if atomic:
+            index_generations.publish(data, agent, target)
+            summary.update(index_generations.mirror(data, agent, target))
+    return summary
+
+
+def _build(
+    agent, sources, target, fingerprint, env, log, on_stage, on_item, started, stamp, catalog,
+    scope,
+) -> dict:
+    """Stage and index ``sources`` inside ``target``, a home nobody is reading yet."""
+    from . import agent_review
+
+    root, state = target / "sources" / agent, target / "index" / agent
+    uncopied: list[dict] = []
+    project, private = scope
+    staged = stage(sources, root, on_stage, uncopied, private)
+    state.mkdir(parents=True, exist_ok=True)
+    skipped = uncopied + build_registry(
+        state, root, log, on_item, agent_review.overrides(agent, env, root), sources_dir(agent, env)
+    )
     db = sqlite3.connect(state / "registry.sqlite3")
     try:
         published = db.execute("SELECT COUNT(*) FROM capability_fts").fetchone()[0]
         if agent == "claude":
             with db:
                 coding_taxonomy.index_facets(db, staged)
+        coding_taxonomy.index_resource_types(db, staged)
+        index_project_scope(db, project, staged)
+        compiled = directory_catalog.compile_index(db, catalog, staged)
     finally:
         db.close()
     (state / "sources.json").write_text(json.dumps(staged, ensure_ascii=False), encoding="utf-8")
@@ -447,15 +549,14 @@ def init_index(
         "agent": agent,
         "signature": fingerprint,
         "rebuilt": True,
-        "index": str(live),
+        "index": str(index_dir(agent, env)),
         "found": kinds,
+        "catalog": compiled,
         "published": published,
         "skipped": skipped[:20],
         "skipped_count": len(skipped),
         "seconds": round(time.time() - started, 1),
+        **stamp,
     }
     (state / "index.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
-    if live.exists():
-        shutil.rmtree(live)
-    os.replace(state, live)
     return summary

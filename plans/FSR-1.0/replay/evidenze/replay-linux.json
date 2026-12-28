@@ -1,0 +1,6659 @@
+{
+  "meta": {
+    "commit": "a7e1d3063d35fd8d802b85e801c76ab85aec8a4a",
+    "node": "v24.24.0",
+    "platform": "linux",
+    "enabled": 590,
+    "cases": 151,
+    "processChecks": 151,
+    "p95ms": 142.3348419999993
+  },
+  "summary": {
+    "en": {
+      "lexical": {
+        "single": 23,
+        "top1": 12,
+        "top3": 16,
+        "multi": 20,
+        "complete": 4,
+        "negatives": 22,
+        "falsePositives": 16,
+        "missingCases": 0
+      },
+      "base": {
+        "single": 23,
+        "top1": 17,
+        "top3": 17,
+        "multi": 20,
+        "complete": 6,
+        "negatives": 22,
+        "falsePositives": 1,
+        "missingCases": 0
+      },
+      "noIntent": {
+        "single": 23,
+        "top1": 17,
+        "top3": 17,
+        "multi": 20,
+        "complete": 6,
+        "negatives": 22,
+        "falsePositives": 16,
+        "missingCases": 0
+      },
+      "noTaxonomy": {
+        "single": 23,
+        "top1": 12,
+        "top3": 16,
+        "multi": 20,
+        "complete": 4,
+        "negatives": 22,
+        "falsePositives": 1,
+        "missingCases": 0
+      },
+      "pilot": {
+        "single": 23,
+        "top1": 17,
+        "top3": 17,
+        "multi": 20,
+        "complete": 6,
+        "negatives": 22,
+        "falsePositives": 1,
+        "missingCases": 0
+      },
+      "typed": {
+        "single": 23,
+        "top1": 18,
+        "top3": 19,
+        "multi": 20,
+        "complete": 6,
+        "negatives": 22,
+        "falsePositives": 1,
+        "missingCases": 0
+      }
+    },
+    "it": {
+      "lexical": {
+        "single": 37,
+        "top1": 12,
+        "top3": 15,
+        "multi": 21,
+        "complete": 4,
+        "negatives": 28,
+        "falsePositives": 17,
+        "missingCases": 0
+      },
+      "base": {
+        "single": 37,
+        "top1": 15,
+        "top3": 16,
+        "multi": 21,
+        "complete": 4,
+        "negatives": 28,
+        "falsePositives": 1,
+        "missingCases": 0
+      },
+      "noIntent": {
+        "single": 37,
+        "top1": 15,
+        "top3": 16,
+        "multi": 21,
+        "complete": 4,
+        "negatives": 28,
+        "falsePositives": 17,
+        "missingCases": 0
+      },
+      "noTaxonomy": {
+        "single": 37,
+        "top1": 12,
+        "top3": 15,
+        "multi": 21,
+        "complete": 4,
+        "negatives": 28,
+        "falsePositives": 1,
+        "missingCases": 0
+      },
+      "pilot": {
+        "single": 37,
+        "top1": 15,
+        "top3": 16,
+        "multi": 21,
+        "complete": 5,
+        "negatives": 28,
+        "falsePositives": 1,
+        "missingCases": 0
+      },
+      "typed": {
+        "single": 37,
+        "top1": 18,
+        "top3": 18,
+        "multi": 21,
+        "complete": 4,
+        "negatives": 28,
+        "falsePositives": 1,
+        "missingCases": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "retrieval-combinations/02_confirm/cases:1",
+      "lang": "it",
+      "prompt": "Delega a un revisore TypeScript il controllo del diff: il tipo del payload cambia dopo la validazione?",
+      "groups": [
+        [
+          "agent--typescript-reviewer",
+          "agent--ecc-typescript-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--ecc-typescript-reviewer",
+        "agent--commit-reviewer",
+        "django-verification"
+      ],
+      "base": [
+        "agent--ecc-typescript-reviewer",
+        "agent--build-error-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 582,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--ecc-typescript-reviewer",
+        "agent--build-error-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--ecc-typescript-reviewer",
+        "agent--commit-reviewer",
+        "django-verification"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--ecc-typescript-reviewer",
+        "agent--build-error-resolver"
+      ],
+      "typed": [
+        "agent--ecc-typescript-reviewer",
+        "agent--build-error-resolver"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:2",
+      "lang": "it",
+      "prompt": "Fai intervenire il subagent che sistema le build Java: Maven non risolve la versione del parent nel reactor.",
+      "groups": [
+        [
+          "agent--java-build-resolver",
+          "agent--ecc-java-build-resolver"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver"
+      ],
+      "base": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 661,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver"
+      ],
+      "typed": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:3",
+      "lang": "it",
+      "prompt": "Affida a un agente specializzato in PostgreSQL la revisione dell'indice parziale e del piano EXPLAIN.",
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--database-reviewer",
+        "agent--seo-specialist",
+        "agent--marketing-agent"
+      ],
+      "base": [
+        "agent--database-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 479,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--database-reviewer"
+      ],
+      "noTaxonomy": [
+        "agent--database-reviewer",
+        "agent--seo-specialist",
+        "agent--marketing-agent"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--database-reviewer"
+      ],
+      "typed": [
+        "agent--database-reviewer",
+        "agent--seo-specialist"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:4",
+      "lang": "it",
+      "prompt": "Chiedi al subagent Playwright di riprodurre il carrello che perde una riga dopo il refresh con due schede aperte.",
+      "groups": [
+        [
+          "agent--e2e-runner"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:5",
+      "lang": "it",
+      "prompt": "Mi serve il subagente che revisiona Django: verifica i signal e le transazioni nel diff.",
+      "groups": [
+        [
+          "agent--django-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "django-verification",
+        "verification-loop",
+        "verification",
+        "agent--commit-reviewer"
+      ],
+      "base": [
+        "django-verification"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "django-verification",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8591,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "django-verification"
+      ],
+      "noTaxonomy": [
+        "django-verification",
+        "verification-loop",
+        "verification",
+        "agent--commit-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "django-verification"
+      ],
+      "typed": [
+        "django-verification"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:6",
+      "lang": "it",
+      "prompt": "Delega la correzione al subagent Rust: Cargo non trova il linker della nuova target triple nella CI.",
+      "groups": [
+        [
+          "agent--rust-build-resolver"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--rust-test",
+        "agent--rust-build-resolver",
+        "agent--conversation-analyzer"
+      ],
+      "base": [
+        "cmd--rust-test",
+        "agent--rust-build-resolver",
+        "agent--conversation-analyzer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 656,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--rust-test",
+        "agent--rust-build-resolver",
+        "agent--conversation-analyzer"
+      ],
+      "noTaxonomy": [
+        "cmd--rust-test",
+        "agent--rust-build-resolver",
+        "agent--conversation-analyzer"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--rust-test",
+        "agent--rust-build-resolver",
+        "agent--conversation-analyzer"
+      ],
+      "typed": [
+        "agent--rust-build-resolver",
+        "agent--conversation-analyzer",
+        "cmd--rust-test"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:7",
+      "lang": "it",
+      "prompt": "Fai scegliere al subagent dei commit un subject che rispecchi il diff staged e il formato Conventional Commits.",
+      "groups": [
+        [
+          "agent--commit-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--commit-reviewer",
+        "conventional-commit-review"
+      ],
+      "base": [
+        "agent--commit-reviewer",
+        "conventional-commit-review"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "conventional-commit-review",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 5088,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--commit-reviewer",
+        "conventional-commit-review"
+      ],
+      "noTaxonomy": [
+        "agent--commit-reviewer",
+        "conventional-commit-review"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--commit-reviewer",
+        "conventional-commit-review"
+      ],
+      "typed": [
+        "agent--commit-reviewer",
+        "conventional-commit-review"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:8",
+      "lang": "it",
+      "prompt": "Assegna a un agente specializzato in React la review del diff sui componenti controllati e sullo stato del form.",
+      "groups": [
+        [
+          "agent--react-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "frontend-a11y",
+        "react-patterns",
+        "agent--commit-reviewer"
+      ],
+      "base": [
+        "frontend-a11y",
+        "react-patterns",
+        "agent--commit-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "frontend-a11y",
+            "status": "partial"
+          },
+          {
+            "name": "react-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "frontend-a11y",
+        "react-patterns",
+        "agent--commit-reviewer"
+      ],
+      "noTaxonomy": [
+        "frontend-a11y",
+        "react-patterns",
+        "agent--commit-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "frontend-a11y",
+        "react-patterns",
+        "agent--commit-reviewer"
+      ],
+      "typed": [
+        "agent--commit-reviewer",
+        "frontend-a11y",
+        "react-patterns"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:9",
+      "lang": "it",
+      "prompt": "Prepara una migrazione delle fatture reversibile con una colonna in più e backfill a piccoli lotti.",
+      "groups": [
+        [
+          "database-migrations"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:10",
+      "lang": "it",
+      "prompt": "Verifica che l'utente possa raggiungere il menu e chiuderlo usando soltanto Tab ed Escape.",
+      "groups": [
+        [
+          "accessibility",
+          "frontend-a11y"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--checkpoint",
+        "laravel-verification",
+        "canary-watch"
+      ],
+      "base": [
+        "cmd--checkpoint",
+        "laravel-verification",
+        "canary-watch"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 199,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--checkpoint",
+        "laravel-verification",
+        "canary-watch"
+      ],
+      "noTaxonomy": [
+        "cmd--checkpoint",
+        "laravel-verification",
+        "canary-watch"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--checkpoint",
+        "laravel-verification",
+        "canary-watch"
+      ],
+      "typed": [
+        "cmd--checkpoint",
+        "laravel-verification",
+        "canary-watch"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:11",
+      "lang": "it",
+      "prompt": "Su Vercel fai partire un job alle 06:00 UTC tutti i lunedì e documenta la configurazione.",
+      "groups": [
+        [
+          "vercel-schedules"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "vercel-functions",
+        "daemons",
+        "django-celery"
+      ],
+      "base": [
+        "vercel-functions",
+        "daemons",
+        "django-celery"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "vercel-functions",
+            "status": "partial"
+          },
+          {
+            "name": "daemons",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "vercel-functions",
+        "daemons",
+        "django-celery"
+      ],
+      "noTaxonomy": [
+        "vercel-functions",
+        "daemons",
+        "django-celery"
+      ],
+      "split": false,
+      "pilot": [
+        "vercel-functions",
+        "daemons",
+        "django-celery"
+      ],
+      "typed": [
+        "vercel-functions",
+        "daemons",
+        "django-celery"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:12",
+      "lang": "it",
+      "prompt": "Su Cloudflare dobbiamo tenere un contatore coerente per ogni stanza con Durable Objects. Prepara un esempio.",
+      "groups": [
+        [
+          "durable-objects"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "durable-objects",
+        "workers-profiling",
+        "exa-search",
+        "agent--docs-lookup",
+        "agent--opensource-forker"
+      ],
+      "base": [
+        "durable-objects",
+        "workers-profiling",
+        "k2"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 210,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "durable-objects",
+        "workers-profiling",
+        "k2"
+      ],
+      "noTaxonomy": [
+        "durable-objects",
+        "workers-profiling",
+        "exa-search",
+        "agent--docs-lookup",
+        "agent--opensource-forker"
+      ],
+      "split": false,
+      "pilot": [
+        "durable-objects",
+        "workers-profiling",
+        "k2"
+      ],
+      "typed": [
+        "durable-objects",
+        "workers-profiling",
+        "k2"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:13",
+      "lang": "it",
+      "prompt": "Registra in un ADR perché abbiamo scelto il polling al posto dei webhook e quali compromessi abbiamo accettato.",
+      "groups": [
+        [
+          "architecture-decision-records"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:14",
+      "lang": "it",
+      "prompt": "Definisci risorse, codici HTTP e paginazione del nuovo contratto REST per le prenotazioni.",
+      "groups": [
+        [
+          "api-design",
+          "contract-first"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:15",
+      "lang": "it",
+      "prompt": "La latenza è raddoppiata. Prepara un benchmark ripetibile per confrontare il p95 prima e dopo la correzione.",
+      "groups": [
+        [
+          "benchmark-optimization-loop",
+          "benchmark"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:16",
+      "lang": "it",
+      "prompt": "Prepara un percorso iniziale per chi entra nel repository: punti di ingresso, moduli chiave e comandi per orientarsi.",
+      "groups": [
+        [
+          "codebase-onboarding",
+          "code-tour"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:17",
+      "lang": "it",
+      "prompt": "Quale comando del catalogo mi fa esaminare una pull request su GitHub prima del merge?",
+      "groups": [
+        [
+          "cmd--review-pr"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "git-workflow",
+        "project-flow-ops",
+        "vercel-cli",
+        "agent--pr-test-analyzer"
+      ],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [
+        "git-workflow",
+        "project-flow-ops",
+        "vercel-cli",
+        "agent--pr-test-analyzer"
+      ],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:18",
+      "lang": "it",
+      "prompt": "Mi serve il comando installato che diagnostica una build Gradle fallita dopo l'aggiornamento del wrapper.",
+      "groups": [
+        [
+          "cmd--gradle-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--auto-update",
+        "mcp-server-patterns",
+        "cmd--orch-change-feature",
+        "agent--react-build-resolver",
+        "agent--network-troubleshooter"
+      ],
+      "base": [
+        "cmd--auto-update",
+        "mcp-server-patterns",
+        "cmd--orch-change-feature",
+        "agent--react-build-resolver",
+        "agent--network-troubleshooter"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 850,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--auto-update",
+        "mcp-server-patterns",
+        "cmd--orch-change-feature",
+        "agent--react-build-resolver",
+        "agent--network-troubleshooter"
+      ],
+      "noTaxonomy": [
+        "cmd--auto-update",
+        "mcp-server-patterns",
+        "cmd--orch-change-feature",
+        "agent--react-build-resolver",
+        "agent--network-troubleshooter"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--auto-update",
+        "mcp-server-patterns",
+        "cmd--orch-change-feature",
+        "agent--react-build-resolver",
+        "agent--network-troubleshooter"
+      ],
+      "typed": [
+        "cmd--auto-update",
+        "cmd--orch-change-feature",
+        "mcp-server-patterns",
+        "agent--react-build-resolver",
+        "agent--network-troubleshooter"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:19",
+      "lang": "it",
+      "prompt": "Usa il comando specializzato per correggere gli errori di compilazione e vet del modulo Go.",
+      "groups": [
+        [
+          "cmd--go-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--go-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "base": [
+        "agent--go-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 1009,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--go-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--go-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--go-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "typed": [
+        "cmd--go-build",
+        "cmd--kotlin-build",
+        "agent--go-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:20",
+      "lang": "it",
+      "prompt": "Suggerisci il comando per rilevare ed eliminare codice morto e import inutilizzati.",
+      "groups": [
+        [
+          "cmd--refactor-clean"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--refactor-cleaner"
+      ],
+      "base": [
+        "agent--refactor-cleaner"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 438,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--refactor-cleaner"
+      ],
+      "noTaxonomy": [
+        "agent--refactor-cleaner"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--refactor-cleaner"
+      ],
+      "typed": [
+        "cmd--refactor-clean",
+        "agent--refactor-cleaner"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:21",
+      "lang": "it",
+      "prompt": "Delega il guasto di compilazione Maven al subagent Java e carica una skill di verifica Spring Boot per la regressione.",
+      "groups": [
+        [
+          "agent--java-build-resolver",
+          "agent--ecc-java-build-resolver"
+        ],
+        [
+          "springboot-tdd",
+          "springboot-verification"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "springboot-verification"
+      ],
+      "base": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "springboot-verification"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 698,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "springboot-verification"
+      ],
+      "noTaxonomy": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "springboot-verification"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--java-build-resolver",
+        "springboot-verification"
+      ],
+      "typed": [
+        "agent--java-build-resolver",
+        "agent--ecc-java-build-resolver",
+        "springboot-verification"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:22",
+      "lang": "it",
+      "prompt": "Affida a un agent PostgreSQL la revisione dell'indice e carica una skill sulle migrazioni reversibili per documentare il rollback.",
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "database-migrations"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "base": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 830,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "noTaxonomy": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ],
+      "typed": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--mle-reviewer"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:23",
+      "lang": "it",
+      "prompt": "Non sistemare la build Gradle. Riporta soltanto la riga che contiene il nome del plugin.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--gradle-build",
+        "cmd--kotlin-build",
+        "agent--ecc-java-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--gradle-build",
+        "cmd--kotlin-build",
+        "agent--ecc-java-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:24",
+      "lang": "it",
+      "prompt": "Nell'invito alla riunione sostituisci «review TypeScript» con «revisione rinviata».",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "agent--ecc-typescript-reviewer",
+        "agent--typescript-reviewer"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--ecc-typescript-reviewer",
+        "agent--typescript-reviewer"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:25",
+      "lang": "it",
+      "prompt": "Ho scritto che la migrazione era già finita o che doveva ancora partire?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:26",
+      "lang": "it",
+      "prompt": "Metti in ordine alfabetico queste etichette: agent, comando, skill, test, Docker.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "docker-patterns",
+        "cmd--orch-fix-defect",
+        "cmd--orch-refine-code",
+        "agent--e2e-runner",
+        "agent--tdd-guide"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "docker-patterns",
+        "cmd--orch-fix-defect",
+        "cmd--orch-refine-code",
+        "agent--e2e-runner",
+        "agent--tdd-guide"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:27",
+      "lang": "it",
+      "prompt": "Rendi più gentile la frase «correggi subito la build Java».",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver",
+        "agent--ecc-build-error-resolver"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver",
+        "agent--ecc-build-error-resolver"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:28",
+      "lang": "it",
+      "prompt": "Come si traduce «rilascio di emergenza» in inglese?",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "canary-watch",
+        "django-verification"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "canary-watch",
+        "django-verification"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:29",
+      "lang": "it",
+      "prompt": "Trascrivi il numero della pull request visibile nella schermata.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--prp-pr",
+        "agent--pr-test-analyzer",
+        "project-flow-ops"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--prp-pr",
+        "agent--pr-test-analyzer",
+        "project-flow-ops"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:30",
+      "lang": "it",
+      "prompt": "Fai una riga di riepilogo del messaggio precedente e cita le parole cron e Vercel.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "vercel-schedules",
+        "vercel-functions"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "vercel-schedules",
+        "vercel-functions"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:31",
+      "lang": "it",
+      "prompt": "Cambia il titolo da «Gradle Debug Session» a «Riunione di giovedì».",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:32",
+      "lang": "it",
+      "prompt": "Il mio collega ha nominato una skill REST durante il pranzo. Scrivi solo «ricevuto».",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--jira"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--jira"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:33",
+      "lang": "it",
+      "prompt": "Quanto fa il 18 per cento di 340?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:34",
+      "lang": "it",
+      "prompt": "Duplicami la seconda frase di questo paragrafo su Cloudflare Durable Objects.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "durable-objects",
+        "workers-profiling",
+        "k2"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "durable-objects",
+        "workers-profiling",
+        "k2"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:35",
+      "lang": "en",
+      "prompt": "Ask the TypeScript subagent to review unsafe narrowing in the staged async handler.",
+      "groups": [
+        [
+          "agent--typescript-reviewer",
+          "agent--ecc-typescript-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "typescript-patterns",
+        "fastapi-patterns",
+        "agent--typescript-reviewer",
+        "agent--commit-reviewer"
+      ],
+      "base": [
+        "agent--typescript-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 468,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--typescript-reviewer"
+      ],
+      "noTaxonomy": [
+        "typescript-patterns",
+        "fastapi-patterns",
+        "agent--typescript-reviewer",
+        "agent--commit-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--typescript-reviewer"
+      ],
+      "typed": [
+        "agent--typescript-reviewer",
+        "agent--commit-reviewer"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:36",
+      "lang": "en",
+      "prompt": "Delegate review of the PostgreSQL partial index and execution plan to a specialist agent.",
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--marketing-campaign",
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--seo-specialist"
+      ],
+      "base": [
+        "agent--database-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 479,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--database-reviewer"
+      ],
+      "noTaxonomy": [
+        "cmd--marketing-campaign",
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--seo-specialist"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--database-reviewer"
+      ],
+      "typed": [
+        "agent--database-reviewer",
+        "agent--seo-specialist"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:37",
+      "lang": "en",
+      "prompt": "Ask the Playwright agent to reproduce a cart losing an item after refresh across two browser tabs.",
+      "groups": [
+        [
+          "agent--e2e-runner"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "browser-qa",
+        "benchmark",
+        "agent--e2e-runner"
+      ],
+      "base": [
+        "agent--e2e-runner"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 513,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--e2e-runner"
+      ],
+      "noTaxonomy": [
+        "browser-qa",
+        "benchmark",
+        "agent--e2e-runner"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--e2e-runner"
+      ],
+      "typed": [
+        "agent--e2e-runner"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:38",
+      "lang": "en",
+      "prompt": "Delegate the failing Maven reactor to the Java build agent. The parent POM cannot be resolved.",
+      "groups": [
+        [
+          "agent--java-build-resolver",
+          "agent--ecc-java-build-resolver"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "base": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 661,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "typed": [
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:39",
+      "lang": "en",
+      "prompt": "Plan a reversible schema migration with a backfill in small batches and an explicit rollback point.",
+      "groups": [
+        [
+          "database-migrations"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "database-migrations",
+        "agent--homelab-architect"
+      ],
+      "base": [
+        "database-migrations",
+        "agent--homelab-architect"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "database-migrations",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8859,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "database-migrations",
+        "agent--homelab-architect"
+      ],
+      "noTaxonomy": [
+        "database-migrations",
+        "agent--homelab-architect"
+      ],
+      "split": false,
+      "pilot": [
+        "database-migrations",
+        "agent--homelab-architect"
+      ],
+      "typed": [
+        "database-migrations",
+        "agent--homelab-architect"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:40",
+      "lang": "en",
+      "prompt": "Write an ADR documenting the polling versus webhook choice and its trade-offs.",
+      "groups": [
+        [
+          "architecture-decision-records"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "architecture-decision-records",
+        "change-impact",
+        "docs-governance"
+      ],
+      "base": [
+        "architecture-decision-records",
+        "change-impact",
+        "docs-governance"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "architecture-decision-records",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 7274,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "architecture-decision-records",
+        "change-impact",
+        "docs-governance"
+      ],
+      "noTaxonomy": [
+        "architecture-decision-records",
+        "change-impact",
+        "docs-governance"
+      ],
+      "split": false,
+      "pilot": [
+        "architecture-decision-records",
+        "change-impact",
+        "docs-governance"
+      ],
+      "typed": [
+        "architecture-decision-records",
+        "change-impact",
+        "docs-governance"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:41",
+      "lang": "en",
+      "prompt": "Verify that the menu can be reached and closed with just Tab and Escape, including focus restoration.",
+      "groups": [
+        [
+          "accessibility",
+          "frontend-a11y"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "frontend-a11y",
+        "agent-runtime-gateway-smoke-test"
+      ],
+      "base": [
+        "frontend-a11y",
+        "agent-runtime-gateway-smoke-test"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 186,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "frontend-a11y",
+        "agent-runtime-gateway-smoke-test"
+      ],
+      "noTaxonomy": [
+        "frontend-a11y",
+        "agent-runtime-gateway-smoke-test"
+      ],
+      "split": false,
+      "pilot": [
+        "frontend-a11y",
+        "agent-runtime-gateway-smoke-test"
+      ],
+      "typed": [
+        "frontend-a11y",
+        "agent-runtime-gateway-smoke-test"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:42",
+      "lang": "en",
+      "prompt": "Write the Kubernetes readiness and startup probes for a service with a slow initialization.",
+      "groups": [
+        [
+          "kubernetes-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "kubernetes-patterns",
+        "vercel-tracing",
+        "nextjs-turbopack"
+      ],
+      "base": [
+        "kubernetes-patterns",
+        "vercel-tracing",
+        "nextjs-turbopack"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "kubernetes-patterns",
+            "status": "partial"
+          },
+          {
+            "name": "vercel-tracing",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kubernetes-patterns",
+        "vercel-tracing",
+        "nextjs-turbopack"
+      ],
+      "noTaxonomy": [
+        "kubernetes-patterns",
+        "vercel-tracing",
+        "nextjs-turbopack"
+      ],
+      "split": false,
+      "pilot": [
+        "kubernetes-patterns",
+        "vercel-tracing",
+        "nextjs-turbopack"
+      ],
+      "typed": [
+        "kubernetes-patterns",
+        "vercel-tracing",
+        "nextjs-turbopack"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:43",
+      "lang": "en",
+      "prompt": "Find the installed command for reviewing a GitHub pull request before merge.",
+      "groups": [
+        [
+          "cmd--review-pr"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "git-workflow",
+        "vercel-cli",
+        "project-flow-ops",
+        "agent--pr-test-analyzer"
+      ],
+      "base": [
+        "cmd--issue-review",
+        "cmd--orch-review"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 168,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--issue-review",
+        "cmd--orch-review"
+      ],
+      "noTaxonomy": [
+        "git-workflow",
+        "vercel-cli",
+        "project-flow-ops",
+        "agent--pr-test-analyzer"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--issue-review",
+        "cmd--orch-review"
+      ],
+      "typed": [
+        "cmd--issue-review",
+        "cmd--orch-review"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:44",
+      "lang": "en",
+      "prompt": "Use the dedicated installed command to fix Go compile and vet failures.",
+      "groups": [
+        [
+          "cmd--go-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--go-build-resolver",
+        "agent--swift-build-resolver",
+        "agent--dart-build-resolver"
+      ],
+      "base": [
+        "agent--go-build-resolver",
+        "agent--swift-build-resolver",
+        "agent--dart-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 986,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--go-build-resolver",
+        "agent--swift-build-resolver",
+        "agent--dart-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--go-build-resolver",
+        "agent--swift-build-resolver",
+        "agent--dart-build-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--go-build-resolver",
+        "agent--swift-build-resolver",
+        "agent--dart-build-resolver"
+      ],
+      "typed": [
+        "cmd--react-build",
+        "cmd--go-build",
+        "agent--go-build-resolver",
+        "agent--swift-build-resolver",
+        "agent--dart-build-resolver"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:45",
+      "lang": "en",
+      "prompt": "Delegate index review to a PostgreSQL agent and load a reversible migration skill to plan rollback.",
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "database-migrations"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ],
+      "base": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "database-migrations",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 9165,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ],
+      "noTaxonomy": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--database-reviewer",
+        "database-migrations"
+      ],
+      "typed": [
+        "database-migrations",
+        "agent--database-reviewer",
+        "agent--homelab-architect"
+      ]
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:46",
+      "lang": "en",
+      "prompt": "Do not fix the Gradle build. Copy the sentence that contains the plugin name.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--gradle-build",
+        "cmd--kotlin-build",
+        "agent--kotlin-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--gradle-build",
+        "cmd--kotlin-build",
+        "agent--kotlin-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:47",
+      "lang": "en",
+      "prompt": "Replace “TypeScript review” with “meeting moved” in the title.",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:48",
+      "lang": "en",
+      "prompt": "Translate “the build needs a Java upgrade” into Italian.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "visa-doc-translate",
+        "product-capability",
+        "quarkus-verification"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "visa-doc-translate",
+        "product-capability",
+        "quarkus-verification"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:49",
+      "lang": "en",
+      "prompt": "Put these labels in alphabetical order: agent, command, skill, test, Docker.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "docker-patterns",
+        "godot-testing",
+        "cmd--orch-fix-defect",
+        "agent--e2e-runner",
+        "agent--tdd-guide"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "docker-patterns",
+        "godot-testing",
+        "cmd--orch-fix-defect",
+        "agent--e2e-runner",
+        "agent--tdd-guide"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:50",
+      "lang": "en",
+      "prompt": "Did I say the migration was done or still pending?",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--prune"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--prune"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:51",
+      "lang": "en",
+      "prompt": "Transcribe the number of the pull request from the screenshot.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--prp-pr",
+        "agent--pr-test-analyzer",
+        "project-flow-ops"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--prp-pr",
+        "agent--pr-test-analyzer",
+        "project-flow-ops"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:52",
+      "lang": "en",
+      "prompt": "Repeat the second sentence of the note about Durable Objects.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "durable-objects",
+        "workers-profiling"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "durable-objects",
+        "workers-profiling"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "retrieval-combinations/02_confirm/cases:53",
+      "lang": "en",
+      "prompt": "How much is 18 percent of 340?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:1",
+      "lang": "it",
+      "prompt": "Delega a chi revisiona Kotlin il controllo della cancellazione delle coroutine nel diff Android.",
+      "groups": [
+        [
+          "agent--kotlin-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--kotlin-reviewer",
+        "kotlin-coroutines-flows",
+        "kotlin-testing"
+      ],
+      "base": [
+        "agent--kotlin-reviewer",
+        "cmd--kotlin-review"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--kotlin-review",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4163,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--kotlin-reviewer",
+        "cmd--kotlin-review"
+      ],
+      "noTaxonomy": [
+        "agent--kotlin-reviewer",
+        "kotlin-coroutines-flows",
+        "kotlin-testing"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--kotlin-reviewer",
+        "cmd--kotlin-review"
+      ],
+      "typed": [
+        "agent--kotlin-reviewer",
+        "cmd--kotlin-review"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:2",
+      "lang": "it",
+      "prompt": "Il linker di Xcode fallisce dopo aver aggiunto un package Swift. Serve un subagent che rimetta in piedi la build.",
+      "groups": [
+        [
+          "agent--swift-build-resolver"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--swift-build-resolver",
+        "agent--react-build-resolver",
+        "agent--cpp-build-resolver"
+      ],
+      "base": [
+        "agent--swift-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 458,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--swift-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--swift-build-resolver",
+        "agent--react-build-resolver",
+        "agent--cpp-build-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--swift-build-resolver"
+      ],
+      "typed": [
+        "agent--swift-build-resolver",
+        "agent--react-build-resolver"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:3",
+      "lang": "it",
+      "prompt": "Affida la revisione del servizio FastAPI a uno specialista, soprattutto dependency injection e validazione Pydantic.",
+      "groups": [
+        [
+          "agent--fastapi-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "fastapi-patterns",
+        "agent--fastapi-reviewer",
+        "cmd--fastapi-review"
+      ],
+      "base": [
+        "agent--fastapi-reviewer",
+        "cmd--fastapi-review"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--fastapi-review",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 1508,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--fastapi-reviewer",
+        "cmd--fastapi-review"
+      ],
+      "noTaxonomy": [
+        "fastapi-patterns",
+        "agent--fastapi-reviewer",
+        "cmd--fastapi-review"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--fastapi-reviewer",
+        "cmd--fastapi-review"
+      ],
+      "typed": [
+        "agent--fastapi-reviewer",
+        "cmd--fastapi-review"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:4",
+      "lang": "it",
+      "prompt": "Chiedi al subagent Go una review delle goroutine che restano appese dopo la chiusura del canale.",
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:5",
+      "lang": "it",
+      "prompt": "Vorrei delegare la semplificazione del codice duplicato a uno specialista del refactoring.",
+      "groups": [
+        [
+          "agent--code-simplifier",
+          "agent--refactor-cleaner"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--code-simplifier",
+        "cmd--review-pr"
+      ],
+      "base": [
+        "agent--code-simplifier",
+        "cmd--review-pr"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 412,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--code-simplifier",
+        "cmd--review-pr"
+      ],
+      "noTaxonomy": [
+        "agent--code-simplifier",
+        "cmd--review-pr"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--code-simplifier",
+        "cmd--review-pr"
+      ],
+      "typed": [
+        "agent--code-simplifier",
+        "cmd--review-pr"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:6",
+      "lang": "it",
+      "prompt": "Usa il comando ECC che esegue i test dei widget Flutter e controlla la copertura.",
+      "groups": [
+        [
+          "cmd--flutter-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "dart-flutter-patterns",
+        "cmd--flutter-test",
+        "agent--flutter-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "base": [
+        "cmd--flutter-test"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--flutter-test",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4084,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--flutter-test"
+      ],
+      "noTaxonomy": [
+        "dart-flutter-patterns",
+        "cmd--flutter-test",
+        "agent--flutter-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--flutter-test"
+      ],
+      "typed": [
+        "cmd--flutter-test",
+        "cmd--flutter-review"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:7",
+      "lang": "it",
+      "prompt": "Cerco il comando per esportare gli instinct che ho raccolto e condividerli con il team.",
+      "groups": [
+        [
+          "cmd--instinct-export"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "competitive-report-structure",
+        "skill-scout",
+        "scientific-thinking-literature-review"
+      ],
+      "base": [
+        "competitive-report-structure",
+        "skill-scout",
+        "scientific-thinking-literature-review"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 231,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "competitive-report-structure",
+        "skill-scout",
+        "scientific-thinking-literature-review"
+      ],
+      "noTaxonomy": [
+        "competitive-report-structure",
+        "skill-scout",
+        "scientific-thinking-literature-review"
+      ],
+      "split": false,
+      "pilot": [
+        "competitive-report-structure",
+        "skill-scout",
+        "scientific-thinking-literature-review"
+      ],
+      "typed": [
+        "competitive-report-structure",
+        "skill-scout",
+        "scientific-thinking-literature-review"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:8",
+      "lang": "it",
+      "prompt": "Mi trovi il comando che rigenera le mappe del codice dopo lo spostamento dei moduli?",
+      "groups": [
+        [
+          "cmd--update-codemaps"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--Explore",
+        "agent--ecc-code-reviewer",
+        "skill-scout"
+      ],
+      "base": [
+        "agent--Explore",
+        "agent--ecc-code-reviewer",
+        "skill-scout"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 496,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--Explore",
+        "agent--ecc-code-reviewer",
+        "skill-scout"
+      ],
+      "noTaxonomy": [
+        "agent--Explore",
+        "agent--ecc-code-reviewer",
+        "skill-scout"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--Explore",
+        "agent--ecc-code-reviewer",
+        "skill-scout"
+      ],
+      "typed": [
+        "agent--Explore",
+        "agent--ecc-code-reviewer",
+        "skill-scout"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:9",
+      "lang": "it",
+      "prompt": "Qual è il comando di review per codice Rust con problemi di ownership e borrowing?",
+      "groups": [
+        [
+          "cmd--rust-review"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--rust-review",
+        "rust-patterns",
+        "agent--rust-reviewer",
+        "agent--rust-build-resolver"
+      ],
+      "base": [
+        "cmd--rust-review"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--rust-review",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4124,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--rust-review"
+      ],
+      "noTaxonomy": [
+        "cmd--rust-review",
+        "rust-patterns",
+        "agent--rust-reviewer",
+        "agent--rust-build-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--rust-review"
+      ],
+      "typed": [
+        "cmd--rust-review",
+        "cmd--rust-build"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:10",
+      "lang": "it",
+      "prompt": "La cache Redis continua a crescere. Scegliamo TTL ed eviction policy per le chiavi usate dalle sessioni.",
+      "groups": [
+        [
+          "redis-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "continuous-learning-v2",
+        "continuous-learning",
+        "cmd--learn"
+      ],
+      "base": [
+        "redis-patterns"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 141,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "redis-patterns"
+      ],
+      "noTaxonomy": [
+        "continuous-learning-v2",
+        "continuous-learning",
+        "cmd--learn"
+      ],
+      "split": false,
+      "pilot": [
+        "redis-patterns"
+      ],
+      "typed": [
+        "redis-patterns"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:11",
+      "lang": "it",
+      "prompt": "I task Celery del progetto Django vengono eseguiti due volte dopo un retry. Come li rendo idempotenti?",
+      "groups": [
+        [
+          "django-celery"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "django-celery",
+        "agent--django-reviewer"
+      ],
+      "base": [
+        "django-celery",
+        "agent--django-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "django-celery",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8906,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "django-celery",
+        "agent--django-reviewer"
+      ],
+      "noTaxonomy": [
+        "django-celery",
+        "agent--django-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "django-celery",
+        "agent--django-reviewer"
+      ],
+      "typed": [
+        "django-celery",
+        "agent--django-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:12",
+      "lang": "it",
+      "prompt": "Mi serve una skill per passare da callback a Flow con cancellazione strutturata nelle coroutine Kotlin.",
+      "groups": [
+        [
+          "kotlin-coroutines-flows"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "kotlin-coroutines-flows",
+        "kotlin-testing",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ],
+      "base": [
+        "kotlin-coroutines-flows",
+        "kotlin-testing",
+        "kotlin-patterns"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 207,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kotlin-coroutines-flows",
+        "kotlin-testing",
+        "kotlin-patterns"
+      ],
+      "noTaxonomy": [
+        "kotlin-coroutines-flows",
+        "kotlin-testing",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "kotlin-coroutines-flows",
+        "kotlin-testing",
+        "kotlin-patterns"
+      ],
+      "typed": [
+        "kotlin-coroutines-flows",
+        "kotlin-testing",
+        "kotlin-patterns"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:13",
+      "lang": "it",
+      "prompt": "Organizza i moduli Terraform e lo state remoto per due ambienti distinti.",
+      "groups": [
+        [
+          "terraform-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "terraform-patterns"
+      ],
+      "base": [
+        "terraform-patterns"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 145,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "terraform-patterns"
+      ],
+      "noTaxonomy": [
+        "terraform-patterns"
+      ],
+      "split": false,
+      "pilot": [
+        "terraform-patterns"
+      ],
+      "typed": [
+        "terraform-patterns"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:14",
+      "lang": "it",
+      "prompt": "Delega la review della concorrenza al subagent Go e suggerisci il comando dedicato ai test del modulo Go.",
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ],
+        [
+          "cmd--go-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "typescript-patterns",
+        "product-lens",
+        "cmd--go-test",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "base": [
+        "typescript-patterns",
+        "product-lens",
+        "cmd--go-test",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 639,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "typescript-patterns",
+        "product-lens",
+        "cmd--go-test",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "noTaxonomy": [
+        "typescript-patterns",
+        "product-lens",
+        "cmd--go-test",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "split": true,
+      "pilot": [
+        "typescript-patterns",
+        "product-lens",
+        "cmd--go-test",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "typed": [
+        "typescript-patterns",
+        "product-lens",
+        "cmd--go-test",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:15",
+      "lang": "it",
+      "prompt": "In questa frase cambia «Kotlin review» in «riunione del lunedì».",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:16",
+      "lang": "it",
+      "prompt": "Il relatore ha detto Redis o Radis? Puoi riascoltare l'audio?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:17",
+      "lang": "it",
+      "prompt": "Dammi soltanto il numero di lettere della parola Terraform.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "terraform-patterns"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "terraform-patterns"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:18",
+      "lang": "it",
+      "prompt": "Traduci il titolo «Rust ownership review» per la slide.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--rust-review",
+        "rust-patterns",
+        "agent--rust-reviewer"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--rust-review",
+        "rust-patterns",
+        "agent--rust-reviewer"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:19",
+      "lang": "it",
+      "prompt": "Il treno delle diciassette ferma anche a Parma?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:20",
+      "lang": "it",
+      "prompt": "Metti tra virgolette il nome del comando Flutter che ho appena scritto.",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:21",
+      "lang": "it",
+      "prompt": "Copiami solo la seconda riga del messaggio sulle coroutine Kotlin.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "kotlin-testing",
+        "cmd--kotlin-review",
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kotlin-testing",
+        "cmd--kotlin-review",
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:22",
+      "lang": "it",
+      "prompt": "Quante vocali ci sono in «contenitore Docker»?",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "deployment-patterns"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "deployment-patterns"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:23",
+      "lang": "en",
+      "prompt": "Delegate the broken C++ CMake build to a specialist who can untangle the linker errors.",
+      "groups": [
+        [
+          "agent--cpp-build-resolver"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--cpp-build-resolver",
+        "cmd--cpp-build"
+      ],
+      "base": [
+        "agent--cpp-build-resolver",
+        "cmd--cpp-build"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--cpp-build",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4541,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--cpp-build-resolver",
+        "cmd--cpp-build"
+      ],
+      "noTaxonomy": [
+        "agent--cpp-build-resolver",
+        "cmd--cpp-build"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--cpp-build-resolver",
+        "cmd--cpp-build"
+      ],
+      "typed": [
+        "agent--cpp-build-resolver",
+        "cmd--cpp-build"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:24",
+      "lang": "en",
+      "prompt": "Ask a Vue subagent to review the watcher cleanup in our composition API component.",
+      "groups": [
+        [
+          "agent--vue-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "vue-patterns",
+        "agent--vue-reviewer",
+        "cmd--vue-review"
+      ],
+      "base": [
+        "agent--vue-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 520,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--vue-reviewer"
+      ],
+      "noTaxonomy": [
+        "vue-patterns",
+        "agent--vue-reviewer",
+        "cmd--vue-review"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--vue-reviewer"
+      ],
+      "typed": [
+        "agent--vue-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:25",
+      "lang": "en",
+      "prompt": "Have a Python subagent review this change to generators and context managers.",
+      "groups": [
+        [
+          "agent--python-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "iterative-retrieval",
+        "wrangler",
+        "skill-stocktake",
+        "agent--python-reviewer"
+      ],
+      "base": [
+        "agent--python-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 410,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--python-reviewer"
+      ],
+      "noTaxonomy": [
+        "iterative-retrieval",
+        "wrangler",
+        "skill-stocktake",
+        "agent--python-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--python-reviewer"
+      ],
+      "typed": [
+        "agent--python-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:26",
+      "lang": "en",
+      "prompt": "Which installed command runs Kotlin tests for the Gradle module and checks coverage?",
+      "groups": [
+        [
+          "cmd--kotlin-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "kotlin-testing",
+        "springboot-verification",
+        "ecc-guide",
+        "agent--kotlin-build-resolver"
+      ],
+      "base": [
+        "kotlin-testing",
+        "springboot-verification",
+        "ecc-guide",
+        "agent--kotlin-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "kotlin-testing",
+            "status": "partial"
+          },
+          {
+            "name": "springboot-verification",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kotlin-testing",
+        "springboot-verification",
+        "ecc-guide",
+        "agent--kotlin-build-resolver"
+      ],
+      "noTaxonomy": [
+        "kotlin-testing",
+        "springboot-verification",
+        "ecc-guide",
+        "agent--kotlin-build-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "kotlin-testing",
+        "springboot-verification",
+        "ecc-guide",
+        "agent--kotlin-build-resolver"
+      ],
+      "typed": [
+        "cmd--kotlin-test",
+        "cmd--kotlin-build",
+        "kotlin-testing",
+        "springboot-verification",
+        "ecc-guide"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:27",
+      "lang": "en",
+      "prompt": "Use the command that imports a teammate's exported instincts into this project.",
+      "groups": [
+        [
+          "cmd--instinct-import"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--instinct-import",
+        "cmd--instinct-export",
+        "cmd--prune"
+      ],
+      "base": [
+        "cmd--instinct-import",
+        "cmd--instinct-export",
+        "cmd--prune"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--instinct-import",
+            "status": "full"
+          },
+          {
+            "name": "cmd--instinct-export",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4877,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--instinct-import",
+        "cmd--instinct-export",
+        "cmd--prune"
+      ],
+      "noTaxonomy": [
+        "cmd--instinct-import",
+        "cmd--instinct-export",
+        "cmd--prune"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--instinct-import",
+        "cmd--instinct-export",
+        "cmd--prune"
+      ],
+      "typed": [
+        "cmd--instinct-import",
+        "cmd--instinct-export",
+        "cmd--prune"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:28",
+      "lang": "en",
+      "prompt": "Find the command to refresh project documentation after the API changed.",
+      "groups": [
+        [
+          "cmd--update-docs"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "change-impact",
+        "cf-cli",
+        "module-regression",
+        "agent--doc-updater"
+      ],
+      "base": [
+        "change-impact",
+        "cf-cli",
+        "module-regression",
+        "agent--doc-updater"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "change-impact",
+            "status": "full"
+          },
+          {
+            "name": "cf-cli",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "change-impact",
+        "cf-cli",
+        "module-regression",
+        "agent--doc-updater"
+      ],
+      "noTaxonomy": [
+        "change-impact",
+        "cf-cli",
+        "module-regression",
+        "agent--doc-updater"
+      ],
+      "split": false,
+      "pilot": [
+        "change-impact",
+        "cf-cli",
+        "module-regression",
+        "agent--doc-updater"
+      ],
+      "typed": [
+        "change-impact",
+        "cf-cli",
+        "module-regression",
+        "agent--doc-updater"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:29",
+      "lang": "en",
+      "prompt": "Slim down our Docker image with a multi-stage build and fix the compose healthcheck.",
+      "groups": [
+        [
+          "docker-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "docker-patterns",
+        "platform-factory",
+        "recsys-pipeline-architect"
+      ],
+      "base": [
+        "docker-patterns",
+        "platform-factory",
+        "recsys-pipeline-architect"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "docker-patterns",
+            "status": "partial"
+          },
+          {
+            "name": "platform-factory",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "docker-patterns",
+        "platform-factory",
+        "recsys-pipeline-architect"
+      ],
+      "noTaxonomy": [
+        "docker-patterns",
+        "platform-factory",
+        "recsys-pipeline-architect"
+      ],
+      "split": false,
+      "pilot": [
+        "docker-patterns",
+        "platform-factory",
+        "recsys-pipeline-architect"
+      ],
+      "typed": [
+        "docker-patterns",
+        "platform-factory",
+        "recsys-pipeline-architect"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:30",
+      "lang": "en",
+      "prompt": "I need a skill on building reusable pytest fixtures and parametrizing the integration suite.",
+      "groups": [
+        [
+          "python-testing"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "python-testing"
+      ],
+      "base": [
+        "python-testing"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "python-testing",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8571,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "python-testing"
+      ],
+      "noTaxonomy": [
+        "python-testing"
+      ],
+      "split": false,
+      "pilot": [
+        "python-testing"
+      ],
+      "typed": [
+        "python-testing"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:31",
+      "lang": "en",
+      "prompt": "Rewrite this query using Kotlin Exposed DSL and manage the enclosing transaction.",
+      "groups": [
+        [
+          "kotlin-exposed-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "kotlin-exposed-patterns"
+      ],
+      "base": [
+        "kotlin-exposed-patterns"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "kotlin-exposed-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8607,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kotlin-exposed-patterns"
+      ],
+      "noTaxonomy": [
+        "kotlin-exposed-patterns"
+      ],
+      "split": false,
+      "pilot": [
+        "kotlin-exposed-patterns"
+      ],
+      "typed": [
+        "kotlin-exposed-patterns"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:32",
+      "lang": "en",
+      "prompt": "Ask a Rust subagent to review ownership and suggest the installed command that runs the Rust test suite.",
+      "groups": [
+        [
+          "agent--rust-reviewer"
+        ],
+        [
+          "cmd--rust-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "godot-testing",
+        "offload-to-sandbox",
+        "nasiko-control-plane",
+        "agent--rust-reviewer",
+        "agent--e2e-runner"
+      ],
+      "base": [
+        "agent--rust-reviewer",
+        "cmd--rust-test"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 427,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--rust-reviewer",
+        "cmd--rust-test"
+      ],
+      "noTaxonomy": [
+        "godot-testing",
+        "offload-to-sandbox",
+        "nasiko-control-plane",
+        "agent--rust-reviewer",
+        "agent--e2e-runner"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--rust-reviewer",
+        "cmd--rust-test"
+      ],
+      "typed": [
+        "agent--rust-reviewer",
+        "cmd--rust-test"
+      ]
+    },
+    {
+      "id": "selection-agreement/confirmation:33",
+      "lang": "en",
+      "prompt": "Spell the word Kubernetes backwards.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "kubernetes-patterns"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kubernetes-patterns"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:34",
+      "lang": "en",
+      "prompt": "Rewrite the title “Django Celery retries” as a question.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "django-celery"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "django-celery"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:35",
+      "lang": "en",
+      "prompt": "What day of the week was my Docker meeting?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:36",
+      "lang": "en",
+      "prompt": "Copy the first line of the note about Terraform modules.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "terraform-patterns",
+        "brand-voice",
+        "agent--opensource-forker"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "terraform-patterns",
+        "brand-voice",
+        "agent--opensource-forker"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:37",
+      "lang": "en",
+      "prompt": "Is Redis written in capitals on the cover of my book?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/confirmation:38",
+      "lang": "en",
+      "prompt": "Convert 42 minutes to seconds.",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/compound:1",
+      "lang": "it",
+      "prompt": "Delega il controllo del diff Kotlin al subagent e suggerisci il comando che lancia i test Kotlin.",
+      "groups": [
+        [
+          "agent--kotlin-reviewer"
+        ],
+        [
+          "cmd--kotlin-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "verification-loop",
+        "kotlin-testing",
+        "change-impact",
+        "agent--commit-reviewer",
+        "agent--fastapi-reviewer"
+      ],
+      "base": [
+        "verification-loop",
+        "kotlin-testing",
+        "change-impact",
+        "agent--commit-reviewer",
+        "agent--fastapi-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "verification-loop",
+            "status": "full"
+          },
+          {
+            "name": "kotlin-testing",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "verification-loop",
+        "kotlin-testing",
+        "change-impact",
+        "agent--commit-reviewer",
+        "agent--fastapi-reviewer"
+      ],
+      "noTaxonomy": [
+        "verification-loop",
+        "kotlin-testing",
+        "change-impact",
+        "agent--commit-reviewer",
+        "agent--fastapi-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--commit-reviewer",
+        "cmd--kotlin-test"
+      ],
+      "typed": [
+        "verification-loop",
+        "kotlin-testing",
+        "change-impact",
+        "agent--commit-reviewer",
+        "agent--fastapi-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:2",
+      "lang": "it",
+      "prompt": "Affida l'errore di compilazione Cargo al subagent Rust e indicami il comando per la review Rust prima del merge.",
+      "groups": [
+        [
+          "agent--rust-build-resolver"
+        ],
+        [
+          "cmd--rust-review"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--rust-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "base": [
+        "agent--rust-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 1042,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--rust-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--rust-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--rust-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ],
+      "typed": [
+        "agent--rust-build-resolver",
+        "agent--react-build-resolver",
+        "agent--kotlin-build-resolver"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:3",
+      "lang": "it",
+      "prompt": "Chiedi al subagent Django di revisionare il middleware, poi carica una skill per i task Celery in Django.",
+      "groups": [
+        [
+          "agent--django-reviewer"
+        ],
+        [
+          "django-celery"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "base": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "django-celery",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8596,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "noTaxonomy": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "split": true,
+      "pilot": [
+        "django-celery",
+        "django-patterns"
+      ],
+      "typed": [
+        "django-celery",
+        "django-patterns"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:4",
+      "lang": "it",
+      "prompt": "Carica una skill sui container Docker e delega a un subagent la revisione del codice Python nel worker.",
+      "groups": [
+        [
+          "docker-patterns"
+        ],
+        [
+          "agent--python-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "vercel-functions",
+        "platform-factory",
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "base": [
+        "vercel-functions",
+        "platform-factory",
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "vercel-functions",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8941,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "vercel-functions",
+        "platform-factory",
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "noTaxonomy": [
+        "vercel-functions",
+        "platform-factory",
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "docker-patterns",
+        "agent--python-reviewer"
+      ],
+      "typed": [
+        "vercel-functions",
+        "platform-factory",
+        "docker-patterns",
+        "agent--python-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:5",
+      "lang": "it",
+      "prompt": "Trova il comando ECC di build per Flutter e chiedi al subagent Flutter di revisionare il widget.",
+      "groups": [
+        [
+          "cmd--flutter-build"
+        ],
+        [
+          "agent--flutter-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--flutter-review",
+        "dart-flutter-patterns",
+        "flutter-dart-code-review",
+        "agent--flutter-reviewer",
+        "agent--ecc-code-reviewer"
+      ],
+      "base": [
+        "cmd--flutter-review",
+        "dart-flutter-patterns",
+        "flutter-dart-code-review",
+        "agent--flutter-reviewer",
+        "agent--ecc-code-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--flutter-review",
+            "status": "full"
+          },
+          {
+            "name": "dart-flutter-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--flutter-review",
+        "dart-flutter-patterns",
+        "flutter-dart-code-review",
+        "agent--flutter-reviewer",
+        "agent--ecc-code-reviewer"
+      ],
+      "noTaxonomy": [
+        "cmd--flutter-review",
+        "dart-flutter-patterns",
+        "flutter-dart-code-review",
+        "agent--flutter-reviewer",
+        "agent--ecc-code-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "cmd--flutter-review",
+        "dart-flutter-patterns",
+        "flutter-dart-code-review",
+        "agent--flutter-reviewer",
+        "agent--ecc-code-reviewer"
+      ],
+      "typed": [
+        "cmd--flutter-review",
+        "dart-flutter-patterns",
+        "flutter-dart-code-review",
+        "agent--flutter-reviewer",
+        "agent--ecc-code-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:6",
+      "lang": "it",
+      "prompt": "Seleziona una skill sulla cache Redis e usa il comando ECC per i test Go del servizio.",
+      "groups": [
+        [
+          "redis-patterns"
+        ],
+        [
+          "cmd--go-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "quarkus-tdd",
+        "fastapi-patterns",
+        "docker-patterns",
+        "agent--ecc-tdd-guide",
+        "agent--e2e-runner"
+      ],
+      "base": [
+        "quarkus-tdd",
+        "fastapi-patterns",
+        "docker-patterns",
+        "agent--ecc-tdd-guide",
+        "agent--e2e-runner"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 709,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "quarkus-tdd",
+        "fastapi-patterns",
+        "docker-patterns",
+        "agent--ecc-tdd-guide",
+        "agent--e2e-runner"
+      ],
+      "noTaxonomy": [
+        "quarkus-tdd",
+        "fastapi-patterns",
+        "docker-patterns",
+        "agent--ecc-tdd-guide",
+        "agent--e2e-runner"
+      ],
+      "split": true,
+      "pilot": [
+        "redis-patterns",
+        "cmd--go-test"
+      ],
+      "typed": [
+        "quarkus-tdd",
+        "fastapi-patterns",
+        "docker-patterns",
+        "agent--ecc-tdd-guide",
+        "agent--e2e-runner"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:7",
+      "lang": "it",
+      "prompt": "Leggi a voce alta questa frase: «carica una skill su Redis e usa il comando Go».",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/compound:8",
+      "lang": "it",
+      "prompt": "Nella nota «chiedi al subagent Python e trova il comando per i test» quante parole ci sono?",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "e2e-testing",
+        "godot-testing",
+        "python-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "base": [
+        "e2e-testing",
+        "godot-testing",
+        "python-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 647,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "e2e-testing",
+        "godot-testing",
+        "python-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "noTaxonomy": [
+        "e2e-testing",
+        "godot-testing",
+        "python-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "split": false,
+      "pilot": [
+        "e2e-testing",
+        "godot-testing",
+        "python-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "typed": [
+        "e2e-testing",
+        "godot-testing",
+        "python-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:9",
+      "lang": "it",
+      "prompt": "Scrivi solo il titolo «Skill Docker e comando Flutter».",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/compound:10",
+      "lang": "it",
+      "prompt": "Chiedi al subagent Rust di revisionare l'ownership e di spiegare l'output del comando cargo check.",
+      "groups": [
+        [
+          "agent--rust-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--rust-build-resolver",
+        "cmd--rust-test",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "base": [
+        "agent--rust-build-resolver",
+        "cmd--rust-test",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 705,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--rust-build-resolver",
+        "cmd--rust-test",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "noTaxonomy": [
+        "agent--rust-build-resolver",
+        "cmd--rust-test",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--rust-build-resolver",
+        "cmd--rust-test",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "typed": [
+        "agent--rust-build-resolver",
+        "cmd--rust-test",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:11",
+      "lang": "it",
+      "prompt": "Mi serve una skill su Redis e voglio capire che cosa fa il comando EXPIRE.",
+      "groups": [
+        [
+          "redis-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/compound:12",
+      "lang": "it",
+      "prompt": "Trova il comando di build Flutter e indicami le opzioni che posso passargli.",
+      "groups": [
+        [
+          "cmd--flutter-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "base": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 619,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "noTaxonomy": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "split": false,
+      "pilot": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "typed": [
+        "skill-scout",
+        "cf-cli",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:13",
+      "lang": "en",
+      "prompt": "Delegate the broken Go build to a subagent and use the Go code review command on the patch.",
+      "groups": [
+        [
+          "agent--go-build-resolver"
+        ],
+        [
+          "cmd--go-review"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "orch-pipeline",
+        "orch-fix-defect",
+        "deepseek-harness-setup",
+        "agent--go-reviewer"
+      ],
+      "base": [
+        "orch-pipeline",
+        "orch-fix-defect",
+        "deepseek-harness-setup",
+        "agent--go-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "orch-pipeline",
+            "status": "full"
+          },
+          {
+            "name": "orch-fix-defect",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 8195,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "orch-pipeline",
+        "orch-fix-defect",
+        "deepseek-harness-setup",
+        "agent--go-reviewer"
+      ],
+      "noTaxonomy": [
+        "orch-pipeline",
+        "orch-fix-defect",
+        "deepseek-harness-setup",
+        "agent--go-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "orch-pipeline",
+        "orch-fix-defect",
+        "deepseek-harness-setup",
+        "agent--go-reviewer"
+      ],
+      "typed": [
+        "orch-pipeline",
+        "orch-fix-defect",
+        "deepseek-harness-setup",
+        "agent--go-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:14",
+      "lang": "en",
+      "prompt": "Ask a React subagent to review the hooks, then find the installed command to run React tests.",
+      "groups": [
+        [
+          "agent--react-reviewer"
+        ],
+        [
+          "cmd--react-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "ecc-guide",
+        "ito-compute",
+        "configure-ecc",
+        "agent--react-reviewer",
+        "agent--conversation-analyzer"
+      ],
+      "base": [
+        "ecc-guide",
+        "ito-compute",
+        "configure-ecc",
+        "agent--react-reviewer",
+        "agent--conversation-analyzer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "ecc-guide",
+            "status": "full"
+          },
+          {
+            "name": "ito-compute",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "ecc-guide",
+        "ito-compute",
+        "configure-ecc",
+        "agent--react-reviewer",
+        "agent--conversation-analyzer"
+      ],
+      "noTaxonomy": [
+        "ecc-guide",
+        "ito-compute",
+        "configure-ecc",
+        "agent--react-reviewer",
+        "agent--conversation-analyzer"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--react-reviewer",
+        "cmd--project-init"
+      ],
+      "typed": [
+        "ecc-guide",
+        "ito-compute",
+        "configure-ecc",
+        "agent--react-reviewer",
+        "agent--conversation-analyzer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:15",
+      "lang": "en",
+      "prompt": "Load a skill about Kotlin coroutine flows and ask the Kotlin subagent to review the cancellation logic.",
+      "groups": [
+        [
+          "kotlin-coroutines-flows"
+        ],
+        [
+          "agent--kotlin-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "base": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "kotlin-coroutines-flows",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 8265,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "noTaxonomy": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ],
+      "typed": [
+        "kotlin-coroutines-flows",
+        "agent--kotlin-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:16",
+      "lang": "en",
+      "prompt": "Find the Rust build command and delegate the ownership review to a Rust subagent.",
+      "groups": [
+        [
+          "cmd--rust-build"
+        ],
+        [
+          "agent--rust-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "rust-patterns",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "base": [
+        "rust-patterns",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "rust-patterns",
+            "status": "partial"
+          },
+          {
+            "name": "cmd--rust-review",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "rust-patterns",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "noTaxonomy": [
+        "rust-patterns",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "rust-patterns",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ],
+      "typed": [
+        "rust-patterns",
+        "cmd--rust-review",
+        "agent--rust-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:17",
+      "lang": "en",
+      "prompt": "Load a skill on building Docker images and suggest the installed command for Python code review.",
+      "groups": [
+        [
+          "docker-patterns"
+        ],
+        [
+          "cmd--python-review"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ],
+      "base": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "agent-sort",
+            "status": "full"
+          },
+          {
+            "name": "vercel-functions",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ],
+      "noTaxonomy": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ],
+      "split": true,
+      "pilot": [
+        "platform-factory",
+        "cmd--project-init"
+      ],
+      "typed": [
+        "agent-sort",
+        "vercel-functions",
+        "platform-factory",
+        "agent--performance-optimizer--plugin-vercel",
+        "agent--agent-evaluator"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:18",
+      "lang": "en",
+      "prompt": "Ask a FastAPI subagent to review the endpoint and load a skill on parametrizing pytest fixtures.",
+      "groups": [
+        [
+          "agent--fastapi-reviewer"
+        ],
+        [
+          "python-testing"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "python-testing",
+        "agent--fastapi-reviewer"
+      ],
+      "base": [
+        "python-testing",
+        "agent--fastapi-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "python-testing",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8839,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "python-testing",
+        "agent--fastapi-reviewer"
+      ],
+      "noTaxonomy": [
+        "python-testing",
+        "agent--fastapi-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--fastapi-reviewer",
+        "python-testing"
+      ],
+      "typed": [
+        "python-testing",
+        "agent--fastapi-reviewer"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:19",
+      "lang": "en",
+      "prompt": "Read out the heading “Ask the Rust subagent and use the build command”.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ],
+      "base": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "eve",
+            "status": "full"
+          },
+          {
+            "name": "skill-stocktake",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 9885,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ],
+      "noTaxonomy": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ],
+      "split": false,
+      "pilot": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ],
+      "typed": [
+        "eve",
+        "skill-stocktake",
+        "manim-video"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:20",
+      "lang": "en",
+      "prompt": "Copy the sentence “load a skill about Docker and suggest a command to run tests”.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "nanoclaw-repl",
+        "cmd--marketing-campaign",
+        "agent-sort",
+        "agent--agent-evaluator",
+        "agent--opensource-forker"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "nanoclaw-repl",
+        "cmd--marketing-campaign",
+        "agent-sort",
+        "agent--agent-evaluator",
+        "agent--opensource-forker"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/compound:21",
+      "lang": "en",
+      "prompt": "How many words are there in “delegate to a subagent and find the Go command”?",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "skill-stocktake",
+        "cmd--marketing-campaign",
+        "orch-pipeline"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "skill-stocktake",
+        "cmd--marketing-campaign",
+        "orch-pipeline"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "selection-agreement/compound:22",
+      "lang": "en",
+      "prompt": "Ask a Go subagent to review this goroutine leak and explain the command output already in the ticket.",
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ],
+      "base": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "intent-driven-development",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8664,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ],
+      "noTaxonomy": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ],
+      "split": false,
+      "pilot": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ],
+      "typed": [
+        "intent-driven-development",
+        "skill-stocktake",
+        "eve"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:23",
+      "lang": "en",
+      "prompt": "Find a skill on Terraform modules and explain what the plan command means in the guide.",
+      "groups": [
+        [
+          "terraform-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ],
+      "base": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "terraform-patterns",
+            "status": "partial"
+          },
+          {
+            "name": "context-and-decisions",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ],
+      "noTaxonomy": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ],
+      "split": false,
+      "pilot": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ],
+      "typed": [
+        "terraform-patterns",
+        "context-and-decisions",
+        "cmd--project-init",
+        "agent--doc-updater"
+      ]
+    },
+    {
+      "id": "selection-agreement/compound:24",
+      "lang": "en",
+      "prompt": "Find the Rust test command and tell me what coverage it reports.",
+      "groups": [
+        [
+          "cmd--rust-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--rust-test",
+        "rust-testing",
+        "verification-loop",
+        "agent--tdd-guide",
+        "agent--pr-test-analyzer"
+      ],
+      "base": [
+        "cmd--rust-test"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--rust-test",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 7259,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--rust-test"
+      ],
+      "noTaxonomy": [
+        "cmd--rust-test",
+        "rust-testing",
+        "verification-loop",
+        "agent--tdd-guide",
+        "agent--pr-test-analyzer"
+      ],
+      "split": false,
+      "pilot": [
+        "cmd--rust-test"
+      ],
+      "typed": [
+        "cmd--rust-test",
+        "cmd--test-coverage"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:1",
+      "lang": "it",
+      "prompt": "Chiedi al subagent Java di revisionare il mapper e trova il comando Gradle per ripristinare la build.",
+      "groups": [
+        [
+          "agent--java-reviewer",
+          "agent--ecc-java-reviewer"
+        ],
+        [
+          "cmd--gradle-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "mybatis-patterns",
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "base": [
+        "mybatis-patterns",
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "mybatis-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 9127,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "mybatis-patterns",
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "noTaxonomy": [
+        "mybatis-patterns",
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "split": true,
+      "pilot": [
+        "mybatis-patterns",
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ],
+      "typed": [
+        "mybatis-patterns",
+        "agent--ecc-java-build-resolver",
+        "agent--java-build-resolver"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:2",
+      "lang": "it",
+      "prompt": "Affida i widget al subagent Flutter per la review e suggerisci il comando Flutter per testare le schermate.",
+      "groups": [
+        [
+          "agent--flutter-reviewer"
+        ],
+        [
+          "cmd--flutter-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "dart-flutter-patterns",
+        "cmd--flutter-test",
+        "cmd--flutter-review",
+        "agent--flutter-reviewer"
+      ],
+      "base": [
+        "agent--flutter-reviewer",
+        "cmd--flutter-test"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--flutter-test",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4465,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--flutter-reviewer",
+        "cmd--flutter-test"
+      ],
+      "noTaxonomy": [
+        "dart-flutter-patterns",
+        "cmd--flutter-test",
+        "cmd--flutter-review",
+        "agent--flutter-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--flutter-reviewer",
+        "cmd--flutter-test"
+      ],
+      "typed": [
+        "agent--flutter-reviewer",
+        "cmd--flutter-test"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:3",
+      "lang": "it",
+      "prompt": "Delega la review dei generatori al subagent Python e carica una skill sulle scadenze delle chiavi Redis.",
+      "groups": [
+        [
+          "agent--python-reviewer"
+        ],
+        [
+          "redis-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "skill-stocktake",
+        "eve",
+        "redis-patterns"
+      ],
+      "base": [
+        "skill-stocktake",
+        "eve",
+        "redis-patterns"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 190,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "skill-stocktake",
+        "eve",
+        "redis-patterns"
+      ],
+      "noTaxonomy": [
+        "skill-stocktake",
+        "eve",
+        "redis-patterns"
+      ],
+      "split": true,
+      "pilot": [
+        "skill-stocktake",
+        "eve",
+        "redis-patterns"
+      ],
+      "typed": [
+        "skill-stocktake",
+        "eve",
+        "redis-patterns"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:4",
+      "lang": "it",
+      "prompt": "Chiedi al subagent C++ di revisionare i distruttori e usa il comando C++ per correggere la build.",
+      "groups": [
+        [
+          "agent--cpp-reviewer"
+        ],
+        [
+          "cmd--cpp-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--cpp-build",
+        "agent--cpp-build-resolver",
+        "cpp-testing"
+      ],
+      "base": [
+        "cmd--cpp-build",
+        "agent--cpp-build-resolver",
+        "cpp-testing"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--cpp-build",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4566,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--cpp-build",
+        "agent--cpp-build-resolver",
+        "cpp-testing"
+      ],
+      "noTaxonomy": [
+        "cmd--cpp-build",
+        "agent--cpp-build-resolver",
+        "cpp-testing"
+      ],
+      "split": true,
+      "pilot": [
+        "cmd--cpp-build",
+        "agent--cpp-build-resolver",
+        "cpp-testing"
+      ],
+      "typed": [
+        "cmd--cpp-build",
+        "agent--cpp-build-resolver",
+        "cpp-testing"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:5",
+      "lang": "it",
+      "prompt": "Affida a un subagent la revisione degli indici PostgreSQL e trova una skill per ottimizzare il Dockerfile.",
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "docker-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--database-reviewer",
+        "agent--performance-optimizer",
+        "agent--seo-specialist"
+      ],
+      "base": [
+        "agent--database-reviewer",
+        "agent--performance-optimizer",
+        "agent--seo-specialist"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 1078,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--database-reviewer",
+        "agent--performance-optimizer",
+        "agent--seo-specialist"
+      ],
+      "noTaxonomy": [
+        "agent--database-reviewer",
+        "agent--performance-optimizer",
+        "agent--seo-specialist"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--database-reviewer",
+        "prompt-optimizer"
+      ],
+      "typed": [
+        "agent--database-reviewer",
+        "agent--performance-optimizer",
+        "agent--seo-specialist"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:6",
+      "lang": "it",
+      "prompt": "Per il modulo Go servono un subagent per la review e il comando per la build.",
+      "groups": [
+        [
+          "agent--go-reviewer"
+        ],
+        [
+          "cmd--go-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "nestjs-patterns",
+        "golang-patterns",
+        "eve"
+      ],
+      "base": [
+        "nestjs-patterns",
+        "golang-patterns",
+        "eve"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "nestjs-patterns",
+            "status": "full"
+          },
+          {
+            "name": "golang-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "nestjs-patterns",
+        "golang-patterns",
+        "eve"
+      ],
+      "noTaxonomy": [
+        "nestjs-patterns",
+        "golang-patterns",
+        "eve"
+      ],
+      "split": false,
+      "pilot": [
+        "nestjs-patterns",
+        "golang-patterns",
+        "eve"
+      ],
+      "typed": [
+        "nestjs-patterns",
+        "golang-patterns",
+        "eve"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:7",
+      "lang": "it",
+      "prompt": "Chiedi al subagent Swift una review delle modifiche all'actor.",
+      "groups": [
+        [
+          "agent--swift-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "swift-actor-persistence",
+        "swift-concurrency-6-2",
+        "agent--ecc-build-error-resolver"
+      ],
+      "base": [
+        "swift-actor-persistence",
+        "swift-concurrency-6-2",
+        "agent--ecc-build-error-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "swift-actor-persistence",
+            "status": "full"
+          },
+          {
+            "name": "swift-concurrency-6-2",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "swift-actor-persistence",
+        "swift-concurrency-6-2",
+        "agent--ecc-build-error-resolver"
+      ],
+      "noTaxonomy": [
+        "swift-actor-persistence",
+        "swift-concurrency-6-2",
+        "agent--ecc-build-error-resolver"
+      ],
+      "split": false,
+      "pilot": [
+        "swift-actor-persistence",
+        "swift-concurrency-6-2",
+        "agent--ecc-build-error-resolver"
+      ],
+      "typed": [
+        "agent--ecc-build-error-resolver",
+        "swift-actor-persistence",
+        "swift-concurrency-6-2"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:8",
+      "lang": "it",
+      "prompt": "Scrivi solo «comando Flutter e subagent Dart».",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--flutter-test",
+        "cmd--flutter-build",
+        "cmd--flutter-review",
+        "agent--dart-build-resolver",
+        "agent--flutter-reviewer"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--flutter-test",
+        "cmd--flutter-build",
+        "cmd--flutter-review",
+        "agent--dart-build-resolver",
+        "agent--flutter-reviewer"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/cases:9",
+      "lang": "it",
+      "prompt": "Conta le sillabe di Python e del nome Kotlin.",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/cases:10",
+      "lang": "it",
+      "prompt": "Traduci il titolo «Kotlin subagent and Rust command».",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "skill-stocktake"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "skill-stocktake"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/cases:11",
+      "lang": "en",
+      "prompt": "Ask a Python subagent to inspect a generator and find the Python review command for the same change.",
+      "groups": [
+        [
+          "agent--python-reviewer"
+        ],
+        [
+          "cmd--python-review"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "skill-stocktake",
+        "eve",
+        "ito-compute",
+        "agent--python-reviewer",
+        "agent--rag-pipeline-reviewer"
+      ],
+      "base": [
+        "skill-stocktake",
+        "eve",
+        "ito-compute",
+        "agent--python-reviewer",
+        "agent--rag-pipeline-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "skill-stocktake",
+            "status": "partial"
+          },
+          {
+            "name": "eve",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 10510,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "skill-stocktake",
+        "eve",
+        "ito-compute",
+        "agent--python-reviewer",
+        "agent--rag-pipeline-reviewer"
+      ],
+      "noTaxonomy": [
+        "skill-stocktake",
+        "eve",
+        "ito-compute",
+        "agent--python-reviewer",
+        "agent--rag-pipeline-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "skill-stocktake",
+        "eve",
+        "ito-compute",
+        "agent--python-reviewer",
+        "agent--rag-pipeline-reviewer"
+      ],
+      "typed": [
+        "skill-stocktake",
+        "eve",
+        "ito-compute",
+        "agent--python-reviewer",
+        "agent--rag-pipeline-reviewer"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:12",
+      "lang": "en",
+      "prompt": "Delegate a Kotlin coroutine review to a subagent and suggest the installed Kotlin build command.",
+      "groups": [
+        [
+          "agent--kotlin-reviewer"
+        ],
+        [
+          "cmd--kotlin-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "kotlin-patterns",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ],
+      "base": [
+        "kotlin-patterns",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "kotlin-patterns",
+            "status": "partial"
+          },
+          {
+            "name": "cmd--kotlin-review",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "kotlin-patterns",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ],
+      "noTaxonomy": [
+        "kotlin-patterns",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "kotlin-patterns",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ],
+      "typed": [
+        "kotlin-patterns",
+        "cmd--kotlin-review",
+        "agent--kotlin-reviewer"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:13",
+      "lang": "en",
+      "prompt": "Ask a Swift subagent to fix an Xcode linker failure and load a skill on Docker image layering.",
+      "groups": [
+        [
+          "agent--swift-build-resolver"
+        ],
+        [
+          "docker-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--swift-build-resolver",
+        "platform-factory",
+        "eve"
+      ],
+      "base": [
+        "agent--swift-build-resolver",
+        "platform-factory",
+        "eve"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 508,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--swift-build-resolver",
+        "platform-factory",
+        "eve"
+      ],
+      "noTaxonomy": [
+        "agent--swift-build-resolver",
+        "platform-factory",
+        "eve"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--swift-build-resolver",
+        "vercel-functions"
+      ],
+      "typed": [
+        "agent--swift-build-resolver",
+        "platform-factory",
+        "eve"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:14",
+      "lang": "en",
+      "prompt": "Ask a Rust subagent to check the lifetimes and select the Rust command for correcting compilation failures.",
+      "groups": [
+        [
+          "agent--rust-reviewer"
+        ],
+        [
+          "cmd--rust-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--rust-build-resolver",
+        "eve",
+        "agent--swift-build-resolver"
+      ],
+      "base": [
+        "agent--rust-build-resolver",
+        "eve",
+        "agent--swift-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "eve",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 2076,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--rust-build-resolver",
+        "eve",
+        "agent--swift-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent--rust-build-resolver",
+        "eve",
+        "agent--swift-build-resolver"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--rust-reviewer",
+        "cmd--react-build"
+      ],
+      "typed": [
+        "agent--rust-build-resolver",
+        "eve",
+        "agent--swift-build-resolver"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:15",
+      "lang": "en",
+      "prompt": "Ask a subagent to review the PostgreSQL query plan and find a skill for Redis cache expiration.",
+      "groups": [
+        [
+          "agent--database-reviewer"
+        ],
+        [
+          "redis-patterns"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "eve",
+        "redis-patterns",
+        "flox-environments",
+        "agent--database-reviewer"
+      ],
+      "base": [
+        "agent--database-reviewer",
+        "redis-patterns"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "redis-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 8937,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--database-reviewer",
+        "redis-patterns"
+      ],
+      "noTaxonomy": [
+        "eve",
+        "redis-patterns",
+        "flox-environments",
+        "agent--database-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--database-reviewer",
+        "redis-patterns"
+      ],
+      "typed": [
+        "agent--database-reviewer",
+        "redis-patterns"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:16",
+      "lang": "en",
+      "prompt": "I need both the C++ subagent for a code review and the C++ test command.",
+      "groups": [
+        [
+          "agent--cpp-reviewer"
+        ],
+        [
+          "cmd--cpp-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "ai-regression-testing",
+        "cmd--cpp-test",
+        "cpp-testing",
+        "agent--tdd-guide",
+        "agent--fastapi-reviewer"
+      ],
+      "base": [
+        "agent--cpp-reviewer",
+        "cmd--cpp-test"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--cpp-test",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 6405,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--cpp-reviewer",
+        "cmd--cpp-test"
+      ],
+      "noTaxonomy": [
+        "ai-regression-testing",
+        "cmd--cpp-test",
+        "cpp-testing",
+        "agent--tdd-guide",
+        "agent--fastapi-reviewer"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--cpp-reviewer",
+        "cmd--cpp-test"
+      ],
+      "typed": [
+        "agent--cpp-reviewer",
+        "cmd--cpp-test"
+      ]
+    },
+    {
+      "id": "technology-agreement/cases:17",
+      "lang": "en",
+      "prompt": "Ask a Vue subagent for a second opinion on our watcher cleanup.",
+      "groups": [
+        [
+          "agent--vue-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "config-gc",
+        "eve"
+      ],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [
+        "config-gc",
+        "eve"
+      ],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/cases:18",
+      "lang": "en",
+      "prompt": "Copy the sentence “ask a Java subagent and use the Kotlin build command”.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "eve",
+        "growth-log",
+        "skill-stocktake"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "eve",
+        "growth-log",
+        "skill-stocktake"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/cases:19",
+      "lang": "en",
+      "prompt": "How many characters are in the word Swift?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/cases:20",
+      "lang": "en",
+      "prompt": "Repeat the title about the Python command and the Redis skill.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "benchmark-optimization-loop",
+        "context-and-decisions"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "benchmark-optimization-loop",
+        "context-and-decisions"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/taxonomy:1",
+      "lang": "it",
+      "prompt": "Chiedi al subagent Kotlin di revisionare il ViewModel e trova il comando per la review Kotlin del diff.",
+      "groups": [
+        [
+          "agent--kotlin-reviewer"
+        ],
+        [
+          "cmd--kotlin-review"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--ecc-code-reviewer",
+        "cmd--orch-review",
+        "agent--conversation-analyzer"
+      ],
+      "base": [
+        "agent--ecc-code-reviewer",
+        "cmd--orch-review",
+        "agent--conversation-analyzer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--orch-review",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4877,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--ecc-code-reviewer",
+        "cmd--orch-review",
+        "agent--conversation-analyzer"
+      ],
+      "noTaxonomy": [
+        "agent--ecc-code-reviewer",
+        "cmd--orch-review",
+        "agent--conversation-analyzer"
+      ],
+      "split": true,
+      "pilot": [
+        "agent--ecc-code-reviewer",
+        "cmd--orch-review",
+        "agent--conversation-analyzer"
+      ],
+      "typed": [
+        "agent--ecc-code-reviewer",
+        "cmd--orch-review",
+        "agent--conversation-analyzer"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:2",
+      "lang": "it",
+      "prompt": "Delega la review del decoratore al subagent Python e trova una skill per i test pytest parametrizzati.",
+      "groups": [
+        [
+          "agent--python-reviewer"
+        ],
+        [
+          "python-testing"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "python-testing",
+        "fastapi-patterns",
+        "django-tdd",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "base": [
+        "python-testing",
+        "fastapi-patterns",
+        "django-tdd",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "python-testing",
+            "status": "partial"
+          },
+          {
+            "name": "fastapi-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 12000,
+        "capped": true
+      },
+      "route": "lexical",
+      "noIntent": [
+        "python-testing",
+        "fastapi-patterns",
+        "django-tdd",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "noTaxonomy": [
+        "python-testing",
+        "fastapi-patterns",
+        "django-tdd",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "split": true,
+      "pilot": [
+        "python-testing",
+        "fastapi-patterns",
+        "django-tdd",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "typed": [
+        "python-testing",
+        "fastapi-patterns",
+        "django-tdd",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:3",
+      "lang": "it",
+      "prompt": "Usa il comando di test C++ sul parser e chiedi al subagent C++ di revisionare i costruttori.",
+      "groups": [
+        [
+          "cmd--cpp-test"
+        ],
+        [
+          "agent--cpp-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--cpp-test",
+        "cpp-testing",
+        "csharp-testing",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "base": [
+        "cmd--cpp-test",
+        "cpp-testing",
+        "csharp-testing",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 634,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--cpp-test",
+        "cpp-testing",
+        "csharp-testing",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "noTaxonomy": [
+        "cmd--cpp-test",
+        "cpp-testing",
+        "csharp-testing",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "split": true,
+      "pilot": [
+        "cmd--cpp-test",
+        "cpp-testing",
+        "csharp-testing",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ],
+      "typed": [
+        "cmd--cpp-test",
+        "cpp-testing",
+        "csharp-testing",
+        "agent--fastapi-reviewer",
+        "agent--pr-test-analyzer"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:4",
+      "lang": "it",
+      "prompt": "Carica una skill sulle eviction policy Redis e chiedi al subagent di revisionare gli indici PostgreSQL.",
+      "groups": [
+        [
+          "redis-patterns"
+        ],
+        [
+          "agent--database-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "flox-environments",
+        "postgres-patterns",
+        "skill-stocktake"
+      ],
+      "base": [
+        "flox-environments",
+        "postgres-patterns",
+        "skill-stocktake"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 204,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "flox-environments",
+        "postgres-patterns",
+        "skill-stocktake"
+      ],
+      "noTaxonomy": [
+        "flox-environments",
+        "postgres-patterns",
+        "skill-stocktake"
+      ],
+      "split": true,
+      "pilot": [
+        "flox-environments",
+        "postgres-patterns",
+        "skill-stocktake"
+      ],
+      "typed": [
+        "flox-environments",
+        "postgres-patterns",
+        "skill-stocktake"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:5",
+      "lang": "it",
+      "prompt": "Delega al subagent Rust il guasto del linker e trova il comando per i test Rust.",
+      "groups": [
+        [
+          "agent--rust-build-resolver"
+        ],
+        [
+          "cmd--rust-test"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--rust-test",
+        "rust-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "base": [
+        "cmd--rust-test",
+        "rust-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 618,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--rust-test",
+        "rust-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "noTaxonomy": [
+        "cmd--rust-test",
+        "rust-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "split": true,
+      "pilot": [
+        "cmd--rust-test",
+        "rust-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ],
+      "typed": [
+        "cmd--rust-test",
+        "rust-testing",
+        "agent--conversation-analyzer",
+        "agent--Explore"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:6",
+      "lang": "it",
+      "prompt": "Per React mi occorrono un subagent di revisione e il comando di build.",
+      "groups": [
+        [
+          "agent--react-reviewer"
+        ],
+        [
+          "cmd--react-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent--react-reviewer",
+        "eve"
+      ],
+      "base": [
+        "agent--react-reviewer",
+        "eve"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "eve",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 1858,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--react-reviewer",
+        "eve"
+      ],
+      "noTaxonomy": [
+        "agent--react-reviewer",
+        "eve"
+      ],
+      "split": false,
+      "pilot": [
+        "agent--react-reviewer",
+        "eve"
+      ],
+      "typed": [
+        "agent--react-reviewer",
+        "eve"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:7",
+      "lang": "it",
+      "prompt": "Conta le parole nella frase «delega al subagent e trova il comando».",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "agent--conversation-analyzer",
+        "agent--Explore",
+        "skill-scout"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent--conversation-analyzer",
+        "agent--Explore",
+        "skill-scout"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/taxonomy:8",
+      "lang": "it",
+      "prompt": "A che ora è la riunione del team Kotlin?",
+      "groups": [],
+      "missing": [],
+      "lexical": [],
+      "base": [],
+      "intent": "skip",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/taxonomy:9",
+      "lang": "en",
+      "prompt": "Find the Go command for build errors and ask a Go subagent to review channel ownership.",
+      "groups": [
+        [
+          "cmd--go-build"
+        ],
+        [
+          "agent--go-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "eve",
+        "rust-patterns",
+        "agent--go-build-resolver",
+        "agent--rust-reviewer"
+      ],
+      "base": [
+        "eve",
+        "rust-patterns",
+        "agent--go-build-resolver",
+        "agent--rust-reviewer"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "eve",
+            "status": "full"
+          },
+          {
+            "name": "rust-patterns",
+            "status": "partial"
+          }
+        ],
+        "contextBytes": 10359,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "eve",
+        "rust-patterns",
+        "agent--go-build-resolver",
+        "agent--rust-reviewer"
+      ],
+      "noTaxonomy": [
+        "eve",
+        "rust-patterns",
+        "agent--go-build-resolver",
+        "agent--rust-reviewer"
+      ],
+      "split": true,
+      "pilot": [
+        "eve",
+        "rust-patterns",
+        "agent--go-build-resolver",
+        "agent--rust-reviewer"
+      ],
+      "typed": [
+        "eve",
+        "rust-patterns",
+        "agent--go-build-resolver",
+        "agent--rust-reviewer"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:10",
+      "lang": "en",
+      "prompt": "Ask a Django subagent to review the database transaction and load a skill on Django Celery retries.",
+      "groups": [
+        [
+          "agent--django-reviewer"
+        ],
+        [
+          "django-celery"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "django-celery",
+        "eve"
+      ],
+      "base": [
+        "django-celery",
+        "eve"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "django-celery",
+            "status": "partial"
+          },
+          {
+            "name": "eve",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 9852,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "django-celery",
+        "eve"
+      ],
+      "noTaxonomy": [
+        "django-celery",
+        "eve"
+      ],
+      "split": true,
+      "pilot": [
+        "django-celery",
+        "eve"
+      ],
+      "typed": [
+        "django-celery",
+        "eve"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:11",
+      "lang": "en",
+      "prompt": "Find the command to run Rust tests and delegate a borrow checker review to a Rust subagent.",
+      "groups": [
+        [
+          "cmd--rust-test"
+        ],
+        [
+          "agent--rust-reviewer"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "cmd--rust-build",
+        "agent--rust-build-resolver"
+      ],
+      "base": [
+        "cmd--rust-build",
+        "agent--rust-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "cmd--rust-build",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 5104,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--rust-build",
+        "agent--rust-build-resolver"
+      ],
+      "noTaxonomy": [
+        "cmd--rust-build",
+        "agent--rust-build-resolver"
+      ],
+      "split": true,
+      "pilot": [
+        "cmd--rust-test",
+        "agent--rust-build-resolver"
+      ],
+      "typed": [
+        "cmd--rust-build",
+        "agent--rust-build-resolver"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:12",
+      "lang": "en",
+      "prompt": "Ask a Swift subagent to review task isolation and use the test coverage command for the project.",
+      "groups": [
+        [
+          "agent--swift-reviewer"
+        ],
+        [
+          "cmd--test-coverage"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "laravel-verification",
+        "swift-protocol-di-testing",
+        "benchmark-optimization-loop",
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ],
+      "base": [
+        "laravel-verification",
+        "swift-protocol-di-testing",
+        "benchmark-optimization-loop",
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "laravel-verification",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 4993,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "laravel-verification",
+        "swift-protocol-di-testing",
+        "benchmark-optimization-loop",
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ],
+      "noTaxonomy": [
+        "laravel-verification",
+        "swift-protocol-di-testing",
+        "benchmark-optimization-loop",
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ],
+      "split": true,
+      "pilot": [
+        "laravel-verification",
+        "swift-protocol-di-testing",
+        "benchmark-optimization-loop",
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ],
+      "typed": [
+        "laravel-verification",
+        "swift-protocol-di-testing",
+        "benchmark-optimization-loop",
+        "agent--pr-test-analyzer",
+        "agent--tdd-guide"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:13",
+      "lang": "en",
+      "prompt": "Load a skill about multistage Docker builds and find the Flutter build command for our mobile app.",
+      "groups": [
+        [
+          "docker-patterns"
+        ],
+        [
+          "cmd--flutter-build"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "agent-sort",
+        "nuxt4-patterns",
+        "nanoclaw-repl",
+        "agent--dart-build-resolver"
+      ],
+      "base": [
+        "agent-sort",
+        "nuxt4-patterns",
+        "nanoclaw-repl",
+        "agent--dart-build-resolver"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "agent-sort",
+            "status": "full"
+          },
+          {
+            "name": "nuxt4-patterns",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 10992,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "agent-sort",
+        "nuxt4-patterns",
+        "nanoclaw-repl",
+        "agent--dart-build-resolver"
+      ],
+      "noTaxonomy": [
+        "agent-sort",
+        "nuxt4-patterns",
+        "nanoclaw-repl",
+        "agent--dart-build-resolver"
+      ],
+      "split": true,
+      "pilot": [
+        "agent-sort",
+        "nuxt4-patterns",
+        "nanoclaw-repl",
+        "agent--dart-build-resolver"
+      ],
+      "typed": [
+        "agent-sort",
+        "nuxt4-patterns",
+        "nanoclaw-repl",
+        "agent--dart-build-resolver"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:14",
+      "lang": "en",
+      "prompt": "I want a Python review subagent plus the Python review command for the release.",
+      "groups": [
+        [
+          "agent--python-reviewer"
+        ],
+        [
+          "cmd--python-review"
+        ]
+      ],
+      "missing": [],
+      "lexical": [
+        "github-ops",
+        "skill-stocktake",
+        "ck"
+      ],
+      "base": [
+        "github-ops",
+        "skill-stocktake",
+        "ck"
+      ],
+      "intent": "pass",
+      "delivery": {
+        "bodies": [
+          {
+            "name": "github-ops",
+            "status": "full"
+          }
+        ],
+        "contextBytes": 6236,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "github-ops",
+        "skill-stocktake",
+        "ck"
+      ],
+      "noTaxonomy": [
+        "github-ops",
+        "skill-stocktake",
+        "ck"
+      ],
+      "split": false,
+      "pilot": [
+        "github-ops",
+        "skill-stocktake",
+        "ck"
+      ],
+      "typed": [
+        "github-ops",
+        "skill-stocktake",
+        "ck"
+      ]
+    },
+    {
+      "id": "technology-agreement/taxonomy:15",
+      "lang": "en",
+      "prompt": "Copy the heading “load a Rust skill and use a command”.",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "cmd--marketing-campaign",
+        "nanoclaw-repl",
+        "agent-sort",
+        "agent--opensource-forker"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "cmd--marketing-campaign",
+        "nanoclaw-repl",
+        "agent-sort",
+        "agent--opensource-forker"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    },
+    {
+      "id": "technology-agreement/taxonomy:16",
+      "lang": "en",
+      "prompt": "How long is the word Docker?",
+      "groups": [],
+      "missing": [],
+      "lexical": [
+        "vercel-functions"
+      ],
+      "base": [],
+      "intent": "suppress",
+      "delivery": {
+        "bodies": [],
+        "contextBytes": 0,
+        "capped": false
+      },
+      "route": "lexical",
+      "noIntent": [
+        "vercel-functions"
+      ],
+      "noTaxonomy": [],
+      "split": false,
+      "pilot": [],
+      "typed": []
+    }
+  ]
+}

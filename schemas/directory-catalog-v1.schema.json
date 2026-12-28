@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fastskillretrieval.local/schemas/directory-catalog-v1.schema.json",
+  "title": "FSR directory catalog, version 1",
+  "description": "YAML front matter of a resource card (root) and of a folder CONTEXT.md (#/$defs/contract). Path rules, the vocabulary and source resolution are checked by directory_catalog.py.",
+  "$ref": "#/$defs/card",
+  "$defs": {
+    "term": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "terms": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/term" } },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "it": { "$ref": "#/$defs/terms" }, "en": { "$ref": "#/$defs/terms" } }
+    },
+    "card_id": { "type": "string", "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*$" },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "id", "mode", "source", "aliases"],
+      "properties": {
+        "schema": { "const": 1 },
+        "id": { "$ref": "#/$defs/card_id" },
+        "mode": { "const": "reference" },
+        "proposed": { "type": "boolean" },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin", "kind", "name"],
+          "properties": {
+            "origin": { "type": "string", "pattern": "^(?:user|project|system|plugin:[A-Za-z0-9._@-]+)$" },
+            "kind": { "enum": ["skill", "agent", "command"] },
+            "name": { "type": "string", "pattern": "^(?!.*\\.\\.)[A-Za-z0-9._-]+(?::[A-Za-z0-9._-]+)*$" }
+          }
+        },
+        "aliases": { "$ref": "#/$defs/aliases" },
+        "exclude": { "$ref": "#/$defs/terms" },
+        "related": { "type": "array", "items": { "$ref": "#/$defs/card_id" } }
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "concept": { "type": "string" },
+        "aliases": { "$ref": "#/$defs/aliases" },
+        "exclude": { "$ref": "#/$defs/terms" },
+        "scope": { "type": "string", "maxLength": 200 }
+      }
+    }
+  }
+}
