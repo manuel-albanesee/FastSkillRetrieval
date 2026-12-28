@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const {DatabaseSync} = require('node:sqlite');
-const {ASSETS, tempHome, buildIndex, writeSkill, addTypes} = require('./support/hook-fixture.cjs');
+const {ASSETS, tempHome, buildIndex, withDb, writeSkill, addTypes} = require('./support/hook-fixture.cjs');
 const {split, select} = require(path.join(ASSETS, 'fsr-clauses.cjs'));
 const {compoundClauses, run} = require(path.join(ASSETS, 'fsr-hook.cjs'));
 
@@ -319,9 +319,8 @@ test('AC-05 AC-08 a failed Python route, a stale type row and the folder catalog
   const failed = deliver(dir, ASK, {FSR_COMPOUND_PYTHON: process.execPath});
   assert.deepEqual([failed.ids, failed.snapshot.retrieval_route], [expected, 'lexical']);
   // A type row for a resource that sources.json does not know.
-  const db = new DatabaseSync(path.join(index, 'registry.sqlite3'));
-  db.exec("INSERT INTO fsr_resource_types VALUES ('cmd--ghost', 'ghost', 'command', 'user')");
-  db.close();
+  withDb(path.join(index, 'registry.sqlite3'), db =>
+    db.exec("INSERT INTO fsr_resource_types VALUES ('cmd--ghost', 'ghost', 'command', 'user')"));
   assert.deepEqual(deliver(dir, ASK).ids, expected);
   // Two actions keep one result each: the catalog does not look at them.
   const catalog = {FSR_DIRECTORY_MODE: 'apply'};

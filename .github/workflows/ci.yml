@@ -82,6 +82,41 @@ jobs:
             .coverage
           include-hidden-files: true
 
+  latency:
+    name: latency, informative (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    # Informative only, so it never blocks a merge: a shared runner is not a reference machine,
+    # and its timings change from run to run with whatever else the host is doing.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: astral-sh/setup-uv@v5
+      - name: Install dependencies
+        run: uv sync --frozen --python 3.13
+      - name: Build the synthetic index
+        run: uv run --no-sync python scripts/latency_index.py --out .work/latency --size 590
+      - name: Measure the hook latency
+        run: >-
+          node scripts/latency_bench.cjs --home .work/latency/fsr-home --n 1000
+          --out reports/latency.json
+          --note "shared CI runner, not a reference machine: compare only as an indication"
+      - name: Upload the latency report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: latency-${{ matrix.os }}
+          path: reports/latency.json
+
   base:
     name: base dependencies without compound
     runs-on: ubuntu-latest

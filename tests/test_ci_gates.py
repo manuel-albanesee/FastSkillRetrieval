@@ -81,6 +81,38 @@ def test_report_rejects_unexpected_skip_and_empty_run(tmp_path):
     assert gate.main([str(tmp_path / "absent.xml")]) == 1
 
 
+def test_report_prints_the_start_of_each_failure_message(tmp_path, capsys):
+    gate = script("check_test_report")
+    message = "&#10;".join(f"line {number} \u2716" for number in range(1, 21))
+    path = tmp_path / "report.xml"
+    path.write_text(
+        "<testsuites><testsuite>"
+        f'<testcase classname="t" name="a"><failure message="{message}">stack</failure></testcase>'
+        '<testcase classname="t" name="b"><error>::error::from the text</error></testcase>'
+        "</testsuite></testsuites>",
+        "utf-8",
+    )
+    assert gate.main([str(path)]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "failed: t.a"
+    assert out[1:16] == [f"    | line {number} \u2716" for number in range(1, 16)]
+    assert out[16:18] == ["failed: t.b", "    | ::error::from the text"]
+
+
+def test_latency_job_is_informative_and_builds_its_own_index():
+    jobs = workflow()["jobs"]
+    job = jobs["latency"]
+    assert [name for name, item in jobs.items() if "continue-on-error" in item] == ["latency"]
+    assert job["continue-on-error"] is True
+    assert job["strategy"]["matrix"]["os"] == ["ubuntu-latest", "windows-latest"]
+    runs = step_commands(job)
+    build = next(index for index, run in enumerate(runs) if "latency_index.py" in run)
+    measure = next(index for index, run in enumerate(runs) if "latency_bench.cjs" in run)
+    assert build < measure
+    assert "--size 590" in runs[build] and "--n 1000" in runs[measure]
+    assert "not a reference machine" in runs[measure]
+
+
 def test_ruff_gate_blocks_only_new_findings(tmp_path):
     gate = script("ruff_gate")
     source = tmp_path / "src" / "a.py"

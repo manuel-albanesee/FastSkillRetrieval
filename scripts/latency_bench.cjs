@@ -245,6 +245,10 @@ function main(argv) {
     : run({...options, home: path.resolve(options.home),
       prompts: readPrompts(options.cases ? [options.cases] : CASES)});
   fs.writeFileSync(options.out, JSON.stringify(report, null, 1) + '\n');
+  const {platform, release: system, arch, cpu, cpus, memory_gb, node, catalog_size, n,
+    note} = report.meta;
+  console.log(JSON.stringify({machine: {platform, release: system, arch, cpu, cpus, memory_gb,
+    node}, catalog_size, n, note}));
   console.log(JSON.stringify({valid: report.valid, reference_run: report.reference_run,
     problems: report.problems, series: report.series, phases: report.phases}));
   return report.valid ? 0 : 1;

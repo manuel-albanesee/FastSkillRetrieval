@@ -4,30 +4,29 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {DatabaseSync} = require('node:sqlite');
-const {ASSETS, tempHome, buildIndex, writeSkill, addFacets, addTypes} = require('./support/hook-fixture.cjs');
+const {ASSETS, tempHome, buildIndex, withDb, openIndex, writeSkill, addFacets, addTypes} = require('./support/hook-fixture.cjs');
 const {run, search} = require(path.join(ASSETS, 'fsr-hook.cjs'));
 const directory = require(path.join(ASSETS, 'fsr-directory.cjs'));
 
 // card: {technology, activity, own, inherited, exclude, kind}
 function addCards(file, cards) {
   const sources = JSON.parse(fs.readFileSync(path.join(path.dirname(file), 'sources.json'), 'utf8'));
-  const db = new DatabaseSync(file);
-  db.exec('CREATE TABLE fsr_directory_facets (card_id TEXT NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL,'
-    + ' dimension TEXT NOT NULL, concept TEXT NOT NULL, provenance TEXT NOT NULL, revision TEXT NOT NULL,'
-    + ' PRIMARY KEY (card_id, dimension, concept, provenance)) WITHOUT ROWID');
-  const insert = db.prepare('INSERT OR IGNORE INTO fsr_directory_facets VALUES (?,?,?,?,?,?,?)');
-  for (const [name, card] of Object.entries(cards)) {
-    const add = (dimension, concept, provenance = 'own') => insert.run(
-      `card.${name}`, name, 'p', dimension, concept, provenance, 'r');
-    add('technology', card.technology, 'inherited');
-    add('kind', card.kind ?? sources[name].kind);
-    if (card.activity) add('activity', card.activity, 'inherited');
-    for (const term of card.own ?? []) add('alias', term);
-    for (const term of card.inherited ?? []) add('alias', term, 'inherited');
-    for (const term of card.exclude ?? []) add('exclude', term);
-  }
-  db.close();
+  withDb(file, db => {
+    db.exec('CREATE TABLE fsr_directory_facets (card_id TEXT NOT NULL, name TEXT NOT NULL, path TEXT NOT NULL,'
+      + ' dimension TEXT NOT NULL, concept TEXT NOT NULL, provenance TEXT NOT NULL, revision TEXT NOT NULL,'
+      + ' PRIMARY KEY (card_id, dimension, concept, provenance)) WITHOUT ROWID');
+    const insert = db.prepare('INSERT OR IGNORE INTO fsr_directory_facets VALUES (?,?,?,?,?,?,?)');
+    for (const [name, card] of Object.entries(cards)) {
+      const add = (dimension, concept, provenance = 'own') => insert.run(
+        `card.${name}`, name, 'p', dimension, concept, provenance, 'r');
+      add('technology', card.technology, 'inherited');
+      add('kind', card.kind ?? sources[name].kind);
+      if (card.activity) add('activity', card.activity, 'inherited');
+      for (const term of card.own ?? []) add('alias', term);
+      for (const term of card.inherited ?? []) add('alias', term, 'inherited');
+      for (const term of card.exclude ?? []) add('exclude', term);
+    }
+  });
 }
 
 // Scores follow the number of request words in the text: `rows` come out in the order written.
@@ -89,14 +88,11 @@ test('AC-05 a missing or contradictory table keeps the previous selection and sa
   assert.equal(incoherent.snapshot.directory_catalog.reason, 'incoherent_table');
   assert.deepEqual(incoherent.order, ['socket-notes', 'gopher-review']);
   const two = setup(t, ROWS, CARDS);
-  const db = new DatabaseSync(two.file);
-  db.prepare("INSERT INTO fsr_directory_facets VALUES ('other','gopher-review','p','technology','python','own','r')").run();
-  db.close();
+  withDb(two.file, db => db.prepare(
+    "INSERT INTO fsr_directory_facets VALUES ('other','gopher-review','p','technology','python','own','r')").run());
   assert.equal(deliver(two.home, PROMPT, APPLY).snapshot.directory_catalog.reason, 'incoherent_table');
   const broken = setup(t, ROWS);
-  const raw = new DatabaseSync(broken.file);
-  raw.exec('CREATE TABLE fsr_directory_facets (name TEXT)');
-  raw.close();
+  withDb(broken.file, db => db.exec('CREATE TABLE fsr_directory_facets (name TEXT)'));
   const error = deliver(broken.home, PROMPT, APPLY);
   assert.equal(error.snapshot.directory_catalog.reason, 'error');
   assert.deepEqual(error.order, ['socket-notes', 'gopher-review']);
@@ -189,9 +185,7 @@ test('laboratory extension adds branch resources within the name budget, without
   const {home, file} = setup(t, rows,
     {'gopher-review': {technology: 'go', activity: 'review'}, 'py-review': {technology: 'python', activity: 'review'}});
   writeSkill(home, 'gopher-review', 'REVIEW BODY');
-  const db = new DatabaseSync(file);
-  assert.equal(search(db, PROMPT).some(hit => hit.name === 'gopher-review'), false);
-  db.close();
+  withDb(file, db => assert.equal(search(db, PROMPT).some(hit => hit.name === 'gopher-review'), false));
   assert.equal(deliver(home, PROMPT, APPLY).order.includes('gopher-review'), false);
   const extended = deliver(home, PROMPT, EXTEND);
   assert.equal(extended.order.length, 5);
@@ -217,8 +211,7 @@ function selection(t, names, cards, {found = [], maxHits = 5, strong = () => fal
   const installed = new Set(rows.map(row => row.name));
   const {home, file} = setup(t, rows, Object.fromEntries(Object.entries(cards).filter(([name]) => installed.has(name))));
   const sources = JSON.parse(fs.readFileSync(path.join(home, 'index', 'claude', 'sources.json'), 'utf8'));
-  const db = new DatabaseSync(file);
-  t.after(() => db.close());
+  const db = openIndex(t, file);
   const asked = [];
   const run = (hits, extend = found.length > 0) => directory.select(db, prompt, hits, {
     sources, strong, extend, maxHits, add: hit => ({staged: hit.name, kind: 'skill'}),

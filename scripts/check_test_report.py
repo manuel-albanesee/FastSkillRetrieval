@@ -5,6 +5,14 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+MESSAGE_LINES = 15
+
+
+def reason(failure: ET.Element) -> list[str]:
+    """The first lines of what the report says about a failure, marked so CI shows them as text."""
+    text = (failure.get("message") or failure.text or "").strip()
+    return [f"    | {line}" for line in text.splitlines()[:MESSAGE_LINES]]
+
 
 def problems(root: ET.Element, allowed: list[str], required: list[str]) -> list[str]:
     result = []
@@ -18,8 +26,10 @@ def problems(root: ET.Element, allowed: list[str], required: list[str]) -> list[
                 result.append(f"unexpected skip: {name}")
             continue
         executed.append(name)
-        if case.find("failure") is not None or case.find("error") is not None:
+        failures = case.findall("failure") + case.findall("error")
+        if failures:
             result.append(f"failed: {name}")
+            result.extend(reason(failures[0]))
     if not executed:
         result.append("no test was executed")
     # A collection error can be reported on the suite without any testcase child.
@@ -39,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-skip", action="append", default=[], metavar="SUBSTRING")
     parser.add_argument("--require", action="append", default=[], metavar="SUBSTRING")
     args = parser.parse_args(argv)
+    # A Windows runner prints in cp1252: a message with other characters must not stop the gate.
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure:
+        reconfigure(errors="backslashreplace")
     try:
         root = ET.parse(args.report).getroot()
     except (OSError, ET.ParseError) as error:

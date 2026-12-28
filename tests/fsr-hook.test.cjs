@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill, addFacets, addTypes} = require('./support/hook-fixture.cjs');
+const {ASSETS, PROMPT, tempHome, buildIndex, withDb, openIndex, writeSkill, addFacets, addTypes} = require('./support/hook-fixture.cjs');
 const {search, strong, run, renderHits, diagnose} = require(path.join(ASSETS, 'fsr-hook.cjs'));
 
 // Stand-in connection with exact bm25 scores, to probe the cuts on their boundaries.
@@ -435,10 +435,8 @@ test('the original body slot follows its hit down, and an unlisted type row is i
   assert.deepEqual(one.ids, ['cmd--ingress-review', 'aa1', 'aa2']);
   assert.ok(one.text.includes('BODY aa1') && !one.text.includes('BODY aa2'));
   // A row of the table that sources.json does not know does not disable the others.
-  const {DatabaseSync} = require('node:sqlite');
-  const db = new DatabaseSync(path.join(home, 'index', 'claude', 'registry.sqlite3'));
-  db.exec("INSERT INTO fsr_resource_types VALUES ('cmd--ghost', 'ghost', 'command', 'user')");
-  db.close();
+  withDb(path.join(home, 'index', 'claude', 'registry.sqlite3'), db =>
+    db.exec("INSERT INTO fsr_resource_types VALUES ('cmd--ghost', 'ghost', 'command', 'user')"));
   assert.equal(deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'}).ids[0], 'cmd--ingress-review');
 });
 
@@ -492,7 +490,9 @@ test('AC-04 AC-05 off, shadow, default and old or incoherent indexes', t => {
   for (const options of [{types: false}, {override: {'cmd--ingress-review': 'skill'}}]) {
     const old = typedHome(t, TYPED_ROWS, options);
     const result = deliver(old, TYPED, {FSR_TYPE_MODE: 'apply'});
-    assert.equal(result.text, off.text.replaceAll(home, old));
+    // The hook writes paths with forward slashes on every platform.
+    const slashed = value => value.replaceAll('\\', '/');
+    assert.equal(result.text, off.text.replaceAll(slashed(home), slashed(old)));
     assert.deepEqual(result.ids, off.ids);
   }
 });

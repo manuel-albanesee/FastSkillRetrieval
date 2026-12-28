@@ -29,29 +29,35 @@ function tempHome(t) {
   return home;
 }
 
+// Writes to an index file and always closes it, also when the work throws.
+function withDb(file, work) {
+  const db = new DatabaseSync(file);
+  try { return work(db); } finally { db.close(); }
+}
+
 // rows: {name, kind?, status?, text?}. Filler rows give bm25 enough corpus for strong scores.
 function buildIndex(home, rows) {
   const dir = path.join(home, 'index', 'claude');
   fs.mkdirSync(dir, {recursive: true});
-  const db = new DatabaseSync(path.join(dir, 'registry.sqlite3'));
-  db.exec('CREATE TABLE capabilities(id TEXT PRIMARY KEY,name TEXT,kind TEXT,status TEXT);'
-    + 'CREATE VIRTUAL TABLE capability_fts USING fts5('
-    + 'capability_id UNINDEXED,description,capabilities,use_when,aliases,technologies);');
-  const cap = db.prepare('INSERT INTO capabilities VALUES(?,?,?,?)');
-  const fts = db.prepare('INSERT INTO capability_fts VALUES(?,?,?,?,?,?)');
-  db.exec('BEGIN');
-  for (let i = 0; i < 300; i++) {
-    cap.run(`f${i}`, `filler${i}`, 'skill', 'enabled');
-    fts.run(`f${i}`, `unrelated topic number${i}`, '', '', '', '');
-  }
   const sources = {};
-  for (const {name, kind = 'skill', status = 'enabled', text = TEXT} of rows) {
-    cap.run(name, name, kind, status);
-    fts.run(name, text, '', '', '', '');
-    sources[name] = {kind, name: name.replace(/^(?:agent|cmd)--/, '')};
-  }
-  db.exec('COMMIT');
-  db.close();
+  withDb(path.join(dir, 'registry.sqlite3'), db => {
+    db.exec('CREATE TABLE capabilities(id TEXT PRIMARY KEY,name TEXT,kind TEXT,status TEXT);'
+      + 'CREATE VIRTUAL TABLE capability_fts USING fts5('
+      + 'capability_id UNINDEXED,description,capabilities,use_when,aliases,technologies);');
+    const cap = db.prepare('INSERT INTO capabilities VALUES(?,?,?,?)');
+    const fts = db.prepare('INSERT INTO capability_fts VALUES(?,?,?,?,?,?)');
+    db.exec('BEGIN');
+    for (let i = 0; i < 300; i++) {
+      cap.run(`f${i}`, `filler${i}`, 'skill', 'enabled');
+      fts.run(`f${i}`, `unrelated topic number${i}`, '', '', '', '');
+    }
+    for (const {name, kind = 'skill', status = 'enabled', text = TEXT} of rows) {
+      cap.run(name, name, kind, status);
+      fts.run(name, text, '', '', '', '');
+      sources[name] = {kind, name: name.replace(/^(?:agent|cmd)--/, '')};
+    }
+    db.exec('COMMIT');
+  });
   fs.writeFileSync(path.join(dir, 'sources.json'), JSON.stringify(sources));
   return path.join(dir, 'registry.sqlite3');
 }
@@ -72,27 +78,27 @@ function writeSkill(home, staged, body, frontmatter = 'description: x') {
 function addFacets(file, facets, digest) {
   const current = createHash('sha256')
     .update(fs.readFileSync(path.join(ASSETS, 'fsr-coding-vocabulary.json'))).digest('hex');
-  const db = new DatabaseSync(file);
-  db.exec('CREATE TABLE fsr_coding_vocabulary (digest TEXT NOT NULL);'
-    + 'CREATE TABLE fsr_coding_facets (facet TEXT NOT NULL, concept TEXT NOT NULL, name TEXT NOT NULL,'
-    + ' kind TEXT NOT NULL, evidence TEXT NOT NULL, PRIMARY KEY (facet, concept, name)) WITHOUT ROWID');
-  db.prepare('INSERT INTO fsr_coding_vocabulary VALUES (?)').run(digest ?? current);
-  const insert = db.prepare('INSERT INTO fsr_coding_facets VALUES (?,?,?,?,?)');
-  for (const row of facets) insert.run(...row);
-  db.close();
+  withDb(file, db => {
+    db.exec('CREATE TABLE fsr_coding_vocabulary (digest TEXT NOT NULL);'
+      + 'CREATE TABLE fsr_coding_facets (facet TEXT NOT NULL, concept TEXT NOT NULL, name TEXT NOT NULL,'
+      + ' kind TEXT NOT NULL, evidence TEXT NOT NULL, PRIMARY KEY (facet, concept, name)) WITHOUT ROWID');
+    db.prepare('INSERT INTO fsr_coding_vocabulary VALUES (?)').run(digest ?? current);
+    const insert = db.prepare('INSERT INTO fsr_coding_facets VALUES (?,?,?,?,?)');
+    for (const row of facets) insert.run(...row);
+  });
 }
 
 // The type table written by init_index; kinds come from the sources.json written by buildIndex.
 function addTypes(file, override = {}) {
   const sources = JSON.parse(fs.readFileSync(path.join(path.dirname(file), 'sources.json'), 'utf8'));
-  const db = new DatabaseSync(file);
-  db.exec('CREATE TABLE fsr_resource_types (name TEXT PRIMARY KEY, display TEXT NOT NULL,'
-    + ' kind TEXT NOT NULL, origin TEXT NOT NULL) WITHOUT ROWID');
-  const insert = db.prepare('INSERT INTO fsr_resource_types VALUES (?,?,?,?)');
-  for (const [name, entry] of Object.entries(sources)) {
-    insert.run(name, entry.name, override[name] ?? entry.kind, 'user');
-  }
-  db.close();
+  withDb(file, db => {
+    db.exec('CREATE TABLE fsr_resource_types (name TEXT PRIMARY KEY, display TEXT NOT NULL,'
+      + ' kind TEXT NOT NULL, origin TEXT NOT NULL) WITHOUT ROWID');
+    const insert = db.prepare('INSERT INTO fsr_resource_types VALUES (?,?,?,?)');
+    for (const [name, entry] of Object.entries(sources)) {
+      insert.run(name, entry.name, override[name] ?? entry.kind, 'user');
+    }
+  });
 }
 
-module.exports = {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill, addFacets, addTypes};
+module.exports = {ASSETS, PROMPT, tempHome, buildIndex, withDb, openIndex, writeSkill, addFacets, addTypes};
