@@ -15,5 +15,6 @@ Un file per comportamento. Il formato è quello di Caronte, verificato da `requi
 | [rimozione-client-indipendente.md](rimozione-client-indipendente.md) | R01 |
 | [integrazione-continua-piattaforme.md](integrazione-continua-piattaforme.md) | R01 |
 | [runtime-node-verificato.md](runtime-node-verificato.md) | R01 |
+| [protocollo-misura-release.md](protocollo-misura-release.md) | R02 |
 | [selezione-comando-esplicito.md](selezione-comando-esplicito.md) | R03 |
 | [catalogo-gerarchico-risorse.md](catalogo-gerarchico-risorse.md) | R03b |
