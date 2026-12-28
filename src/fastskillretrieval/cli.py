@@ -154,11 +154,23 @@ def agent_parser() -> argparse.ArgumentParser:
         "rollback-index", help="Point the index back to the previously published generation"
     )
     rollback.add_argument("--agent", choices=["claude", "codex"], default="claude")
-    learning = commands.add_parser("learning", help="Export or erase the local learning data")
-    learning.add_argument(
-        "action", choices=["export", "delete"],
-        help="export: ids, resource names, counts and judgments, no free text; delete: erase all",
+    learning = commands.add_parser(
+        "learning", help="Local learning data and controlled changes to agent cards"
     )
+    learning.add_argument(
+        "action", choices=["export", "delete", "counts", "propose", "apply", "rollback"],
+        help="export: ids, resource names, counts and judgments, no free text; delete: erase all; "
+        "counts: per resource; propose/apply/rollback: one agent card",
+    )
+    learning.add_argument("target", nargs="?", help="Agent folder (propose) or proposal number")
+    learning.add_argument("--description", help="Proposed description (propose)")
+    learning.add_argument("--label", help="Proposed name label (propose)")
+    learning.add_argument("--keywords", help="Comma separated (propose)")
+    learning.add_argument("--description-vs-prompt", type=int, help="Score 1-5 (propose)")
+    learning.add_argument("--name-vs-description", type=int, help="Score 1-5 (propose)")
+    learning.add_argument("--report", type=Path, help="Offline report, JSON (apply)")
+    learning.add_argument("--final-test", type=Path, help="Cases reserved as final test (apply)")
+    learning.add_argument("--project", type=Path, help="Project to index, default: here")
     hide = commands.add_parser(
         "hide-skills", help="Hide plugin skills from Claude's resident list (FSR injects them instead)"
     )
@@ -172,6 +184,24 @@ def agent_parser() -> argparse.ArgumentParser:
     agents.add_argument("--dry-run", action="store_true")
     agents.add_argument("--restore", action="store_true", help="Put the settings file back as it was")
     return result
+
+
+def _learning(args) -> dict:
+    from . import learning_control
+
+    if args.action in ("export", "delete", "counts"):
+        return getattr(learning_control, args.action)()
+    if not args.target:
+        agent_parser().error(f"learning {args.action} requires a folder or a proposal number")
+    if args.action == "propose":
+        return learning_control.propose(
+            args.target, args.description or "", args.label or "", args.description_vs_prompt,
+            args.name_vs_description, keywords=args.keywords,
+        )
+    number = int(args.target) if args.target.isdigit() else None
+    if args.action == "apply":
+        return learning_control.apply(number, args.report, args.final_test, args.project)
+    return learning_control.rollback(number, args.project)
 
 
 def agent_main(argv) -> int:
@@ -204,11 +234,7 @@ def agent_main(argv) -> int:
 
         result = uninstall(args.agent)
     elif args.command == "learning":
-        from . import learning_control
-
-        result = (
-            learning_control.export() if args.action == "export" else learning_control.delete()
-        )
+        result = _learning(args)
     elif args.command == "rollback-index":
         from . import index_generations
         from .agent_index import fsr_home

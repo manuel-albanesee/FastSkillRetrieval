@@ -135,8 +135,10 @@ def _keywords(value):
     return result
 
 
-def apply(agent: str, folder: str, description: str, label: str, description_vs_prompt: int,
-          name_vs_description: int, env=None, keywords=None) -> dict:
+def card(agent: str, folder: str, description: str, label: str, description_vs_prompt: int,
+         name_vs_description: int, env=None, keywords=None) -> dict:
+    """The entry ``apply`` would save ({"status": "ok", "entry"}), or why not. Writes nothing."""
+
     def rejected(reason: str) -> dict:
         return {"status": "rejected", "reason": reason}
 
@@ -161,16 +163,39 @@ def apply(agent: str, folder: str, description: str, label: str, description_vs_
         return rejected("keywords_too_many")
     if any(len(w) > KEYWORD_MAX for w in words):
         return rejected("keyword_too_long")
-    agents = _load(agent, env)
-    agents[folder] = {
+    scores = {"description_vs_prompt": description_vs_prompt,
+              "name_vs_description": name_vs_description}
+    return {"status": "ok", "entry": {
         "fingerprint": _fingerprint(root / folder / "SKILL.md"),
         "description": description,
         "label": label,
         "keywords": words,
-        "scores": {"description_vs_prompt": description_vs_prompt, "name_vs_description": name_vs_description},
-    }
-    _save(agent, agents, env)
+        "scores": scores,
+    }}
+
+
+def apply(agent: str, folder: str, description: str, label: str, description_vs_prompt: int,
+          name_vs_description: int, env=None, keywords=None) -> dict:
+    checked = card(agent, folder, description, label, description_vs_prompt, name_vs_description,
+                   env, keywords)
+    if checked["status"] != "ok":
+        return checked
+    restore(agent, folder, checked["entry"], env)
     return {"status": "ok", "reason": "saved", "folder": folder}
+
+
+def entry(agent: str, folder: str, env=None) -> dict | None:
+    return _load(agent, env).get(folder)
+
+
+def restore(agent: str, folder: str, value: dict | None, env=None) -> None:
+    """Set the saved review of one agent; None removes it."""
+    agents = _load(agent, env)
+    if value is None:
+        agents.pop(folder, None)
+    else:
+        agents[folder] = value
+    _save(agent, agents, env)
 
 
 def overrides(agent: str, env=None, root: Path | None = None) -> dict[str, dict]:

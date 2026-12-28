@@ -92,6 +92,30 @@ Con `FSR_LEARNING_MODE` impostata a `collect`, `auto` o `manual`, FSR salva in c
 > [!WARNING]
 > `FSR_MODE=suggest` è una scelta separata: per le richieste senza risultati scrive in `~/.fsr/suggestions.jsonl` fino a 12 termini della ricerca. Sono parole prese dal tuo prompt e restano sul disco anche con la raccolta disattivata.
 
+### Modificare una scheda in modo controllato
+
+I giudizi non cambiano da soli la ricerca. Puoi proporre una nuova scheda per un subagent, provarla su casi tenuti da parte e applicarla con un comando. La nuova versione si può sempre annullare. FSR non disattiva e non rimuove risorse, neanche quando vengono usate poco.
+
+```sh
+uv run fastskillretrieval learning counts
+uv run fastskillretrieval learning propose agent--nome --description "..." --label "..." --description-vs-prompt 3 --name-vs-description 4
+uv run fastskillretrieval learning apply 1 --report rapporto.json --final-test casi-finali.json --project "C:\git\MioProgetto"
+uv run fastskillretrieval learning rollback 1 --project "C:\git\MioProgetto"
+```
+
+`counts` conta per ogni risorsa quante volte è stata proposta, mostrata, invocata, applicata e giudicata utile. `null` significa che il dato non è noto, per esempio perché Claude Code non lo comunica. `propose` salva ragione e differenze in `~/.fsr/proposals/claude.json`, senza testo dei prompt. `apply` e `rollback` ricostruiscono l’indice del progetto indicato (se manca, della cartella corrente).
+
+Il rapporto descrive le prove svolte fuori linea, con due finestre separate:
+
+```json
+{
+  "development": {"cases_file": "sviluppo.json", "from": "2026-01-01", "to": "2026-01-31"},
+  "later": {"cases_file": "successivo.json", "from": "2026-02-01", "to": "2026-02-28"}
+}
+```
+
+FSR controlla che il periodo successivo inizi dopo la fine dello sviluppo, che i due file di casi siano diversi e che nessuno dei due sia il test finale. **Non controlla che la nuova scheda dia risultati migliori**: quella valutazione resta a te.
+
 <details>
 <summary><strong>Provare l’indice distillato e osservare il filtro sperimentale</strong></summary>
 

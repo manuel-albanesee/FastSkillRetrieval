@@ -223,6 +223,10 @@ fastskillretrieval init-index --agent claude --if-stale
   rapporto senza testo libero, `learning delete` cancella tutto. `FSR_MODE=suggest` scrive sul disco,
   in `~/.fsr/suggestions.jsonl`, i termini di ricerca delle richieste senza risultati. Dettagli nel
   [README](../README.md#dati-raccolti).
+- Learning controllato: `learning counts` mostra i conteggi per risorsa (`null` se il dato non è
+  noto). `learning propose` registra una nuova versione di una scheda, `learning apply` la applica
+  solo con un rapporto su due periodi separati, `learning rollback` torna alla scheda precedente.
+  Nessuna risorsa viene rimossa automaticamente.
 - `scripts/hook_eval.cjs` esegue richieste etichettate (`scripts/hook_eval_cases.json`) per
   tarare le soglie; `scripts/agent_eval.cjs [casi.json] [--verbose]` misura recall@3, top-1 e
   falsi positivi sugli agent (i casi in `scripts/agent_eval_cases.json` usano gli agent della
