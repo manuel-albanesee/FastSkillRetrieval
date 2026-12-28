@@ -45,4 +45,15 @@ Con la correzione, a coppie contro l'hook precedente (1.000 coppie per caso, pro
 
 ## Condizioni e limiti
 
-Xeon 2,10 GHz, 4 core, 15 GB, Linux 6.18; carico medio tra 0,9 e 1,3 nella misura finale, con altri lavori in parallelo. Solo Linux, cache del file system calda. Questi numeri confrontano vecchio e nuovo, non certificano la soglia di rilascio: la corsa da 1.000 richieste per serie è nella sezione sopra. Windows resta da misurare.
+Xeon 2,10 GHz, 4 core, 15 GB, Linux 6.18; carico medio tra 0,9 e 1,3 nella misura finale, con altri lavori in parallelo. Solo Linux, cache del file system calda. Questi numeri confrontano vecchio e nuovo, non certificano la soglia di rilascio: la corsa da 1.000 richieste per serie è nella sezione sopra. La misura su Windows è arrivata dopo, in CI: vedi la sezione sotto.
+
+## Misura in CI, Windows e Linux
+
+Commit `c845212`, runner CI condivisi, 4 CPU, Node 24, 590 risorse, 1.000 richieste per serie, 0 errori. Non sono macchine di un utente. Dettaglio in [qualità finale](qualita-finale.md).
+
+| Sistema | Serie | p50 | p95 | p99 |
+|---|---|---|---|---|
+| Windows | singole | 56 ms | 79 ms | 120 ms |
+| Windows | multi-turno | 53 ms | 69 ms | 78 ms |
+| Linux | singole | 40 ms | 58 ms | 64 ms |
+| Linux | multi-turno | 40 ms | 58 ms | 64 ms |
