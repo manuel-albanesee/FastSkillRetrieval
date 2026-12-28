@@ -1,6 +1,6 @@
 """Folder catalog of installed resources: reference cards, compiled into ``fsr_directory_facets``.
 
-    <root>/<domain>/<technology>/<activity|general>/<skills|agents|commands>/<name>.<kind>.md
+    <root>/<domain>/<technology|general>/<activity|general>/<skills|agents|commands>/<name>.<kind>.md
     <root>/**/CONTEXT.md    folder contract: validated front matter only, prose is never read
 
 A card names a resource by origin, kind and name; the definition stays where it is installed.
@@ -26,7 +26,8 @@ MAX_FILES = 2000
 MAX_BYTES = 16 * 1024
 CONTRACT = "CONTEXT.md"
 LOCK = "inventory.lock.json"
-GENERAL = "general"  # activity folder of a resource that serves no single activity
+# Folder of a resource that names no single technology, or serves no single activity.
+GENERAL = "general"
 KINDS = {"skills": "skill", "agents": "agent", "commands": "command"}
 DATABASES = {"postgresql", "mysql", "sqlite", "sqlserver", "sql", "oracle", "redis", "prisma"}
 _SEGMENT = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -156,7 +157,7 @@ def _concept(facet: str, label: str) -> str | None:
     return coding_taxonomy._FACETS[facet].get(tuple(coding_taxonomy._words(label)))
 
 
-def _placement(path: str) -> tuple[str, str | None, str]:
+def _placement(path: str) -> tuple[str | None, str | None, str]:
     """(technology, activity, kind) stated by the logical path of a card."""
     parts = path.split("/")
     _require(len(parts) == 5 and parts[3] in KINDS, "invalid_path")
@@ -165,8 +166,8 @@ def _placement(path: str) -> tuple[str, str | None, str]:
     name, _, kind = parts[4].removesuffix(".md").rpartition(".")
     _require(all(map(_SEGMENT.fullmatch, [*parts[:4], name])), "invalid_name")
     _require(kind == KINDS[parts[3]], "kind_mismatch")
-    technology = _concept("technology", parts[1])
-    _require(technology, "unknown_technology")
+    technology = None if parts[1] == GENERAL else _concept("technology", parts[1])
+    _require(technology or parts[1] == GENERAL, "unknown_technology")
     activity = None if parts[2] == GENERAL else _concept("activity", parts[2])
     _require(activity or parts[2] == GENERAL, "unknown_activity")
     return technology, activity, kind
@@ -210,9 +211,9 @@ def _card(path: str, raw: bytes, front: dict, contracts: dict) -> Card:
         revision.update(contract_raw)
         inherited = (inherited - set(terms[1])) | set(terms[0])
         folder_excluded |= set(terms[1])
-    facts = [("technology", technology, "inherited"), ("kind", kind, "own")]
-    if activity:
-        facts.append(("activity", activity, "inherited"))
+    placed = (("technology", technology), ("activity", activity))
+    facts = [("kind", kind, "own")]
+    facts += [(dimension, concept, "inherited") for dimension, concept in placed if concept]
     facts += [("alias", term, "own") for term in set(own)]
     facts += [("alias", term, "inherited") for term in inherited - set(excluded) - set(own)]
     facts += [("exclude", term, "own") for term in set(excluded)]
@@ -526,7 +527,8 @@ def _proposed_card(source, origin: str, name: str, title: str) -> dict:
 
 
 def inventory(sources, root: Path) -> dict:
-    """Proposed cards for the sources no card refers to; the unsure ones are only queued."""
+    """Proposed cards for the sources no card refers to; a name no card can state is only queued.
+    A resource without a sure technology and activity is proposed under general/general."""
     known = {identity for _, identity in load(root).references}
     proposals, queue, taken = [], [], set()
     for source in sorted(sources, key=lambda s: (s.kind, s.display, s.origin)):
@@ -534,13 +536,12 @@ def inventory(sources, root: Path) -> dict:
         if identity in known:
             continue
         known.add(identity)
-        found = _classify(source)
-        if not found or not _NAME.fullmatch(source.display):
+        if not _NAME.fullmatch(source.display):
             queue.append({"origin": source.origin, "kind": source.kind, "name": source.display})
             continue
         title = source.display.split(":", 1)[-1]
         origin = _slug(source.origin.removeprefix("plugin:"))
-        folder = _card_folder(*found, source.kind)
+        folder = _card_folder(*(_classify(source) or (GENERAL, None)), source.kind)
         name, path = _free_path(folder, title, origin, source.kind, taken, root)
         taken.add(path)
         proposals.append({"path": path, "card": _proposed_card(source, origin, name, title)})

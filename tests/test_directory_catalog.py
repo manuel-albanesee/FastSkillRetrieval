@@ -2,6 +2,8 @@ import json
 import os
 import shutil
 import sqlite3
+import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import jsonschema
@@ -168,6 +170,59 @@ def test_general_activity_and_kinds_are_checked(tmp_path):
     )
     _, database, _ = _build(tmp_path, _home(tmp_path), catalog)
     assert {dim for dim, _, _ in _facts(database)} == {"technology", "kind", "alias"}
+
+
+def test_general_technology_compiles_without_a_technology_fact(tmp_path):
+    catalog = _catalog(tmp_path, {"software/general/build/commands/go-build.command.md": _card()})
+    summary, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+    assert (summary["catalog"]["cards"], summary["catalog"]["diagnostic_count"]) == (1, 0)
+    assert {dim for dim, _, _ in _facts(database)} == {"activity", "kind", "alias"}
+
+
+# `select` of the hook on a compiled index, with every staged resource as a hit in name order.
+SELECT = """
+const fs = require('node:fs');
+const {DatabaseSync} = require('node:sqlite');
+const [asset, database, listing, prompt] = process.argv.slice(1);
+const sources = JSON.parse(fs.readFileSync(listing, 'utf8'));
+const db = new DatabaseSync(database, {readOnly: true});
+const hits = Object.keys(sources).sort().map(name => ({staged: name, kind: sources[name].kind}));
+const result = require(asset).select(db, prompt, hits, {sources, strong: () => false, maxHits: 9});
+process.stdout.write(JSON.stringify(result.evidence));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is required for the reader")
+@pytest.mark.parametrize(
+    ("folder", "prompt", "supported"),
+    [
+        # Without technology: only an own alias counts, and a named technology does not exclude.
+        ("software/general", "please draft a release note", True),
+        ("software/general", "draft a python release note", True),
+        ("software/general", "build the python worker", False),
+        # With technology: another technology still excludes, and the technology alone still counts.
+        ("software/golang", "please draft a release note", True),
+        ("software/golang", "draft a python release note", False),
+        ("software/golang", "build the golang worker", True),
+    ],
+)
+def test_compiled_card_is_selected_with_and_without_technology(tmp_path, folder, prompt,
+                                                               supported):
+    path = f"{folder}/build/commands/go-build.command.md"
+    catalog = _catalog(tmp_path, {
+        path: _card(aliases={"en": ["release note"]}),
+        "software/CONTEXT.md": "---\naliases:\n  en: [worker]\n---\n",
+    })
+    _, database, _ = _build(tmp_path, _home(tmp_path), catalog)
+    asset = ROOT / "src" / "fastskillretrieval" / "assets" / "fsr-directory.cjs"
+    process = subprocess.run(
+        ["node", "-e", SELECT, str(asset), str(database), str(database.with_name("sources.json")),
+         prompt],
+        text=True, capture_output=True, check=True, encoding="utf-8",
+    )
+    evidence = json.loads(process.stdout)
+    assert [item["id"] for item in evidence] == ["cmd--go-build"]
+    assert evidence[0].get("technology", False) is supported
 
 
 def test_absent_catalog_leaves_the_index_as_before(tmp_path):
@@ -586,11 +641,12 @@ def test_inventory_proposes_and_queues(tmp_path):
         "software/golang/build/commands/go-build.command.md",
         "software/golang/build/agents/go-build-resolver.agent.md",
         "software/golang/test/skills/golang-testing.skill.md",
+        "software/general/general/skills/writing.skill.md",
     }
     assert all(card["proposed"] is True for card in proposals.values())
     for card in proposals.values():
         jsonschema.validate(card, SCHEMA)
-    assert [item["name"] for item in report["queue"]] == ["writing"]
+    assert report["queue"] == []
 
 
 def test_sync_reports_changes_and_never_overwrites(tmp_path):
@@ -636,10 +692,19 @@ def test_proposals_use_description_activity_and_queue_the_unsure(tmp_path):
         _write(home / ".claude" / "skills" / name / "SKILL.md", _definition(name, text))
     report = dc.inventory(collect("claude", home), tmp_path / "catalog")
     assert [item["path"] for item in report["proposals"]] == [
-        "software/python/review/skills/python-helper.skill.md"
+        "software/general/general/skills/go-to-market.skill.md",
+        "software/python/review/skills/python-helper.skill.md",
+        "software/general/general/skills/release-helper.skill.md",
     ]
-    assert report["proposals"][0]["card"]["id"] == "user.skill.python-helper"
-    assert sorted(item["name"] for item in report["queue"]) == ["go-to-market", "release-helper"]
+    assert report["proposals"][1]["card"]["id"] == "user.skill.python-helper"
+    assert report["queue"] == []
+
+
+def test_only_a_name_no_card_can_state_is_queued(tmp_path):
+    source = collect("claude", _home(tmp_path))[0]
+    report = dc.inventory([replace(source, name="not a name", origin="user")], tmp_path / "catalog")
+    assert report["proposals"] == []
+    assert [item["name"] for item in report["queue"]] == ["not a name"]
 
 
 def test_proposal_names_avoid_existing_files(tmp_path):
@@ -709,6 +774,5 @@ def test_shipped_catalog_is_valid_and_complete():
         front = yaml.safe_load(text.split("---")[1])
         jsonschema.validate(front, SCHEMA)
         assert front["aliases"]["it"] and front["aliases"]["en"]
-        technology = {row[1] for row in card.facts if row[0] == "technology"}
-        assert technology <= {"go", "kotlin", "python", "postgresql", "mysql", "redis", "prisma",
-                              "sql"}
+        technology = [row[1] for row in card.facts if row[0] == "technology"]
+        assert len(technology) == (card.path.split("/")[1] != dc.GENERAL)

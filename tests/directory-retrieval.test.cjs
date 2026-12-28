@@ -19,7 +19,7 @@ function addCards(file, cards) {
     for (const [name, card] of Object.entries(cards)) {
       const add = (dimension, concept, provenance = 'own') => insert.run(
         `card.${name}`, name, 'p', dimension, concept, provenance, 'r');
-      add('technology', card.technology, 'inherited');
+      if (card.technology) add('technology', card.technology, 'inherited');
       add('kind', card.kind ?? sources[name].kind);
       if (card.activity) add('activity', card.activity, 'inherited');
       for (const term of card.own ?? []) add('alias', term);

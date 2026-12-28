@@ -50,23 +50,30 @@ function readCards(db, names, sources) {
     addFact(card, row);
   }
   for (const [name, card] of cards) {
-    if (!card.technology || card.kind !== sources[name]?.kind) throw new Error('incoherent');
+    if (card.kind !== sources[name]?.kind) throw new Error('incoherent');
   }
   return cards;
 }
 
 const NONE = {technology: false, action: false, kind: false};
 
+// An excluded term rules a card out, and so does another technology when the card states one.
+const ruledOut = (card, request) => card.exclude.some(term => request.text.includes(` ${term} `))
+  || (card.technology !== null && request.technologies.length > 0 && !request.technologies.includes(card.technology));
+
+// The technology of the card named by the request, or by an alias of its folders.
+const placedIn = (card, request) => card.technology !== null
+  && (request.technologies.includes(card.technology) || card.inherited.some(alias => says(request, alias)));
+
 // Agreement of one card with the request. A repeated concept counts once (these are yes/no facts). A card
 // alias names the resource, so it supports technology and action; a folder alias supports the technology only.
 // Without the technology (or an alias) nothing counts: most installed resources have no card, and an action
-// alone would favour the few that have one.
+// alone would favour the few that have one. A card without technology counts only through an alias of its
+// own, and the technology named by the request does not rule it out.
 function agreement(card, request) {
-  if (!card || card.exclude.some(term => request.text.includes(` ${term} `))) return NONE;
-  if (request.technologies.length && !request.technologies.includes(card.technology)) return NONE;
+  if (!card || ruledOut(card, request)) return NONE;
   const own = card.own.some(alias => says(request, alias));
-  const technology = own || request.technologies.includes(card.technology)
-    || card.inherited.some(alias => says(request, alias));
+  const technology = own || placedIn(card, request);
   if (!technology) return NONE;
   return {technology, action: own || request.activities.includes(card.activity),
     kind: request.kind === card.kind, alias: own};
