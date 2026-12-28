@@ -90,6 +90,14 @@ def _pointer(home: Path, agent: str) -> dict | None:
         return None
 
 
+def _real_dir(path: Path) -> bool:
+    return path.is_dir() and not path.is_symlink()
+
+
+def _real_file(path: Path) -> bool:
+    return path.is_file() and not path.is_symlink()
+
+
 def _directory(home: Path, agent: str, name) -> Path | None:
     """The generation ``name`` when its layout is complete and made of real files, else None."""
     if not isinstance(name, str) or not GENERATION.fullmatch(name):
@@ -109,11 +117,9 @@ def _directory(home: Path, agent: str, name) -> Path | None:
     files = [index / file for file in ("index.json", "sources.json", "registry.sqlite3")]
     auxiliary = [Path(f"{files[-1]}{suffix}") for suffix in ("-wal", "-shm", "-journal")]
     complete = (
-        all(path.is_dir() and not path.is_symlink() for path in folders)
-        and all(path.is_file() and not path.is_symlink() for path in files)
-        and all(
-            path.is_file() and not path.is_symlink() for path in auxiliary if os.path.lexists(path)
-        )
+        all(map(_real_dir, folders))
+        and all(map(_real_file, files))
+        and all(map(_real_file, filter(os.path.lexists, auxiliary)))
     )
     return generation if complete else None
 
@@ -234,33 +240,41 @@ def _activate(home: Path, agent: str, name: str) -> None:
     collect_garbage(home, agent)
 
 
+def _kept(pointer: dict | None) -> set:
+    """The active, previous and recently retired generations."""
+    if not pointer:
+        return set()
+    recent = {
+        name
+        for name, since in (pointer.get("retired") or {}).items()
+        if time.time() - since < GRACE_SECONDS
+    }
+    return {pointer["generation"], pointer.get("previous")} | recent
+
+
+def _discard(path: Path, name: str) -> None:
+    trash = path.parent / f"{name}.trash"
+    try:
+        if path != trash:
+            os.replace(path, trash)  # Windows refuses while a file is open: retried next time
+    except OSError:
+        return
+    shutil.rmtree(trash, ignore_errors=True)
+
+
 def collect_garbage(home: Path, agent: str) -> None:
     """Remove what is not active, previous or recently retired. Call only under ``writer_lock``."""
     root = generations_root(home, agent)
     pointer = _pointer(home, agent)
     if pointer is None and (root / "current.json").exists():
         return  # unreadable history: delete nothing
-    keep = set()
-    if pointer:
-        keep = {pointer["generation"], pointer.get("previous")}
-        keep |= {
-            name
-            for name, since in (pointer.get("retired") or {}).items()
-            if time.time() - since < GRACE_SECONDS
-        }
+    keep = _kept(pointer)
     for path in root.iterdir():
         if path.name.startswith("tmp"):  # a pointer a killed writer never installed
             path.unlink(missing_ok=True)
         name = path.name.removesuffix(".trash")
-        if not GENERATION.fullmatch(name) or name in keep:
-            continue
-        trash = root / f"{name}.trash"
-        try:
-            if path != trash:
-                os.replace(path, trash)  # Windows refuses while a file is open: retried next time
-        except OSError:
-            continue
-        shutil.rmtree(trash, ignore_errors=True)
+        if GENERATION.fullmatch(name) and name not in keep:
+            _discard(path, name)
 
 
 def rollback(home: Path, agent: str) -> dict:
@@ -300,31 +314,45 @@ def mirrored(home: Path, agent: str, name: str) -> bool:
         return False
 
 
+def _copy_aside(folders) -> None:
+    """Copy every (live, source) next to the live folder, before any of them is touched."""
+    for live, source in folders:
+        for suffix in (".building", ".old"):
+            shutil.rmtree(f"{live}{suffix}", ignore_errors=True)
+        live.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source, f"{live}.building")
+
+
+def _swap(folders, swapped: list) -> None:
+    """Put the copies in place, recording in ``swapped`` what a failure would have to undo."""
+    for live, _ in folders:
+        existed = live.exists()
+        if existed:
+            os.replace(live, f"{live}.old")
+        swapped.append((live, existed))
+        os.replace(f"{live}.building", live)
+
+
+def _undo_swap(swapped: list) -> None:
+    for live, existed in reversed(swapped):  # both old or both new
+        try:
+            if live.exists():
+                os.replace(live, f"{live}.building")
+            if existed:
+                os.replace(f"{live}.old", live)
+        except OSError:
+            pass
+
+
 def mirror(home: Path, agent: str, generation: Path) -> dict:
     """Refresh the legacy copies. A failure leaves the generation published and is only reported."""
     folders = [(home / part / agent, generation / part / agent) for part in PARTS]
-    swapped = []
+    swapped: list = []
     try:
-        for live, source in folders:  # copy both before touching either
-            for suffix in (".building", ".old"):
-                shutil.rmtree(f"{live}{suffix}", ignore_errors=True)
-            live.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(source, f"{live}.building")
-        for live, _ in folders:
-            existed = live.exists()
-            if existed:
-                os.replace(live, f"{live}.old")
-            swapped.append((live, existed))
-            os.replace(f"{live}.building", live)
+        _copy_aside(folders)
+        _swap(folders, swapped)
     except OSError as error:
-        for live, existed in reversed(swapped):  # both old or both new
-            try:
-                if live.exists():
-                    os.replace(live, f"{live}.building")
-                if existed:
-                    os.replace(f"{live}.old", live)
-            except OSError:
-                pass
+        _undo_swap(swapped)
         for live, _ in folders:
             shutil.rmtree(f"{live}.building", ignore_errors=True)
         return {"mirror_error": str(error)[:200]}
