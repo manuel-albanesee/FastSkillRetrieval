@@ -1,12 +1,13 @@
 'use strict';
 
-const {createHash} = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {clearlyNonOperative} = require('./fsr-intent.cjs');
 
 const raw = fs.readFileSync(path.join(__dirname, 'fsr-coding-vocabulary.json'));
-const digest = createHash('sha256').update(raw).digest('hex');
+let digest;
+// Hashed on first use: loading node:crypto costs milliseconds and most requests never scope by facet.
+const vocabularyDigest = () => digest ??= require('node:crypto').createHash('sha256').update(raw).digest('hex');
 const vocabulary = JSON.parse(raw);
 const kinds = {
   agent: /\b(?:subagents?|subagenti|agents?|agent[ei])\b/iu,
@@ -76,7 +77,7 @@ function scopes(prompt) {
 function matchScopes(db, requested) {
   if (!requested.some(Boolean)) return {status: 'fallback', reason: 'ambiguous_or_unscoped'};
   try {
-    if (db.prepare('SELECT digest FROM fsr_coding_vocabulary').get()?.digest !== digest) {
+    if (db.prepare('SELECT digest FROM fsr_coding_vocabulary').get()?.digest !== vocabularyDigest()) {
       return {status: 'fallback', reason: 'stale_vocabulary'};
     }
     const eligible = db.prepare(`
@@ -128,7 +129,7 @@ function partialFallback(db, prompt, globalHits, search, {isStrong, limit, agent
   if (!safeToScope(prompt) || boundary.test(prompt)) return null;
   const {tech, tasks, types} = facets(prompt);
   if (tech.length !== 1 || tasks.length || types.length > 1) return null;
-  if (db.prepare('SELECT digest FROM fsr_coding_vocabulary').get()?.digest !== digest) return null;
+  if (db.prepare('SELECT digest FROM fsr_coding_vocabulary').get()?.digest !== vocabularyDigest()) return null;
   const technology = tech[0], kind = types[0] ?? null;
   const rows = db.prepare(`
     SELECT name, evidence FROM fsr_coding_facets
