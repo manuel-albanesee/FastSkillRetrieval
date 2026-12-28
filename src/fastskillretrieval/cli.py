@@ -154,6 +154,11 @@ def agent_parser() -> argparse.ArgumentParser:
         "rollback-index", help="Point the index back to the previously published generation"
     )
     rollback.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    learning = commands.add_parser("learning", help="Export or erase the local learning data")
+    learning.add_argument(
+        "action", choices=["export", "delete"],
+        help="export: ids, resource names, counts and judgments, no free text; delete: erase all",
+    )
     hide = commands.add_parser(
         "hide-skills", help="Hide plugin skills from Claude's resident list (FSR injects them instead)"
     )
@@ -198,6 +203,12 @@ def agent_main(argv) -> int:
         from .install_agent import uninstall
 
         result = uninstall(args.agent)
+    elif args.command == "learning":
+        from . import learning_control
+
+        result = (
+            learning_control.export() if args.action == "export" else learning_control.delete()
+        )
     elif args.command == "rollback-index":
         from . import index_generations
         from .agent_index import fsr_home
@@ -260,13 +271,13 @@ def agent_main(argv) -> int:
             result = init_index(args.agent, project=args.project, **options)
         console_ui.done(result)
     sys.stdout.write(serialized(result) + "\n")
-    return 0
+    return 2 if args.command == "learning" and result["status"] != "ok" else 0
 
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv and argv[0] in (
-        "install", "uninstall", "init-index", "rollback-index",
+        "install", "uninstall", "init-index", "rollback-index", "learning",
         "hide-skills", "hide-agents", "review-agents",
     ):
         return agent_main(argv)

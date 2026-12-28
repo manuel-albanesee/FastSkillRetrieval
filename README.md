@@ -25,13 +25,8 @@ uv run fastskillretrieval install --agent claude
 
 L’installer registra l’hook in `~/.claude/settings.json`, aggiunge i comandi slash e costruisce il primo indice. Per mantenere l’elenco completo dei subagent nel contesto iniziale, aggiungi `--no-agent-listing` al comando di installazione.
 
-> [!IMPORTANT]
-> **La raccolta per il learning è attiva per impostazione predefinita.** FSR può salvare prompt, contesto aggiunto, invocazioni e risposte in chiaro in `~/.fsr/learning/reviews.sqlite3`. Se lavori con dati riservati, puoi disattivare raccolta e revisione prima di avviare Claude Code. La ricerca resta disponibile.
-
-| Terminale | Comando da eseguire nella stessa finestra in cui avvierai Claude |
-| --- | --- |
-| PowerShell | `$env:FSR_LEARNING_MODE = "off"` |
-| Bash o Zsh | `export FSR_LEARNING_MODE=off` |
+> [!NOTE]
+> **La raccolta dei dati per il learning è disattivata per impostazione predefinita.** Senza una tua scelta FSR non salva prompt né risposte. Per attivarla vedi [Dati raccolti](#dati-raccolti). Se aggiorni da una versione precedente e usavi il learning senza aver impostato `FSR_LEARNING_MODE`, ora devi impostarla. I dati già raccolti restano sul disco.
 
 ### 2. Indicizza il progetto
 
@@ -41,7 +36,7 @@ Controlla il numero di risorse indicizzate. Se ti aspetti centinaia di voci e ne
 
 ### 3. Prova con una risorsa che conosci
 
-Scegli una skill installata e descrivi un compito che rientra nel suo campo d’uso, senza citarne il nome. Per esempio, se hai una skill per i test Angular, prova con *«Scrivi un test unitario per questo componente Angular»*. Se vuoi verificare esattamente quali istruzioni ha ricevuto Claude, puoi esaminare il caso con [la revisione manuale](#learning).
+Scegli una skill installata e descrivi un compito che rientra nel suo campo d’uso, senza citarne il nome. Per esempio, se hai una skill per i test Angular, prova con *«Scrivi un test unitario per questo componente Angular»*. Se vuoi verificare esattamente quali istruzioni ha ricevuto Claude, puoi attivare la raccolta ed esaminare il caso con [la revisione manuale](#learning).
 
 ## Come funziona
 
@@ -70,6 +65,13 @@ Negazioni, richieste implicite e nomi ambigui possono produrre errori. Il [fluss
 
 Quando un suggerimento manca o sembra fuori tema, la revisione permette di distinguere tre casi. La risorsa potrebbe essere assente dai risultati, essere stata esclusa dal filtro oppure essere arrivata a Claude senza essere utilizzata.
 
+La revisione funziona solo sui casi raccolti dopo che hai attivato la raccolta. Imposta la variabile nella stessa finestra da cui avvii Claude Code.
+
+| Terminale | Comando |
+| --- | --- |
+| PowerShell | `$env:FSR_LEARNING_MODE = "collect"` |
+| Bash o Zsh | `export FSR_LEARNING_MODE=collect` |
+
 | Comando in Claude Code | Quando usarlo |
 | --- | --- |
 | `/fsr-learn-manual` | Vuoi esaminare i casi della chat e confermare quali risorse sarebbero state utili. Puoi riprendere anche i giudizi automatici incerti. |
@@ -78,6 +80,17 @@ Quando un suggerimento manca o sembra fuori tema, la revisione permette di disti
 **Al primo avvio**, entrambi i comandi preparano schede sintetiche per l’intero catalogo attivo prima di rivedere i casi. Con cataloghi grandi questa fase può richiedere tempo e consumare token. Claude riceve le definizioni da sintetizzare e i dati dei casi da esaminare.
 
 Le schede restano in `.fsr/distilled/` nella radice del progetto. Se interrompi il processo, ripeti il comando per riprendere il lavoro. FSR riusa le schede valide e rigenera quelle mancanti o modificate. I giudizi raccolti servono alle valutazioni offline. Il ranking della sessione non cambia automaticamente.
+
+### Dati raccolti
+
+Con `FSR_LEARNING_MODE` impostata a `collect`, `auto` o `manual`, FSR salva in chiaro in `~/.fsr/learning/reviews.sqlite3` i prompt, il contesto aggiunto, le invocazioni, le risposte e i giudizi. Con `off`, o senza la variabile, non crea né il file né la cartella. Claude Code conserva comunque le proprie trascrizioni, che FSR non gestisce.
+
+- **Durata.** `FSR_LEARNING_DAYS` indica per quanti giorni restano i casi (30 se assente, `0` per non farli scadere). I casi scaduti vengono cancellati al primo prompt successivo con la raccolta attiva, e il file viene riscritto. Se disattivi la raccolta, FSR non cancella nulla da solo. I casi raccolti da versioni precedenti restano finché non imposti `FSR_LEARNING_DAYS`.
+- **Esportazione.** `uv run fastskillretrieval learning export` stampa identificativi opachi, nomi delle risorse, conteggi e giudizi. Non contiene testo libero.
+- **Cancellazione.** `uv run fastskillretrieval learning delete` elimina tutti i casi raccolti e il file `suggestions.jsonl`. Indice, schede e impostazioni restano. Copie di sicurezza e snapshot del disco non vengono toccati.
+
+> [!WARNING]
+> `FSR_MODE=suggest` è una scelta separata: per le richieste senza risultati scrive in `~/.fsr/suggestions.jsonl` fino a 12 termini della ricerca. Sono parole prese dal tuo prompt e restano sul disco anche con la raccolta disattivata.
 
 <details>
 <summary><strong>Provare l’indice distillato e osservare il filtro sperimentale</strong></summary>
@@ -130,7 +143,7 @@ uv sync --frozen
 uv run fastskillretrieval install --agent claude
 ```
 
-Per rimuovere l’integrazione, esegui `uv run fastskillretrieval uninstall --agent claude`. Gli indici e i dati locali del learning restano sul disco.
+Per rimuovere l’integrazione, esegui `uv run fastskillretrieval uninstall --agent claude`. Gli indici e i dati locali del learning restano sul disco. Per cancellare i dati raccolti esegui prima `uv run fastskillretrieval learning delete`.
 
 ---
 

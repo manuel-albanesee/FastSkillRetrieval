@@ -16,7 +16,7 @@ const extra = (name, value) => ({hookSpecificOutput: {hookEventName: name, addit
 const deny = reason => ({hookSpecificOutput: {hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason}});
 
 function reviewDossier(dossier) {
-  const {intent_filter, candidate_shadow, coding_taxonomy, ...evidence} = dossier;
+  const {intent_filter, candidate_shadow, coding_taxonomy, retention, ...evidence} = dossier;
   return evidence;
 }
 
@@ -76,6 +76,30 @@ function validate(value, dossier, card) {
   }
 }
 
+// Deletes cases older than FSR_LEARNING_DAYS (default 30, 0: never) and the text newer cases quote from
+// them, then rewrites the file. Cases collected before retention existed (no `retention` mark) are kept
+// unless the user set the variable.
+function prune(db, env) {
+  const chosen = /^\d+$/.test(env.FSR_LEARNING_DAYS ?? '');
+  const days = chosen ? Math.min(Number(env.FSR_LEARNING_DAYS), 36500) : 30;
+  if (!days) return;
+  const cutoff = new Date(Date.now() - days * 86400000).toISOString();
+  const covered = "(? OR json_extract(dossier,'$.retention') = 1)";
+  db.exec('BEGIN IMMEDIATE');
+  const removed = db.prepare("DELETE FROM cases WHERE json_extract(dossier,'$.at') < ? AND " + covered)
+    .run(cutoff, Number(chosen)).changes;
+  const unquoted = db.prepare("UPDATE cases SET dossier=json_set(dossier,'$.previous',NULL) " +
+    "WHERE json_type(dossier,'$.previous')='object' AND " +
+    "coalesce(json_extract(dossier,'$.previous.at'),'') < ? AND " + covered).run(cutoff, Number(chosen)).changes;
+  for (const table of ['drafts', 'automatic_reviews', 'review_models']) {
+    db.exec(`DELETE FROM ${table} WHERE case_id NOT IN (SELECT id FROM cases)`);
+  }
+  db.exec('COMMIT');
+  if (removed || unquoted) {
+    try { db.exec('VACUUM'); } catch { /* Another session is reading: secure_delete already zeroed it. */ }
+  }
+}
+
 function handle(event, mode, retrieve, env = process.env) {
   const name = event.hook_event_name || 'UserPromptSubmit';
   const sid = event.session_id;
@@ -88,12 +112,14 @@ function handle(event, mode, retrieve, env = process.env) {
   const db = new DatabaseSync(path.join(dir, 'reviews.sqlite3'));
   try {
     db.exec(`PRAGMA busy_timeout=2000;
+      PRAGMA secure_delete=ON;
       CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY, session TEXT, mode TEXT, state TEXT,
         dossier TEXT, reviewer TEXT, card TEXT, verdict TEXT, source TEXT);
       CREATE TABLE IF NOT EXISTS automatic_reviews(case_id TEXT PRIMARY KEY, verdict TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS review_models(case_id TEXT PRIMARY KEY, resolved TEXT, models_used TEXT);
       CREATE TABLE IF NOT EXISTS drafts(case_id TEXT PRIMARY KEY, token TEXT, verdict TEXT);
       CREATE INDEX IF NOT EXISTS session_cases ON cases(session,state);`);
+    if (name === 'UserPromptSubmit') prune(db, env);
     db.exec('BEGIN IMMEDIATE');
     const oldest = (...states) => db.prepare('SELECT * FROM cases WHERE session=? AND state IN (' +
       states.map(() => '?').join(',') + ') ORDER BY rowid LIMIT 1').get(sid, ...states);
@@ -182,8 +208,8 @@ function handle(event, mode, retrieve, env = process.env) {
         const previous = db.prepare('SELECT dossier FROM cases WHERE session=? ORDER BY rowid DESC LIMIT 1').get(sid);
         const prior = previous && JSON.parse(previous.dossier);
         const id = filled(event.prompt_id) ? sid + '/' + event.prompt_id : randomUUID();
-        const dossier = {case_id: id, at: new Date().toISOString(), prompt: event.prompt,
-          previous: prior ? {prompt: prior.prompt, response: prior.response} : null,
+        const dossier = {case_id: id, at: new Date().toISOString(), retention: 1, prompt: event.prompt,
+          previous: prior ? {at: prior.at, prompt: prior.prompt, response: prior.response} : null,
           ...sample, calls: [], response: null};
         save("INSERT OR IGNORE INTO cases(id,session,mode,state,dossier) VALUES(?,?,?,'open',?)",
           id, sid, mode, JSON.stringify(dossier));

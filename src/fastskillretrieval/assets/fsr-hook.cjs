@@ -18,6 +18,8 @@
 //        FSR_CODING_FALLBACK = names (default), apply (allow bodies), shadow (forecast apply), or off
 //        FSR_TYPE_MODE = apply (default) | shadow (capture records the difference only) | off (selection of 0.4.2)
 //          when the request asks for one resource type, put a supported resource of that type first
+//        FSR_LEARNING_MODE = off (default) | collect | auto | manual: local learning data (Claude Code)
+//        FSR_LEARNING_DAYS days a collected case is kept (default 30, 0 = no expiry)
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
@@ -808,6 +810,8 @@ function diagnose(event, agent, env = process.env) {
 const learningEnabled = mode => ['collect', 'auto', 'manual'].includes(mode);
 const learningTip = 'Usa /fsr-learn-auto per distillare tutto il catalogo attivo e poi analizzare i casi d’uso '
   + 'raccolti nella sessione. Usa /fsr-learn-manual per rivedere i casi incerti.';
+const learningOff = 'La raccolta FSR per il learning è disattivata (valore predefinito): non c’è nulla da '
+  + 'revisionare. Per attivarla avvia Claude Code con FSR_LEARNING_MODE=collect. Comunicalo e termina.';
 
 // SessionStart: a banner for the user only (systemMessage), nothing is added to the model's context.
 function start(event, agent, env = process.env) {
@@ -826,7 +830,7 @@ function start(event, agent, env = process.env) {
       const { DatabaseSync } = require('node:sqlite');
       db = new DatabaseSync(file, { readOnly: true });
       // Keep the prefix on its own line so the banner's box stays at column zero.
-      const tip = agent === 'claude' && learningEnabled(env.FSR_LEARNING_MODE ?? 'collect')
+      const tip = agent === 'claude' && learningEnabled(env.FSR_LEARNING_MODE)
         ? '\n' + learningTip : '';
       const notice = candidate.profile === 'distilled' ? 'FastSkillRetrieval ready (distilled index):\n' :
         'FastSkillRetrieval ready:\n';
@@ -856,7 +860,7 @@ function main() {
   try { event = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^﻿/, '')); } catch { return; }
   const agent = process.argv[2] || 'claude';
   let out = null;
-  const learningMode = process.env.FSR_LEARNING_MODE ?? 'collect';
+  const learningMode = process.env.FSR_LEARNING_MODE ?? 'off';
   if (event.hook_event_name === 'SessionStart') out = start(event, agent);
   else if (agent === 'claude' && process.env.FSR_MODE !== 'off' && learningEnabled(learningMode)) {
     let retrieved = false;
@@ -868,11 +872,16 @@ function main() {
     try {
       out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve);
     } catch (error) {
-      if (learningMode !== 'collect') throw error;
+      // Busy, denied or broken storage never costs the user the retrieval.
       if (!retrieved && (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit')) retrieve();
       out = {...out, systemMessage: 'FSR: local learning storage unavailable (' + (error.code || 'error') + ').'};
     }
-  } else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') out = run(event, agent);
+  } else if (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit') {
+    const command = agent === 'claude' && process.env.FSR_MODE !== 'off'
+      && /^\/fsr-learn-(auto|manual)$/.test(String(event.prompt).trim());
+    out = command ? {hookSpecificOutput: {hookEventName: 'UserPromptSubmit', additionalContext: learningOff}}
+      : run(event, agent);
+  }
   const note = installNotice(agent);
   if (note) out = { ...out, systemMessage: out && out.systemMessage ? `${note}\n\n${out.systemMessage}` : note };
   if (out) process.stdout.write(JSON.stringify(out));

@@ -237,6 +237,11 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
         "next": "Run /fsr-init-index in the agent (or `fastskillretrieval init-index --agent "
         f"{agent}`) to build the search index.",
     }
+    if agent == "claude":
+        result["learning"] = (
+            "off unless you start Claude Code with FSR_LEARNING_MODE=collect; cases then stay in "
+            f"{fsr_home(env) / 'learning'} for FSR_LEARNING_DAYS (default 30)"
+        )
     warning = _node_warning()
     if warning:
         result["warning"] = warning

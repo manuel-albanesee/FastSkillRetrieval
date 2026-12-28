@@ -19,3 +19,4 @@ Un file per comportamento. Il formato è quello di Caronte, verificato da `requi
 | [selezione-comando-esplicito.md](selezione-comando-esplicito.md) | R03 |
 | [catalogo-gerarchico-risorse.md](catalogo-gerarchico-risorse.md) | R03b |
 | [pubblicazione-atomica-indice.md](pubblicazione-atomica-indice.md) | R05 |
+| [dati-locali-learning.md](dati-locali-learning.md) | R05 |

@@ -216,7 +216,13 @@ fastskillretrieval init-index --agent claude --if-stale
   con backup byte per byte.
 - Variabili: `FSR_HOME`, `FSR_MODE` (`inject`, `suggest`, `off`), `FSR_INJECT_BODY`,
   `FSR_BODY_HITS`, `FSR_BODY_LIMIT`, `FSR_INJECT_LIMIT`, `FSR_STRONG_COVERAGE`, `FSR_STRONG_CAP`,
-  `FSR_AGENT_DESC`, `FSR_UI`. Valori predefiniti nel [README](../README.md).
+  `FSR_AGENT_DESC`, `FSR_UI`, `FSR_LEARNING_MODE`, `FSR_LEARNING_DAYS`.
+- Dati locali: la raccolta per il learning è disattivata (`FSR_LEARNING_MODE=off`) finché non la
+  scegli con `collect`, `auto` o `manual`. I casi restano in `~/.fsr/learning/` per
+  `FSR_LEARNING_DAYS` giorni (30 se assente, `0` senza scadenza). `learning export` produce un
+  rapporto senza testo libero, `learning delete` cancella tutto. `FSR_MODE=suggest` scrive sul disco,
+  in `~/.fsr/suggestions.jsonl`, i termini di ricerca delle richieste senza risultati. Dettagli nel
+  [README](../README.md#dati-raccolti).
 - `scripts/hook_eval.cjs` esegue richieste etichettate (`scripts/hook_eval_cases.json`) per
   tarare le soglie; `scripts/agent_eval.cjs [casi.json] [--verbose]` misura recall@3, top-1 e
   falsi positivi sugli agent (i casi in `scripts/agent_eval_cases.json` usano gli agent della
