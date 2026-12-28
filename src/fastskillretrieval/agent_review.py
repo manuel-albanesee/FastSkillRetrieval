@@ -219,9 +219,12 @@ def restore(agent: str, folder: str, value: dict | None, env=None) -> None:
 
 def _still_valid(entry, file: Path) -> bool:
     """Whether a saved review is well formed and was made on this very definition."""
-    return (isinstance(entry, dict) and file.is_file() and entry.get("fingerprint") == _fingerprint(file)
-            and isinstance(entry.get("description"), str) and isinstance(entry.get("label"), str)
-            and bool(entry["label"]) and MIN_LENGTH <= len(entry["description"]) <= DESCRIPTION_MAX)
+    return (
+        isinstance(entry, dict) and file.is_file()
+        and entry.get("fingerprint") == _fingerprint(file)
+        and isinstance(entry.get("description"), str) and isinstance(entry.get("label"), str)
+        and bool(entry["label"]) and MIN_LENGTH <= len(entry["description"]) <= DESCRIPTION_MAX
+    )
 
 
 def overrides(agent: str, env=None, root: Path | None = None) -> dict[str, dict]:
