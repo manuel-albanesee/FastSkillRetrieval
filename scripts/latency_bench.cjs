@@ -202,33 +202,45 @@ function merge(reports) {
     null, same ? [] : ['different_configuration']);
 }
 
+function positive(flag, value) {
+  if (!/^\d+$/.test(value) || Number(value) < 1) throw new Error(`${flag} needs a positive number`);
+  return Number(value);
+}
+
+// `--block i/k`: the i-th of k equal parts of a run.
+function parseBlock(flag, value) {
+  const [block, blocks] = value.split('/').map(part => positive(flag, part));
+  if (!(block <= blocks)) throw new Error('--block is i/k with i <= k');
+  return {block, blocks};
+}
+
+// `--env K=V`, except the variables that would point the hook away from the copied home.
+function parseEnv(value) {
+  const at = value.indexOf('=');
+  const name = value.slice(0, at);
+  if (at < 1 || ['FSR_HOME', 'HOME', 'USERPROFILE'].includes(name)) {
+    throw new Error(`--env cannot set ${value}`);
+  }
+  return {[name]: value.slice(at + 1)};
+}
+
+function applyFlag(options, flag, value) {
+  if (['--home', '--out', '--cases', '--note'].includes(flag)) options[flag.slice(2)] = value;
+  else if (['--n', '--turns', '--profile'].includes(flag)) options[flag.slice(2)] = positive(flag, value);
+  else if (flag === '--timeout') options.timeoutMs = positive(flag, value);
+  else if (flag === '--block') Object.assign(options, parseBlock(flag, value));
+  else if (flag === '--merge') options.merge.push(value);
+  else if (flag === '--env') Object.assign(options.env, parseEnv(value));
+  else throw new Error(`unknown option ${flag}`);
+}
+
 function parseArgs(argv) {
   const options = {n: REFERENCE_SAMPLES, turns: 10, block: 1, blocks: 1, timeoutMs: 10000,
     profile: 0, env: {}, merge: []};
-  const positive = (flag, value) => {
-    if (!/^\d+$/.test(value) || Number(value) < 1) throw new Error(`${flag} needs a positive number`);
-    return Number(value);
-  };
   for (let i = 0; i < argv.length; i += 2) {
     const [flag, value] = [argv[i], argv[i + 1]];
     if (value === undefined) throw new Error(`missing value for ${flag}`);
-    if (['--home', '--out', '--cases', '--note'].includes(flag)) options[flag.slice(2)] = value;
-    else if (['--n', '--turns', '--profile'].includes(flag)) {
-      options[flag.slice(2)] = positive(flag, value);
-    } else if (flag === '--timeout') options.timeoutMs = positive(flag, value);
-    else if (flag === '--block') {
-      const [block, blocks] = value.split('/').map(part => positive(flag, part));
-      if (!(block <= blocks)) throw new Error('--block is i/k with i <= k');
-      Object.assign(options, {block, blocks});
-    } else if (flag === '--merge') options.merge.push(value);
-    else if (flag === '--env') {
-      const at = value.indexOf('=');
-      const name = value.slice(0, at);
-      if (at < 1 || ['FSR_HOME', 'HOME', 'USERPROFILE'].includes(name)) {
-        throw new Error(`--env cannot set ${value}`);
-      }
-      options.env[name] = value.slice(at + 1);
-    } else throw new Error(`unknown option ${flag}`);
+    applyFlag(options, flag, value);
   }
   if (!options.out) throw new Error('--out is required');
   if (!options.home && !options.merge.length) throw new Error('--home is required');
