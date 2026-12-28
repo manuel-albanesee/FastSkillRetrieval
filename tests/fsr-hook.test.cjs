@@ -606,3 +606,61 @@ test('a directory is inside the indexed project only by whole path segments', ()
     assert.equal(within('C:\\a\\proj', dir, win32), false, dir);
   }
 });
+
+test('a word whose translations are all too common is searched without them', t => {
+  const file = buildIndex(tempHome(t), [{name: 'aa1', text: 'alpha beta'}]);
+  const db = openIndex(t, file);
+  // "unrelated" is in every filler row.
+  const opts = {expand: [['alpha', ['unrelated']]], maxDf: '0.1'};
+  assert.deepEqual(search(db, 'alpha beta', opts).map(hit => hit.name), ['aa1']);
+});
+
+test('forecasts follow the intent filter and suggest mode, without touching the delivery', t => {
+  const home = tempHome(t);
+  const file = buildIndex(home, [{name: 'go-review', text: 'golang service code review'}]);
+  addTypes(file);
+  addFacets(file, [['technology', 'go', 'go-review', 'skill', 'name']]);
+  const intent = require(path.join(ASSETS, 'fsr-intent.cjs'));
+  const forecast = env => {
+    let snapshot;
+    const out = run({prompt: 'golang service code'}, 'claude', {FSR_HOME: home, ...env}, value => { snapshot = value; });
+    return {out, snapshot};
+  };
+  t.mock.method(intent, 'evaluate', () => ({decision: 'suppress', reason: 'text_only'}));
+  const suppressed = forecast({FSR_CODING_FALLBACK: 'shadow'});
+  assert.equal(suppressed.out, null);
+  assert.deepEqual(suppressed.snapshot.coding_taxonomy.partial.shadow,
+    {shown_candidates: [], delivery: {bodies: [], contextBytes: 0, capped: false}});
+  const suggest = forecast({FSR_MODE: 'suggest', FSR_CANDIDATE_MODE: 'shadow'});
+  assert.equal(suggest.out, null);
+  assert.deepEqual(suggest.snapshot.candidates.map(hit => hit.id), ['go-review']);
+  assert.ok(!JSON.stringify(suggest.snapshot.candidate_shadow).includes('go-review'));
+});
+
+test('a distilled index that fails at lookup, or is not there, leaves the base catalogue', t => {
+  const home = tempHome(t);
+  buildIndex(home, [{name: 'base-skill'}]);
+  const project = tempHome(t);
+  const generation = 'a'.repeat(12);
+  const root = path.join(project, '.fsr', 'experimental-index');
+  const dir = path.join(root, 'g', generation, 'index', 'claude');
+  fs.mkdirSync(path.join(project, '.git'));
+  fs.mkdirSync(path.join(root, 'g', generation, 'sources', 'claude'), {recursive: true});
+  fs.mkdirSync(dir, {recursive: true});
+  fs.writeFileSync(path.join(root, 'current.json'), JSON.stringify({version: 1, generation}));
+  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({generation, signature: 'b'.repeat(64)}));
+  fs.writeFileSync(path.join(dir, 'sources.json'), '{}');
+  fs.writeFileSync(path.join(dir, 'distilled-cues.json'), '{}');
+  // Readable enough to be selected, without the columns a search needs.
+  withDb(path.join(dir, 'registry.sqlite3'), db => db.exec('CREATE TABLE capabilities(id TEXT);'
+    + 'CREATE VIRTUAL TABLE capability_fts USING fts5(capability_id)'));
+  const env = {FSR_HOME: home, FSR_DISTILLED_INDEX: '1', FSR_INTENT_MODE: 'off'};
+  const {resolveIndexProfile} = require(path.join(ASSETS, 'fsr-index-profile.cjs'));
+  assert.equal(resolveIndexProfile(home, 'claude', {cwd: project}, env).profile, 'distilled');
+  let profile;
+  const out = run({prompt: PROMPT, cwd: project}, 'claude', env, value => { profile = value.index_profile; });
+  assert.match(out.hookSpecificOutput.additionalContext, /base-skill/);
+  assert.equal(profile, 'base');
+  fs.rmSync(path.join(root, 'g'), {recursive: true});
+  assert.deepEqual(resolveIndexProfile(home, 'claude', {cwd: project}, env), {home, profile: 'base'});
+});

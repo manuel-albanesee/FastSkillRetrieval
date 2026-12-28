@@ -328,3 +328,8 @@ test('AC-05 AC-08 a failed Python route, a stale type row and the folder catalog
   assert.equal(deliver(dir, ASK, {...catalog, FSR_CLAUSE_MODE: 'off'}).snapshot.directory_catalog.mode, 'apply');
   assert.equal(deliver(dir, ASK, {...catalog, FSR_CLAUSE_MODE: 'shadow'}).snapshot.directory_catalog.mode, 'apply');
 });
+
+test('the same job twice, or nothing but refusals, is not divided', () => {
+  assert.deepEqual(split('Review the Python parser and review the Docker image'), []);
+  assert.deepEqual(split('Do not use a skill and do not run the command'), []);
+});

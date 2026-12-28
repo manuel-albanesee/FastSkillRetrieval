@@ -300,7 +300,7 @@ def test_optional_compound_route_drops_excluded_names_before_its_limits():
     router.db.close()
 
 
-def _fake_compound(root: Path, sent: Path, names: list[str] | None = None) -> Path:
+def _fake_compound(root: Path, sent: Path, names: object = None) -> Path:
     """An interpreter whose compound module records its request, then answers ``names`` or fails.
 
     The hook starts FSR_COMPOUND_PYTHON without a shell and with ``-I -m``: a small virtual
@@ -337,8 +337,9 @@ def test_hook_tells_the_compound_route_what_to_leave_out(short_path):
     assert excluded[box.b][0] and all(SENTINEL in name for name in excluded[box.b][0])
 
 
-@pytest.mark.parametrize("taxonomy", ["1", "all"])
-def test_hook_delivers_what_the_compound_route_answers(short_path, taxonomy):
+@pytest.mark.parametrize("shape", [list, lambda names: {"names": names, "scoped": [False, False]}],
+                         ids=["list", "object"])
+def test_hook_delivers_what_the_compound_route_answers(short_path, shape):
     box = Box(short_path, "claude")
     box.init()
     index = box.fsr / "g" / "claude"
@@ -346,8 +347,8 @@ def test_hook_delivers_what_the_compound_route_answers(short_path, taxonomy):
     (active / "index" / "claude" / "compound.sqlite3").write_bytes(b"")
     # A skill that no word of the request matches: only the compound route can bring it in.
     answer = ["filler-7", f"agent--{SENTINEL}-kubernetes-agent"]
-    fake = _fake_compound(short_path / "fake", short_path / "sent.json", answer)
-    out = box.ask(box.a, PROMPTS[2], FSR_COMPOUND_PYTHON=str(fake), FSR_CODING_TAXONOMY=taxonomy)
+    fake = _fake_compound(short_path / "fake", short_path / "sent.json", shape(answer))
+    out = box.ask(box.a, PROMPTS[2], FSR_COMPOUND_PYTHON=str(fake))
     context = json.loads(out)["hookSpecificOutput"]["additionalContext"]
 
     listed = context.split("(use only if they fit): ")[1].split("\n")[0]

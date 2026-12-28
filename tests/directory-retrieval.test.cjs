@@ -322,3 +322,11 @@ test('one recognised action is reordered, two are left as the taxonomy ordered t
   assert.equal(clauses.snapshot.directory_catalog, undefined);
   assert.deepEqual(clauses.order, ['go-notes', 'py-notes']);
 });
+
+test('a card that states two technologies is incoherent, and a negated request gives no signal', t => {
+  const {home, file} = setup(t, ROWS, CARDS);
+  assert.equal(deliver(home, `do not ${PROMPT}`, APPLY).snapshot.directory_catalog.reason, 'no_signal');
+  withDb(file, db => db.prepare('INSERT INTO fsr_directory_facets VALUES (?,?,?,?,?,?,?)')
+    .run('card.gopher-review', 'gopher-review', 'p', 'technology', 'rust', 'own', 'r'));
+  assert.equal(deliver(home, PROMPT, APPLY).snapshot.directory_catalog.reason, 'incoherent_table');
+});
