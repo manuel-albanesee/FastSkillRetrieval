@@ -237,5 +237,6 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
     if not any(_ours(entry) for entry in _entries(_load(other_settings))):
         (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
     (fsr_home(env) / f"installed-{agent}").unlink(missing_ok=True)
-    shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
+    if agent == "claude":  # the listing mod belongs to Claude Code only
+        shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
     return {"status": "ok", "agent": agent, "hook_removed": removed}
