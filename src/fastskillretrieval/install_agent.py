@@ -177,48 +177,63 @@ def _save(path: Path, config: dict) -> None:
     path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _copy_assets(folder: Path, names) -> None:
+    for name in names:
+        shutil.copy2(ASSETS / name, folder / name)
+
+
+def _hook_entry(hook: Path, agent: str) -> dict:
+    return {"hooks": [{"type": "command", "command": f'node "{hook}" {agent}', "timeout": 5}]}
+
+
+def _register_prompt_and_session(config: dict, hook: Path, agent: str) -> None:
+    entries = [entry for entry in _entries(config) if not _ours(entry)]
+    entries.append(_hook_entry(hook, agent))
+    config["hooks"]["UserPromptSubmit"] = entries
+    # The session banner (user-facing, costs the model no tokens) is registered for Claude Code only.
+    starts = [entry for entry in _entries(config, "SessionStart") if not _ours(entry)]
+    if agent == "claude":
+        starts.append(_hook_entry(hook, agent))
+    if starts:
+        config["hooks"]["SessionStart"] = starts
+    else:
+        config["hooks"].pop("SessionStart", None)
+
+
+def _install_claude_extras(config, hook: Path, home: Path, env, agent_listing: bool) -> str | None:
+    """Learning hooks and the listing mod; returns the installed mod folder, if any."""
+    learning_agents.commands(home)
+    learning_agents.profiles(home, env)
+    _copy_assets(hook.parent, CLAUDE_HOOK_ASSETS)
+    for event, matcher in learning_agents.EVENTS.items():
+        kept = [entry for entry in _entries(config, event) if not _ours(entry)]
+        entry = _hook_entry(hook, "claude")
+        if matcher:
+            entry["matcher"] = matcher
+        config["hooks"][event] = [*kept, entry]
+    mod_dir = fsr_home(env) / "mods" / LISTING_MOD
+    mod = None
+    if agent_listing:
+        # The user's config.json (mode, keep) in the installed copy survives a reinstall.
+        shutil.copytree(ASSETS / LISTING_MOD, mod_dir, dirs_exist_ok=True, ignore=_MOD_LOCAL)
+        mod = str(mod_dir)
+    _plugin_dirs(config, mod_dir if agent_listing else None)
+    return mod
+
+
 def install(agent: str, home: Path | None = None, env=None, python: str | None = None,
             agent_listing: bool = True) -> dict:
     home = home or Path.home()
     config_file, command_file = _targets(agent, home)
     hook = fsr_home(env) / "hooks" / MARKER
     hook.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ASSETS / MARKER, hook)
-    for asset in SHARED_HOOK_ASSETS:
-        shutil.copy2(ASSETS / asset, hook.parent / asset)
+    _copy_assets(hook.parent, (MARKER, *SHARED_HOOK_ASSETS))
 
     config = _load(config_file)
-    entries = [entry for entry in _entries(config) if not _ours(entry)]
-    entries.append(
-        {"hooks": [{"type": "command", "command": f'node "{hook}" {agent}', "timeout": 5}]}
-    )
-    config["hooks"]["UserPromptSubmit"] = entries
-    # The session banner (user-facing, costs the model no tokens) is registered for Claude Code only.
-    starts = [entry for entry in _entries(config, "SessionStart") if not _ours(entry)]
-    if agent == "claude":
-        starts.append({"hooks": [{"type": "command", "command": f'node "{hook}" {agent}', "timeout": 5}]})
-    if starts:
-        config["hooks"]["SessionStart"] = starts
-    else:
-        config["hooks"].pop("SessionStart", None)
+    _register_prompt_and_session(config, hook, agent)
     mod = None
     if agent == "claude":
-        learning_agents.commands(home)
-        learning_agents.profiles(home, env)
-        for asset in CLAUDE_HOOK_ASSETS:
-            shutil.copy2(ASSETS / asset, hook.parent / asset)
-        for event, matcher in learning_agents.EVENTS.items():
-            kept = [entry for entry in _entries(config, event) if not _ours(entry)]
-            entry = {"hooks": [{"type": "command", "command": f'node "{hook}" claude', "timeout": 5}]}
-            if matcher:
-                entry["matcher"] = matcher
-            config["hooks"][event] = [*kept, entry]
-        mod_dir = fsr_home(env) / "mods" / LISTING_MOD
-        if agent_listing:
-            # The user's config.json (mode, keep) in the installed copy survives a reinstall.
-            shutil.copytree(ASSETS / LISTING_MOD, mod_dir, dirs_exist_ok=True, ignore=_MOD_LOCAL)
-            mod = str(mod_dir)
-        _plugin_dirs(config, mod_dir if agent_listing else None)
+        mod = _install_claude_extras(config, hook, home, env, agent_listing)
     _save(config_file, config)
 
     command_file.parent.mkdir(parents=True, exist_ok=True)
@@ -248,37 +263,47 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
     return result
 
 
+def _remove_hooks(config_file: Path, agent: str) -> bool:
+    """Drop our entries from an existing settings file; True when there were any."""
+    if not config_file.exists():
+        return False
+    config = _load(config_file)
+    removed = False
+    events = learning_agents.EVENTS if agent == "claude" else ()
+    for event in ("UserPromptSubmit", "SessionStart", *events):
+        entries = _entries(config, event)
+        kept = [entry for entry in entries if not _ours(entry)]
+        removed = removed or len(kept) != len(entries)
+        if kept:
+            config["hooks"][event] = kept
+        else:
+            config["hooks"].pop(event, None)
+    if not config["hooks"]:
+        config.pop("hooks")
+    if agent == "claude":
+        _plugin_dirs(config, None)
+    _save(config_file, config)
+    return removed
+
+
+def _unlink_hooks(env, names) -> None:
+    for name in names:
+        (fsr_home(env) / "hooks" / name).unlink(missing_ok=True)
+
+
 def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
     home = home or Path.home()
     config_file, command_file = _targets(agent, home)
-    removed = False
-    if config_file.exists():
-        config = _load(config_file)
-        removed = False
-        for event in ("UserPromptSubmit", "SessionStart", *(learning_agents.EVENTS if agent == "claude" else ())):
-            entries = _entries(config, event)
-            kept = [entry for entry in entries if not _ours(entry)]
-            removed = removed or len(kept) != len(entries)
-            if kept:
-                config["hooks"][event] = kept
-            else:
-                config["hooks"].pop(event, None)
-        if not config["hooks"]:
-            config.pop("hooks")
-        if agent == "claude":
-            _plugin_dirs(config, None)
-        _save(config_file, config)
+    removed = _remove_hooks(config_file, agent)
     if command_file.exists():
         command_file.unlink()
     if agent == "claude":
         learning_agents.commands(home, remove=True)
         learning_agents.profiles(home, remove=True)
-        for asset in set(CLAUDE_HOOK_ASSETS) - set(SHARED_HOOK_ASSETS):
-            (fsr_home(env) / "hooks" / asset).unlink(missing_ok=True)
+        _unlink_hooks(env, set(CLAUDE_HOOK_ASSETS) - set(SHARED_HOOK_ASSETS))
     other_settings, _ = _targets("claude" if agent == "codex" else "codex", home)
     if not any(_ours(entry) for entry in _entries(_load(other_settings))):
-        for asset in (MARKER, *SHARED_HOOK_ASSETS):
-            (fsr_home(env) / "hooks" / asset).unlink(missing_ok=True)
+        _unlink_hooks(env, (MARKER, *SHARED_HOOK_ASSETS))
     (fsr_home(env) / f"installed-{agent}").unlink(missing_ok=True)
     if agent == "claude":  # the listing mod belongs to Claude Code only
         shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)
