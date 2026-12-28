@@ -48,6 +48,41 @@ const GO = new RegExp(`(?<!^|[.!?;:,]\\s*)(?<![${WORD}])Go(?![${WORD}])`, 'u');
 
 const typeOf = noun => (/agent/i.test(noun) ? 'agent' : /skill/i.test(noun) ? 'skill' : 'command');
 
+// The technologies a masked text names. Inside a request for a resource, a capitalised "Go" that opens no
+// sentence is the language.
+function technologiesIn(taxonomy, view) {
+  const found = taxonomy.requestTechnologies(view);
+  if (!found.includes('go') && GO.test(view)) found.push('go');
+  return found;
+}
+
+// What one side of a cut says; `view` is its masked text.
+function readSide(taxonomy, text, view) {
+  return {
+    text: text.replace(/^[\s,]+|[\s,.;:!?]+$/g, ''),
+    found: [...view.replace(CITED, ' ').matchAll(TYPES)].map(match => typeOf(match.groups.noun)),
+    own: technologiesIn(taxonomy, view), asks: ASKS.test(view),
+    action: taxonomy.requestActivities(view), negated: NEGATED.test(view), explains: EXPLAINS.test(view),
+  };
+}
+
+// A side names its resource by type, or asks for work by a verb with its own technology and action.
+const typed = side => side.found.length === 1;
+const worded = side => side.asks && side.own.length && side.action.length;
+// Two different jobs, neither of them naming a type.
+const verbsDiffer = ([first, second]) => !first.found.length && !second.found.length
+  && worded(first) && worded(second) && first.action.join() !== second.action.join();
+
+// What makes two sides two requests: 'type', 'verb', or null when the division is not reliable.
+function evidenceOf(sides) {
+  if (sides.some(side => side.explains || side.found.length > 1)) return null;
+  const positive = sides.filter(side => !side.negated);
+  if (positive.length === 1) return typed(positive[0]) || worded(positive[0]) ? 'type' : null;
+  if (!positive.length) return null;
+  if (sides.every(typed)) return 'type';
+  return verbsDiffer(sides) ? 'verb' : null;
+}
+
 // Two clauses {text, kind, technology, action, negated, evidence}, or [] when the division is not reliable.
 // A clause without a technology of its own takes the ones of the sentence.
 function split(prompt) {
@@ -55,36 +90,15 @@ function split(prompt) {
   const taxonomy = require('./fsr-coding-taxonomy.cjs');
   const masked = prompt.replace(taxonomy.QUOTED, span => 'q'.repeat(span.length));
   if (ALTERNATIVE.test(masked)) return [];
-  const shared = taxonomy.requestTechnologies(masked);
-  if (!shared.includes('go') && GO.test(masked)) shared.push('go');
-  const read = (text, view) => {
-    const found = [...view.replace(CITED, ' ').matchAll(TYPES)].map(match => typeOf(match.groups.noun));
-    const own = taxonomy.requestTechnologies(view);
-    // Inside a request for a resource, a capitalised "Go" that opens no sentence is the language.
-    if (!own.includes('go') && GO.test(view)) own.push('go');
-    return {
-      text: text.replace(/^[\s,]+|[\s,.;:!?]+$/g, ''), found, own, asks: ASKS.test(view),
-      action: taxonomy.requestActivities(view), negated: NEGATED.test(view), explains: EXPLAINS.test(view),
-    };
-  };
+  const shared = technologiesIn(taxonomy, masked);
   const clause = (side, evidence) => ({
     text: side.text, kind: side.found[0] ?? null, technology: side.own.length ? side.own : shared,
     action: side.action, negated: side.negated, evidence,
   });
   const accept = (left, right, leftView, rightView) => {
-    const sides = [read(left, leftView), read(right, rightView)];
-    if (sides.some(side => side.explains || side.found.length > 1)) return null;
-    const typed = side => side.found.length === 1;
-    const worded = side => side.asks && side.own.length && side.action.length;
-    const positive = sides.filter(side => !side.negated);
-    if (positive.length === 1) {
-      return typed(positive[0]) || worded(positive[0]) ? sides.map(side => clause(side, 'type')) : null;
-    }
-    if (positive.length && sides.every(typed)) return sides.map(side => clause(side, 'type'));
-    const [first, second] = sides;
-    if (positive.length && !first.found.length && !second.found.length && sides.every(worded)
-      && first.action.join() !== second.action.join()) return sides.map(side => clause(side, 'verb'));
-    return null;
+    const sides = [readSide(taxonomy, left, leftView), readSide(taxonomy, right, rightView)];
+    const evidence = evidenceOf(sides);
+    return evidence && sides.map(side => clause(side, evidence));
   };
   const clauses = divide(prompt, BOUNDARY, accept, {masked, opens: text => OPENS.test(text)}) ?? [];
   // Checked last: its patterns are slow to compile and a request with one action has no use for them here.
@@ -104,6 +118,10 @@ function titleWords(name, said) {
   return title.filter(word => word.length > 2 && (said.has(word) || said.has(`${word}s`)
     || (word.endsWith('s') && said.has(word.slice(0, -1))))).length;
 }
+
+// Best first: technology and action evidence, then title words, BM25 and name.
+const byEvidence = (a, b) => b.evidence.total - a.evidence.total || b.evidence.technology - a.evidence.technology
+  || b.title - a.title || a.hit.score - b.hit.score || a.hit.name.localeCompare(b.hit.name);
 
 // The candidates of one clause, best first: technology and action evidence, then title words, BM25 and name. A
 // candidate under the ordinary cuts needs the evidence of the typed selection (R03).
@@ -125,8 +143,7 @@ function candidates(db, clause, {search, kindOf}) {
     .map(hit => ({hit, passes: passing.has(hit.name), title: titleWords(hit.name, said), evidence: taxonomy.support(
       hit.name, description.get(hit.id)?.description || '', clause.technology, clause.action)}))
     .filter(({passes, evidence}) => (passes && (!wanted || evidence.total > 0)) || taxonomy.admissible(evidence))
-    .sort((a, b) => b.evidence.total - a.evidence.total || b.evidence.technology - a.evidence.technology
-      || b.title - a.title || a.hit.score - b.hit.score || a.hit.name.localeCompare(b.hit.name));
+    .sort(byEvidence);
 }
 
 // The first eligible candidate of each clause, never the same resource twice.
