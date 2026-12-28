@@ -409,7 +409,8 @@ def _search_hit(query: str, present: list[str]) -> dict:
     script = (
         f"const have = new Set({json.dumps(present)}.map(w => '\"' + w + '\"'));"
         "const db = { prepare: sql => ({"
-        "  all: term => sql.includes('bm25') ? [{ id: 1, name: 'doc-skill', kind: 'skill', score: -50 }]"
+        "  all: term => sql.includes('bm25')"
+        "    ? [{ id: 1, name: 'doc-skill', kind: 'skill', score: -50 }]"
         "    : have.has(term) ? [{ id: 1 }] : [],"
         "  get: () => undefined }) };"
         f"const hits = h.search(db, {json.dumps(query)});"
