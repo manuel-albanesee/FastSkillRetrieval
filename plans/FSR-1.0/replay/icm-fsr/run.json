@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "runId": "fsr-baseline-001",
+  "stages": [
+    {
+      "id": "01_replay",
+      "contract": "icm-fsr/01_replay/CONTEXT.md",
+      "inputs": [
+        "icm-fsr/FSR-replay-v1.cjs",
+        "icm-fsr/check.cjs",
+        "evidenze/replay-linux.json",
+        "pyproject.toml",
+        "uv.lock",
+        "docs/experiments/data/retrieval-it-recheck/00_baseline/build.py",
+        "docs/experiments/data/retrieval-combinations/02_confirm/cases.tsv",
+        "docs/experiments/data/selection-agreement/confirmation.tsv",
+        "docs/experiments/data/selection-agreement/compound.tsv",
+        "docs/experiments/data/technology-agreement/cases.tsv",
+        "docs/experiments/data/technology-agreement/taxonomy.tsv",
+        "src/fastskillretrieval/__init__.py",
+        "src/fastskillretrieval/__main__.py",
+        "src/fastskillretrieval/agent_index.py",
+        "src/fastskillretrieval/agent_quality.py",
+        "src/fastskillretrieval/agent_review.py",
+        "src/fastskillretrieval/capabilities.py",
+        "src/fastskillretrieval/catalog.py",
+        "src/fastskillretrieval/claude_context.py",
+        "src/fastskillretrieval/cli.py",
+        "src/fastskillretrieval/client_observations.py",
+        "src/fastskillretrieval/client_profiles.py",
+        "src/fastskillretrieval/coding_taxonomy.py",
+        "src/fastskillretrieval/compound.py",
+        "src/fastskillretrieval/console_ui.py",
+        "src/fastskillretrieval/contracts.py",
+        "src/fastskillretrieval/distilled_index.py",
+        "src/fastskillretrieval/evaluation.py",
+        "src/fastskillretrieval/experiment.py",
+        "src/fastskillretrieval/experiment_cli.py",
+        "src/fastskillretrieval/experiment_runner.py",
+        "src/fastskillretrieval/graph.py",
+        "src/fastskillretrieval/hide_agents.py",
+        "src/fastskillretrieval/hide_skills.py",
+        "src/fastskillretrieval/host_bridge.py",
+        "src/fastskillretrieval/install_agent.py",
+        "src/fastskillretrieval/learning_agents.py",
+        "src/fastskillretrieval/legacy.py",
+        "src/fastskillretrieval/migrations.py",
+        "src/fastskillretrieval/native_integration.py",
+        "src/fastskillretrieval/packages.py",
+        "src/fastskillretrieval/registry.py",
+        "src/fastskillretrieval/retrieval_evaluation.py",
+        "src/fastskillretrieval/runtime.py",
+        "src/fastskillretrieval/server.py",
+        "src/fastskillretrieval/skill_syntax.py",
+        "src/fastskillretrieval/assets/fsr-candidate-shadow.cjs",
+        "src/fastskillretrieval/assets/fsr-coding-taxonomy.cjs",
+        "src/fastskillretrieval/assets/fsr-coding-vocabulary.json",
+        "src/fastskillretrieval/assets/fsr-distillation.cjs",
+        "src/fastskillretrieval/assets/fsr-hook.cjs",
+        "src/fastskillretrieval/assets/fsr-index-profile.cjs",
+        "src/fastskillretrieval/assets/fsr-intent-model.json",
+        "src/fastskillretrieval/assets/fsr-intent.cjs",
+        "src/fastskillretrieval/assets/fsr-learning.cjs",
+        ".icm/retrieval-it/00_baseline/fsr-extended/index/claude/index.json",
+        ".icm/retrieval-it/00_baseline/fsr-extended/index/claude/registry.sqlite3",
+        ".icm/retrieval-it/00_baseline/fsr-extended/index/claude/sources.json"
+      ],
+      "outputs": [
+        "icm-fsr/01_replay/output/replay.json"
+      ],
+      "dependsOn": [],
+      "profile": "ricerca-haiku",
+      "class": "ricerca",
+      "verify": {
+        "command": "node",
+        "args": [
+          "icm-fsr/check.cjs"
+        ],
+        "timeoutMs": 30000
+      }
+    }
+  ]
+}
