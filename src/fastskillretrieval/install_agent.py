@@ -21,7 +21,7 @@ ASSETS = Path(__file__).parent / "assets"
 CLAUDE_HOOK_ASSETS = (
     "fsr-learning.cjs", "fsr-distillation.cjs", "fsr-intent.cjs", "fsr-intent-model.json",
     "fsr-index-profile.cjs", "fsr-candidate-shadow.cjs",
-    "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json",
+    "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json", "fsr-directory.cjs",
 )
 # Also used by the Codex hook (it finds the published index generation): kept while either is.
 SHARED_HOOK_ASSETS = ("fsr-index-profile.cjs",)

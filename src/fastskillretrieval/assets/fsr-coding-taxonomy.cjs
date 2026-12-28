@@ -223,6 +223,8 @@ function requestTechnologies(prompt) {
   return found;
 }
 
+const requestActivities = prompt => activities(words(prompt));
+
 const SCOPE_END = /\b(?:not|except|unlike|excluding|non supporta|tranne)\b/iu;
 
 // How well a candidate supports the request, on technology and action: the title counts twice the text.
@@ -292,4 +294,5 @@ function compoundScopes(db, prompt, clauses) {
   }));
 }
 
-module.exports = {retrieve, compoundScopes, partialFallback, requestedType, requestTechnologies, selectType};
+module.exports = {retrieve, compoundScopes, partialFallback, requestedType, requestTechnologies, selectType,
+  requestActivities, safeToScope, support, words, QUOTED};

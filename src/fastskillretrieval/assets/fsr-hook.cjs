@@ -18,6 +18,9 @@
 //        FSR_CODING_FALLBACK = names (default), apply (allow bodies), shadow (forecast apply), or off
 //        FSR_TYPE_MODE = apply (default) | shadow (capture records the difference only) | off (selection of 0.4.2)
 //          when the request asks for one resource type, put a supported resource of that type first
+//        FSR_DIRECTORY_MODE = off (default) | shadow (capture records the difference only) | apply (Claude Code)
+//          reorder the selection by the evidence of the folder catalog (table fsr_directory_facets)
+//        FSR_DIRECTORY_EXTEND = 1 laboratory only: also add up to five resources of the request's catalog branch
 //        FSR_LEARNING_MODE = off (default) | collect | auto | manual: local learning data (Claude Code)
 //        FSR_LEARNING_DAYS days a collected case is kept (default 30, 0 = no expiry)
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
@@ -637,6 +640,26 @@ function selectTyped(db, prompt, raw, selected, sources) {
   } catch { return null; }
 }
 
+// Folder catalog evidence, after the lexical and requested-type routes. Any problem (older index, missing
+// asset, contradictory table) leaves their result and is named in the diagnostics.
+function selectDirectory(db, prompt, selected, env, sources, mode) {
+  const started = performance.now();
+  let result;
+  try {
+    const directory = require('./fsr-directory.cjs');
+    result = directory.select(db, prompt, selected, {
+      sources: sources(), search, strong: hit => strong(hit, env),
+      add: hit => describe(null, hit, sources()), extend: env.FSR_DIRECTORY_EXTEND === '1',
+      maxHits: LIMITS.limit + AGENT_SLOTS,
+    });
+    result.version = directory.VERSION;
+  } catch (error) {
+    result = {reason: error.message === 'incoherent' ? 'incoherent_table' : 'error', hits: selected};
+  }
+  const {hits, ...report} = result;
+  return {hits, report: {mode, ...report, ms: Math.round((performance.now() - started) * 100) / 100}};
+}
+
 function run(event, agent, env = process.env, capture) {
   const mode = env.FSR_MODE || 'inject';
   if (mode === 'off' || typeof event.prompt !== 'string') return null;
@@ -695,8 +718,16 @@ function run(event, agent, env = process.env, capture) {
         if (typeMode === 'apply') selected = reordered;
       }
     }
+    const directoryMode = agent === 'claude' ? env.FSR_DIRECTORY_MODE : undefined;
+    let directory;
+    // Two recognised actions keep one result each: the catalog does not reorder across them.
+    if ((directoryMode === 'apply' || (directoryMode === 'shadow' && capture)) && !(decision.clauses?.length > 1)) {
+      const found = selectDirectory(db, event.prompt, selected, env, sources, directoryMode);
+      directory = found.report;
+      if (directoryMode === 'apply') selected = found.hits;
+    }
     return {hits: selected, forecast: apply ? undefined : projected, route: 'lexical',
-      taxonomy: taxonomy ? decision : undefined, typing};
+      taxonomy: taxonomy ? decision : undefined, typing, directory};
   }
   try {
     let result;
@@ -736,6 +767,7 @@ function run(event, agent, env = process.env, capture) {
       };
       if (taxonomy) snapshot.coding_taxonomy = taxonomy;
       if (result.typing) snapshot.type_selection = result.typing;
+      if (result.directory) snapshot.directory_catalog = result.directory;
       if (result.forecast) {
         try {
           const projected = result.forecast;

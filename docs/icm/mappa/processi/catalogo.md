@@ -1,6 +1,6 @@
 # Catalogo a cartelle
 
-Schede di riferimento → lettura e validazione → risoluzione sulle definizioni installate → tabella `fsr_directory_facets` nella generazione in costruzione. Codice in `src/fastskillretrieval/directory_catalog.py`, schema in `schemas/directory-catalog-v1.schema.json`, catalogo distribuito in `fsr-catalog/`. Il recupero (PR05c) non è ancora implementato: nessun lettore usa la tabella.
+Schede di riferimento → lettura e validazione → risoluzione sulle definizioni installate → tabella `fsr_directory_facets` nella generazione in costruzione. Codice in `src/fastskillretrieval/directory_catalog.py`, schema in `schemas/directory-catalog-v1.schema.json`, catalogo distribuito in `fsr-catalog/`. Il recupero (PR05c) usa la tabella solo con `FSR_DIRECTORY_MODE` diverso da `off`, il predefinito: vedi [recupero](recupero.md).
 
 ## Catalogo
 
