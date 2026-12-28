@@ -13,8 +13,17 @@ const {ASSETS, PROMPT, tempHome, buildIndex, withDb, openIndex, writeSkill, addF
 const HOOK = path.join(ASSETS, 'fsr-hook.cjs');
 const {run, start, search, diagnose} = require(HOOK);
 const {resolveGeneration, resolveIndexProfile} = require(path.join(ASSETS, 'fsr-index-profile.cjs'));
-const posixOnly = {skip: process.platform === 'win32' && 'needs symlinks or a shebang script'};
 const GEN = 'a'.repeat(12);
+
+// A link to a folder is a junction on Windows, which needs no privilege; POSIX ignores the type.
+const symlink = (target, file) =>
+  fs.symlinkSync(target, file, fs.statSync(target).isDirectory() ? 'junction' : 'file');
+
+// Moves a file or folder aside and leaves a link to it in its place.
+function linked(file) {
+  fs.renameSync(file, `${file}.real`);
+  symlink(`${file}.real`, file);
+}
 
 function capture(home, prompt, env = {}, event = {}) {
   let snapshot;
@@ -105,14 +114,14 @@ test('the banner counts enabled resources by kind, without those of another proj
   assert.match(banner(project), /301 skills · 3 agents · 2 commands/);
 });
 
-test('a generation serves only regular staged files, never a link leading out of it', posixOnly, t => {
+test('a generation serves only regular staged files, never a link leading out of it', t => {
   const home = tempHome(t);
   const {active} = publish(home, [{name: 'linked'}, {name: 'agent--spy', kind: 'agent'}]);
   const secret = path.join(tempHome(t), 'secret.md');
   fs.writeFileSync(secret, '---\ndescription: TOPSECRET-DESCRIPTION\n---\nTOPSECRET-BODY');
   for (const name of ['linked', 'agent--spy']) {
     fs.mkdirSync(path.join(active, 'sources', 'claude', name));
-    fs.symlinkSync(secret, path.join(active, 'sources', 'claude', name, 'SKILL.md'));
+    symlink(secret, path.join(active, 'sources', 'claude', name, 'SKILL.md'));
   }
   const {text, snapshot} = capture(home, PROMPT, {FSR_CANDIDATE_MODE: 'shadow'});
   assert.match(text, /linked/);
@@ -122,7 +131,7 @@ test('a generation serves only regular staged files, never a link leading out of
 
 // ---- Which index is read -------------------------------------------------------------------------------------
 
-test('a generation is used only when every part of it is the regular file or folder it should be', posixOnly, t => {
+test('a generation is used only when every part of it is the regular file or folder it should be', t => {
   const outcome = damage => {
     const home = tempHome(t);
     const layout = publish(home, [{name: 'x'}]);
@@ -132,10 +141,6 @@ test('a generation is used only when every part of it is the regular file or fol
     return resolved === home ? 'legacy' : 'generation';
   };
   assert.equal(outcome(), 'generation');
-  const linked = file => {
-    fs.renameSync(file, `${file}.real`);
-    fs.symlinkSync(`${file}.real`, file);
-  };
   const folder = l => path.join(l.active, 'index', 'claude');
   const parts = {
     g: (l, home) => path.join(home, 'g'),
@@ -154,7 +159,7 @@ test('a generation is used only when every part of it is the regular file or fol
     assert.equal(outcome((l, home) => linked(part(l, home))), 'legacy', label);
   }
   for (const suffix of ['-wal', '-shm', '-journal']) {
-    assert.equal(outcome(l => fs.symlinkSync(l.pointer, l.registry + suffix)), 'legacy', suffix);
+    assert.equal(outcome(l => symlink(l.pointer, l.registry + suffix)), 'legacy', suffix);
   }
   for (const state of [{version: 2, generation: GEN}, {version: 1, generation: '../elsewhere'},
     {version: 1}, null]) {
@@ -162,7 +167,7 @@ test('a generation is used only when every part of it is the regular file or fol
   }
 });
 
-test('a distilled index is selected only when its pointer, files and summary agree', posixOnly, t => {
+test('a distilled index is selected only when its pointer, files and summary agree', t => {
   const outcome = damage => {
     const home = tempHome(t);
     const project = fs.realpathSync(tempHome(t));
@@ -172,10 +177,6 @@ test('a distilled index is selected only when its pointer, files and summary agr
   };
   const write = (file, value) => fs.writeFileSync(file, JSON.stringify(value));
   assert.equal(outcome(), 'distilled');
-  const linked = file => {
-    fs.renameSync(file, `${file}.real`);
-    fs.symlinkSync(`${file}.real`, file);
-  };
   assert.equal(outcome((l, project) => linked(path.join(project, '.fsr'))), 'base', '.fsr link');
   assert.equal(outcome(l => linked(l.root)), 'base', 'root link');
   assert.equal(outcome(l => linked(path.join(l.root, 'current.json'))), 'base', 'pointer link');
@@ -403,19 +404,30 @@ test('the folder catalog reports how long it took, in milliseconds', t => {
   assert.equal(snapshot.directory_catalog.ms, 2.5);
 });
 
-// A stand-in for the Python side of the compound route: answers with the given names, in node.
+const FAKE_PYTHON = 'fake-python.cjs';
+
+// The hook starts FSR_COMPOUND_PYTHON without a shell and with `-I -m`: no script is executable that way on every
+// system and node refuses `-I`. So the stand-in, and only it, is handed to this node as a script.
+function runFakePython(t) {
+  t.mock.method(require('node:child_process'), 'spawnSync', (command, args, options) =>
+    path.basename(command) === FAKE_PYTHON
+      ? spawnSync(process.execPath, [command, ...args], options)
+      : spawnSync(command, args, options));
+}
+
+// A stand-in for the Python side of the compound route: answers with the given names.
 function compoundHome(t, names) {
   const home = tempHome(t);
   const file = buildIndex(home, [{name: 'kube', text: 'kubernetes ingress manifest'},
     {name: 'odd', text: 'nothing in common'}, {name: 'agent--terra', kind: 'agent', text: 'terraform drift report'}]);
   fs.writeFileSync(path.join(path.dirname(file), 'compound.sqlite3'), '');
-  const script = path.join(home, 'fake-python');
-  fs.writeFileSync(script, `#!${process.execPath}\nprocess.stdout.write(${JSON.stringify(JSON.stringify({names}))});\n`,
-    {mode: 0o755});
+  const script = path.join(home, FAKE_PYTHON);
+  fs.writeFileSync(script, `process.stdout.write(${JSON.stringify(JSON.stringify({names}))});\n`);
   return {home, env: {FSR_COMPOUND_PYTHON: script}};
 }
 
-test('the compound route delivers one resource per action, scoped only when asked', posixOnly, t => {
+test('the compound route delivers one resource per action, scoped only when asked', t => {
+  runFakePython(t);
   const prompt = 'use a skill for kubernetes ingress manifest and ask an agent for terraform drift report';
   // "odd" is chosen by the other side although no word of the clause is in it.
   for (const name of ['kube', 'odd']) {
