@@ -45,6 +45,28 @@ test('AC-04 text-only versus operative requests', () => {
   assert.equal(clearlyNonOperative(''), false);
 });
 
+test('every way a non operative prompt can open is still recognized', () => {
+  const textOnly = [
+    'per favore non fare deploy',
+    'please translate the word deploy',
+    'could you translate the title',
+    'senza testare',
+    'il testo dice "deploy"',
+    'the message contains "deploy"',
+    'come si scrive la parola deploy?',
+    'how many characters are in the word deploy?',
+    'what does the word deploy mean',
+    'was the word deploy one of the words',
+    'è tutto',
+    'that\u2019s all',
+    '... grazie',
+    ', and do not deploy',
+  ];
+  for (const prompt of textOnly) assert.equal(clearlyNonOperative(prompt), true, prompt);
+  assert.equal(clearlyNonOperative('please deploy the service'), false);
+  assert.equal(clearlyNonOperative('grazie, ora fai il deploy'), false);
+});
+
 test('the classifier suppresses below its threshold', () => {
   const model = require(path.join(ASSETS, 'fsr-intent-model.json'));
   const prompt = 'che ora è a Tokyo';

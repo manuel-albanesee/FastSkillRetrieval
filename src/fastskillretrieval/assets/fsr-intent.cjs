@@ -19,20 +19,30 @@ const POLITE = String.raw`(?:(?:per favore|please)[, ]+)?(?:(?:puoi|potresti|mi 
 const NEGATE = "non|evita(?: di)?|senza|do not|don['’]t|never|avoid|without";
 const HEADS = `${OPERATIONS}|${REQUESTS}|${TEXT_OP}`;
 const NEXT_HEAD = String.raw`(?=${POLITE}(?:(?:${NEGATE})\s+)?(?:${HEADS})\b)`;
-const CLAUSE = new RegExp(String.raw`[.!?;]\s+|\n+|,?\s+(?:e poi|poi|and then|then|ma|but|e|and)\s+${NEXT_HEAD}|,\s+${NEXT_HEAD}`, 'u');
+// The lookahead is written once: repeating it per branch doubles the time needed to compile the pattern.
+const CLAUSE = new RegExp(String.raw`[.!?;]\s+|\n+|(?:,?\s+(?:e poi|poi|and then|then|ma|but|e|and)\s+|,\s+)${NEXT_HEAD}`, 'u');
 const NEGATED_HEAD = new RegExp(String.raw`^${POLITE}(?:${NEGATE})\s+(?:fare\s+)?(?:${HEADS})\b`, 'u');
 const TEXT_HEAD = new RegExp(String.raw`^${POLITE}(?:${TEXT_OP})\b`, 'u');
 const QUOTED = /```[\s\S]*?```|`[^`\n]*`|«[^»]*»|“[^”]*”|"[^"\n]*"|(?<![\p{L}\p{N}_])'[^'\n]+'(?![\p{L}\p{N}_])/gu;
-const REPORT = /^(?:il log|the log|il messaggio|the message|il testo|the text)\b.*\b(?:dice|riporta|says|contains)\b.*\bliteralfragment\b/u;
-const META = /^(?:come si (?:scrive|traduce|pronuncia)|quante lettere|quanti caratteri|how (?:many|long)|what does .+ (?:mean|stand for)|was .+ (?:a phrase|one of the words))\b/u;
+const REPORT_HEADS = 'il log|the log|il messaggio|the message|il testo|the text';
+const REPORT = new RegExp(String.raw`^(?:${REPORT_HEADS})\b.*\b(?:dice|riporta|says|contains)\b.*\bliteralfragment\b`, 'u');
+const META_HEADS = 'come si (?:scrive|traduce|pronuncia)|quante lettere|quanti caratteri|how (?:many|long)';
+const META = new RegExp(String.raw`^(?:${META_HEADS}|what does .+ (?:mean|stand for)|was .+ (?:a phrase|one of the words))\b`, 'u');
 const TEXT_OBJECT = /\b(?:literalfragment|diagnosticfragment|parol[ae]|word|frase|sentence|heading|title|titolo|letter[ae]|characters?|riga|line|sillab[ae]|syllables?|testo|string[ae]?|paragraph|paragrafo|message|messaggio|etichetta|label|virgola|comma|quote|virgolette|pronuncia|verbatim|letteralmente)\b/u;
-const NO_OP = /^(?:ok(?:ay)?|grazie(?: mille)?|thanks|thank you|perfetto|bene|è tutto|that['’]s all|fine|scusa|understood|capito)$/u;
+const NO_OP_WORDS = "ok(?:ay)?|grazie(?: mille)?|thanks|thank you|perfetto|bene|è tutto|that['’]s all|fine|scusa|understood|capito";
+const NO_OP = new RegExp(`^(?:${NO_OP_WORDS})$`, 'u');
+// How a first clause that can be non operative begins. A prompt that begins otherwise is operative, and the
+// long patterns above need not be compiled for it.
+const OPENINGS = new RegExp(String.raw`^(?:${POLITE}(?:${NEGATE}|${TEXT_OP})|${REPORT_HEADS}|${META_HEADS}`
+  + `|what does |was |${NO_OP_WORDS})`, 'u');
 
 function clearlyNonOperative(prompt) {
   const masked = prompt.normalize('NFKC').replace(QUOTED, text => (
     /\b(?:error|errors|errore|errori|exception|failed|failure|panic)\b/iu.test(text)
       ? ' diagnosticfragment ' : ' literalfragment '
   )).toLowerCase().trim();
+  // Unless punctuation opens the prompt, its first clause starts where the prompt starts.
+  if (!/^[,.!?;]/.test(masked) && !OPENINGS.test(masked)) return false;
   const clauses = masked.split(CLAUSE).map(text => text.replace(/^[ ,.!?;\t]+|[ ,.!?;\t]+$/g, '')).filter(Boolean);
   return clauses.length > 0 && clauses.every(text => {
     if (NO_OP.test(text)) return true;
