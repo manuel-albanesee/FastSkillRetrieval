@@ -856,16 +856,22 @@ function selectionStages(db, request, raw, initial, sources, facetClauses) {
   return {hits: directory.selected, typing: typing.report, division: division.report, directory: directory.report};
 }
 
+// What the stages start from: the partial projection when it applies, else the baseline with the projection,
+// if any, kept as a forecast. `raw` are the search hits behind `hits`.
+function startingSelection(dir, partial, baseline, sources) {
+  if (partial?.applies) return { raw: partial.raw, hits: partial.hits };
+  return { raw: baseline, hits: baseline.map(h => describe(dir, h, sources())), forecast: partial?.hits };
+}
+
 function lexicalLookup(db, dir, request, codingMode, sources) {
   const taxonomy = facetRetrieval(db, request.query, codingMode);
   const {hits, ...decision} = taxonomy || {};
   const baseline = hits || search(db, request.query);
   const partial = partialProjection(db, dir, request, taxonomy, baseline, sources);
   if (partial) decision.partial = partial.report;
-  const applied = partial?.applies ? partial : null;
-  const start = applied ?? { raw: baseline, hits: baseline.map(h => describe(dir, h, sources())) };
-  const selection = selectionStages(db, request, start.raw, start.hits, sources, decision.clauses);
-  return {...selection, forecast: applied ? undefined : partial?.hits, route: 'lexical',
+  const from = startingSelection(dir, partial, baseline, sources);
+  const selection = selectionStages(db, request, from.raw, from.hits, sources, decision.clauses);
+  return {...selection, forecast: from.forecast, route: 'lexical',
     taxonomy: taxonomy ? decision : undefined};
 }
 
