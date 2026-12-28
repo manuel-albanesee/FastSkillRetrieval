@@ -41,6 +41,16 @@ test('AC-05 go verb and stale vocabulary', t => {
     [{query: 'review the golang service code', kind: 'skill'}]),
   {status: 'fallback', reason: 'stale_vocabulary'});
   assert.equal(partialFallback(stale, 'golang service code', [], search, fallbackOptions), null);
+  // An empty vocabulary table is stale too.
+  const file = buildIndex(tempHome(t), [{name: 'go-review', text: 'review golang go service code'}]);
+  addFacets(file, FACETS);
+  const writer = new DatabaseSync(file);
+  writer.exec('DELETE FROM fsr_coding_vocabulary');
+  writer.close();
+  const empty = openIndex(t, file);
+  assert.deepEqual(retrieve(empty, 'review the golang service code', search, 5),
+    {status: 'fallback', reason: 'stale_vocabulary'});
+  assert.equal(partialFallback(empty, 'golang service code', [], search, fallbackOptions), null);
 
   // Nor is an index without the facet tables.
   assert.deepEqual(retrieve(indexWith(t, undefined, false), 'review the golang service code', search, 5),
