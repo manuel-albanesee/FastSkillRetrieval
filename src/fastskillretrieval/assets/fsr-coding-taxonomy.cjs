@@ -253,39 +253,62 @@ const TYPED_POOL = 10;
 // supported, or the title names one of them.
 const admissible = ({technology, action}) => (technology > 0 && action > 0) || technology === 2 || action === 2;
 
+// Resources of the kind: the table and sources.json must agree on one before its type is trusted.
+const ofKind = (db, kind, kindOf) => new Set(db.prepare('SELECT name FROM fsr_resource_types WHERE kind=?')
+  .all(kind).map(row => row.name).filter(name => kindOf(name) === kind));
+
+// What the name and description of a hit support of the technology and action the request asks for.
+function evidenceFor(db, prompt) {
+  const tech = requestTechnologies(prompt), tasks = activities(words(prompt));
+  const text = db.prepare('SELECT description FROM capability_fts WHERE capability_id=?');
+  return hit => support(hit.name, text.get(hit.id)?.description || '', tech, tasks);
+}
+
+// The restricted search, the current hits of the type and the well supported hits under the cuts.
+function typedPool(db, prompt, current, search, typed, evidence) {
+  const scoped = search(db, prompt, {eligible: [...typed], limit: TYPED_POOL});
+  const pool = new Map([...current.filter(hit => typed.has(hit.name)), ...scoped].map(hit => [hit.name, hit]));
+  // Only name and description count, and only the first resource of the result can come from here.
+  for (const hit of search(db, prompt, {eligible: [...typed], limit: TYPED_POOL, anyScore: true})) {
+    if (!pool.has(hit.name) && admissible(evidence(hit))) pool.set(hit.name, hit);
+  }
+  return [...pool.values()];
+}
+
+// The hit with the most evidence, then BM25 and name; undefined when none has any.
+function bestSupported(pool, evidence) {
+  const [best] = pool
+    .map(hit => ({hit, ...evidence(hit)}))
+    .filter(item => item.total > 0)
+    .sort((a, b) => b.total - a.total || b.technology - a.technology || a.hit.score - b.hit.score
+      || a.hit.name.localeCompare(b.hit.name));
+  return best;
+}
+
+// `current` without `best`; when it was not there, the weakest hit of another type makes room for it.
+function makeRoom(current, best, typed) {
+  const rest = current.filter(hit => hit.name !== best.name);
+  if (current.length && rest.length === current.length) {
+    const other = rest.findLastIndex(hit => !typed.has(hit.name));
+    rest.splice(other < 0 ? rest.length - 1 : other, 1);
+  }
+  return rest;
+}
+
 // Puts the best supported resource of the requested type first, in place of the weakest hit of another type;
 // an empty selection gets that resource alone. `current` are search hits; returns null when nothing changes.
 // Throws on an index without the type table.
 function selectType(db, prompt, current, search, kindOf) {
   const kind = requestedType(prompt);
   if (!kind) return null;
-  // The table and sources.json must agree on a resource before its type is trusted.
-  const typed = new Set(db.prepare('SELECT name FROM fsr_resource_types WHERE kind=?').all(kind)
-    .map(row => row.name).filter(name => kindOf(name) === kind));
+  const typed = ofKind(db, kind, kindOf);
   if (!typed.size) return null;
-  const scoped = search(db, prompt, {eligible: [...typed], limit: TYPED_POOL});
-  const pool = new Map([...current.filter(hit => typed.has(hit.name)), ...scoped].map(hit => [hit.name, hit]));
-  const tech = requestTechnologies(prompt), tasks = activities(words(prompt));
-  const text = db.prepare('SELECT description FROM capability_fts WHERE capability_id=?');
-  const evidence = hit => support(hit.name, text.get(hit.id)?.description || '', tech, tasks);
-  // Only name and description count, and only the first resource of the result can come from here.
-  for (const hit of search(db, prompt, {eligible: [...typed], limit: TYPED_POOL, anyScore: true})) {
-    if (!pool.has(hit.name) && admissible(evidence(hit))) pool.set(hit.name, hit);
-  }
-  const [best] = [...pool.values()]
-    .map(hit => ({hit, ...evidence(hit)}))
-    .filter(item => item.total > 0)
-    .sort((a, b) => b.total - a.total || b.technology - a.technology || a.hit.score - b.hit.score
-      || a.hit.name.localeCompare(b.hit.name));
+  const evidence = evidenceFor(db, prompt);
+  const best = bestSupported(typedPool(db, prompt, current, search, typed, evidence), evidence);
   if (!best || current[0]?.name === best.hit.name) return null;
   // Disagreeing evidence: the first hit covers the technology and the typed one only the action.
   if (!best.technology && current.length && evidence(current[0]).technology) return null;
-  const rest = current.filter(hit => hit.name !== best.hit.name);
-  if (current.length && rest.length === current.length) {
-    const other = rest.findLastIndex(hit => !typed.has(hit.name));
-    rest.splice(other < 0 ? rest.length - 1 : other, 1);
-  }
-  return {kind, hits: [best.hit, ...rest]};
+  return {kind, hits: [best.hit, ...makeRoom(current, best.hit, typed)]};
 }
 
 function compoundScopes(db, prompt, clauses) {
