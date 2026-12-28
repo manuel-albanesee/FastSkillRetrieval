@@ -1,0 +1,222 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill} = require('./support/hook-fixture.cjs');
+const {search, strong, run, renderHits} = require(path.join(ASSETS, 'fsr-hook.cjs'));
+
+// Stand-in connection with exact bm25 scores, to probe the cuts on their boundaries.
+// rows are given already ordered, as SQL would return them.
+function scored(rows) {
+  return {
+    prepare: sql => ({
+      all: (...args) => rows
+        .filter(([name]) => !sql.includes("'agent--%'") || name.startsWith('agent--'))
+        .slice(0, args.at(-1))
+        .map(([name, score]) => ({id: name, name, kind: 'skill', score})),
+      get: () => undefined,
+    }),
+  };
+}
+const names = hits => hits.map(h => h.name);
+const cut = rows => names(search(scored(rows), 'alpha beta'));
+
+test('AC-01 search thresholds, limits and agent slots', t => {
+  // Absolute threshold -12: equal is admitted, just above is not.
+  assert.deepEqual(cut([['a', -13], ['b', -12], ['c', -11.999]]), ['a', 'b']);
+  assert.deepEqual(cut([['a', -11.999]]), []);
+  // Relative cut at 0.6 of the best score.
+  assert.deepEqual(cut([['a', -40], ['b', -24], ['c', -23.999]]), ['a', 'b']);
+  // Three shared positions.
+  assert.deepEqual(cut([['a', -30], ['b', -29], ['c', -28], ['d', -27]]), ['a', 'b', 'c']);
+  // Reserved agent slots: two at most, ranked and cut among agents only.
+  const top = [['a', -90], ['b', -89], ['c', -88]];
+  assert.deepEqual(cut([...top, ['agent--x', -20], ['agent--y', -19], ['agent--z', -18]]),
+    ['a', 'b', 'c', 'agent--x', 'agent--y']);
+  // An agent already in the top three takes one of the two agent slots.
+  assert.deepEqual(cut([['a', -90], ['agent--w', -89], ['c', -88], ['agent--x', -60], ['agent--y', -59]]),
+    ['a', 'agent--w', 'c', 'agent--x']);
+  assert.deepEqual(cut([['agent--u', -90], ['agent--v', -89], ['c', -88], ['agent--x', -60]]),
+    ['agent--u', 'agent--v', 'c']);
+  // The agent cuts still apply: below threshold, or below 0.6 of the best agent.
+  assert.deepEqual(cut([...top, ['agent--x', -11.999]]), ['a', 'b', 'c']);
+  assert.deepEqual(cut([...top, ['agent--x', -30], ['agent--y', -17.999]]), ['a', 'b', 'c', 'agent--x']);
+  // Fewer than two request terms: no search at all.
+  assert.deepEqual(search(scored([['a', -90]]), 'alpha'), []);
+
+  // Real SQL: equal scores are ordered by name, disabled rows are excluded, agents are recovered.
+  const home = tempHome(t);
+  const file = buildIndex(home, [
+    {name: 'aac'}, {name: 'aab'}, {name: 'aaa'}, {name: 'aad'},
+    {name: 'aa0', status: 'disabled'},
+    {name: 'agent--z', kind: 'agent'}, {name: 'agent--x', kind: 'agent'}, {name: 'agent--y', kind: 'agent'},
+  ]);
+  const db = openIndex(t, file);
+  const hits = search(db, PROMPT);
+  assert.deepEqual(names(hits), ['aaa', 'aab', 'aac', 'agent--x', 'agent--y']);
+  assert.equal(new Set(hits.map(h => h.score)).size, 1);
+  assert.ok(hits[0].score <= -12);
+  // eligible restricts the candidates, including the agent query.
+  assert.deepEqual(names(search(db, PROMPT, {eligible: ['aad', 'aa0', 'agent--z']})), ['aad', 'agent--z']);
+  assert.deepEqual(search(db, PROMPT, {eligible: ['aa0']}), []);
+
+  // Coverage counts the request's own words; a translated-only word weighs 0.7.
+  const other = tempHome(t);
+  const translated = openIndex(t, buildIndex(other, [{name: 'sec', text: 'security kubernetes ingress manifest'}]));
+  const [hit] = search(translated, 'sicurezza kubernetes ingress manifest zzzz');
+  assert.equal(hit.name, 'sec');
+  assert.equal(hit.matched, 4);
+  assert.equal(hit.literal, 3);
+  assert.ok(Math.abs(hit.weighted - 3.7) < 1e-9);
+  assert.equal(hit.terms, 5);
+});
+
+test('strong requires two matched terms and the coverage share', () => {
+  assert.equal(strong({matched: 2, weighted: 2, terms: 2}), true);
+  assert.equal(strong({matched: 1, weighted: 1, terms: 2}), false);
+  assert.equal(strong({matched: 3, weighted: 3, terms: 10}), true);
+  assert.equal(strong({matched: 3, weighted: 2.9, terms: 10}), false);
+  // Long requests are measured against at most 12 terms.
+  assert.equal(strong({matched: 4, weighted: 4, terms: 40}), true);
+  assert.equal(strong({matched: 3, weighted: 3, terms: 40}), false);
+  assert.equal(strong({matched: 3, weighted: 3, terms: 40}, {FSR_STRONG_CAP: '10'}), true);
+  assert.equal(strong({matched: 3, weighted: 3, terms: 10}, {FSR_STRONG_COVERAGE: '0.31'}), false);
+});
+
+test('AC-02 run returns null without throwing', t => {
+  const event = {prompt: PROMPT, session_id: 's'};
+  const good = tempHome(t);
+  buildIndex(good, [{name: 'k8s-review'}]);
+  // Positive control: the same event does produce output on a healthy index.
+  assert.match(run(event, 'claude', {FSR_HOME: good}).hookSpecificOutput.additionalContext, /k8s-review \(skill\)/);
+  assert.equal(run(event, 'claude', {FSR_HOME: good, FSR_MODE: 'off'}), null);
+  for (const prompt of [undefined, null, 42, ['review'], {}]) {
+    assert.equal(run({prompt, session_id: 's'}, 'claude', {FSR_HOME: good}), null);
+  }
+  assert.equal(run(event, 'claude', {FSR_HOME: tempHome(t)}), null);
+  const corrupt = tempHome(t);
+  fs.mkdirSync(path.join(corrupt, 'index', 'claude'), {recursive: true});
+  fs.writeFileSync(path.join(corrupt, 'index', 'claude', 'registry.sqlite3'), 'not a database '.repeat(100));
+  assert.equal(run(event, 'claude', {FSR_HOME: corrupt}), null);
+
+  // suggest: never any output; only a miss is logged, without the prompt text.
+  const log = path.join(good, 'suggestions.jsonl');
+  assert.equal(run(event, 'claude', {FSR_HOME: good, FSR_MODE: 'suggest'}), null);
+  assert.equal(fs.existsSync(log), false);
+  const miss = 'Zzqx, the Wibble of Plughs?';
+  assert.equal(run({prompt: miss}, 'claude', {FSR_HOME: good, FSR_MODE: 'suggest'}), null);
+  const raw = fs.readFileSync(log, 'utf8');
+  const row = JSON.parse(raw);
+  assert.deepEqual(Object.keys(row).sort(), ['agent', 'at', 'hits', 'terms']);
+  assert.deepEqual(row.terms, ['zzqx', 'wibble', 'plughs']);
+  assert.deepEqual(row.hits, []);
+  assert.equal(raw.includes(miss), false);
+});
+
+test('run suppresses text-only requests only when the intent filter enforces', t => {
+  const home = tempHome(t);
+  buildIndex(home, [{name: 'k8s-review'}]);
+  const event = {prompt: `traduci la frase "${PROMPT}"`};
+  const at = env => run(event, 'claude', {FSR_HOME: home, ...env});
+  const captured = [];
+  assert.equal(run(event, 'claude', {FSR_HOME: home}, snap => captured.push(snap)), null);
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].intent_filter.applied, true);
+  assert.deepEqual(captured[0].candidates.map(c => c.name), ['k8s-review']);
+  assert.deepEqual(captured[0].shown_candidates, []);
+  assert.equal(at({FSR_INTENT_MODE: 'enforce'}), null);
+  for (const setting of ['off', 'shadow']) {
+    assert.match(at({FSR_INTENT_MODE: setting}).hookSpecificOutput.additionalContext, /k8s-review/);
+  }
+  // The same words as an operative request are delivered under enforcement.
+  assert.ok(run({prompt: PROMPT}, 'claude', {FSR_HOME: home}));
+});
+
+const hitFor = (name, kind = 'skill') => ({
+  name: name.replace(/^agent--/, ''), kind, staged: name, matched: 3, weighted: 3, terms: 3,
+});
+
+// Renders in a fresh session unless one is given and returns output, context and audit.
+function render(home, hits, env = {}, sessionId) {
+  let audit;
+  const out = renderHits(home, 'claude', hits, {session_id: sessionId}, env, info => { audit = info; });
+  return {out, text: out.hookSpecificOutput.additionalContext, audit};
+}
+const statuses = audit => audit.bodies.map(b => [b.name, b.status]);
+const bytes = text => Buffer.byteLength(text, 'utf8');
+
+test('AC-03 renderHits delivery within budget', t => {
+  const home = tempHome(t);
+  writeSkill(home, 'one', `ONE ${'a'.repeat(2000)} END1`);
+  writeSkill(home, 'two', `TWO ${'b'.repeat(2000)} END2`);
+  writeSkill(home, 'three', 'THREE');
+  const hits = [hitFor('one'), hitFor('two'), hitFor('three')];
+
+  const full = render(home, hits);
+  assert.deepEqual(statuses(full.audit), [['one', 'full'], ['two', 'full']]);
+  assert.equal(full.audit.capped, false);
+  assert.equal(full.audit.contextBytes, bytes(full.text));
+  assert.ok(full.text.includes('END1') && full.text.includes('END2') && !full.text.includes('THREE'));
+
+  // Exactly at the limit nothing is cut; one byte less cuts the tail.
+  const size = bytes(full.text);
+  const exact = render(home, hits, {FSR_INJECT_LIMIT: String(size)});
+  assert.equal(exact.text, full.text);
+  assert.equal(exact.audit.capped, false);
+  const under = render(home, hits, {FSR_INJECT_LIMIT: String(size - 1)});
+  assert.ok(bytes(under.text) <= size - 1);
+  assert.equal(under.audit.capped, true);
+  assert.ok(under.text.endsWith(`\n[output truncated at ${size - 1} bytes]`));
+  assert.deepEqual(statuses(under.audit), [['one', 'full'], ['two', 'partial']]);
+
+  // First body cut, second not visible at all.
+  const tight = render(home, hits, {FSR_INJECT_LIMIT: '1500'});
+  assert.ok(bytes(tight.text) <= 1500);
+  assert.deepEqual(statuses(tight.audit), [['one', 'partial'], ['two', 'absent']]);
+  assert.ok(!tight.text.includes('END1') && !tight.text.includes('TWO '));
+  assert.equal(tight.audit.contextBytes, bytes(tight.text));
+
+  // The total limit never goes below 1000 bytes.
+  const floor = render(home, hits, {FSR_INJECT_LIMIT: '10'});
+  assert.equal(bytes(floor.text), 1000);
+  assert.ok(floor.text.endsWith('[output truncated at 1000 bytes]'));
+
+  // A body clipped by the per-skill limit is partial even when the total is not capped.
+  const clipped = render(home, [hitFor('one')], {FSR_BODY_LIMIT: '600'});
+  assert.equal(clipped.audit.capped, false);
+  assert.deepEqual(statuses(clipped.audit), [['one', 'partial']]);
+
+  // The cut falls on a UTF-8 character boundary, whatever the alignment.
+  writeSkill(home, 'wide', '\u20ac\u{1F600}'.repeat(600));
+  for (let limit = 1000; limit < 1008; limit++) {
+    const wide = render(home, [hitFor('wide')], {FSR_INJECT_LIMIT: String(limit)});
+    assert.ok(bytes(wide.text) <= limit, `limit ${limit}`);
+    assert.ok(bytes(wide.text) >= limit - 3, `limit ${limit}`);
+    assert.equal(wide.text.includes('\uFFFD'), false, `limit ${limit}`);
+  }
+
+  // Body slots.
+  assert.deepEqual(statuses(render(home, hits, {FSR_BODY_HITS: '0'}).audit), []);
+  assert.deepEqual(statuses(render(home, hits, {FSR_BODY_HITS: '1'}).audit), [['one', 'full']]);
+  assert.deepEqual(statuses(render(home, hits, {FSR_BODY_HITS: '2'}).audit), [['one', 'full'], ['two', 'full']]);
+
+  // One body per session.
+  assert.equal(render(home, hits, {}, 'same').audit.bodies.length, 2);
+  const again = render(home, hits, {}, 'same');
+  assert.deepEqual(again.audit.bodies, []);
+  assert.ok(again.text.includes('one (skill)') && !again.text.includes('END1'));
+  assert.equal(render(home, hits, {}, 'other').audit.bodies.length, 2);
+
+  // Current behaviour: a body cut away by the total limit is still recorded as delivered for the session.
+  const lost = render(home, hits, {FSR_INJECT_LIMIT: '1500'}, 'lost');
+  assert.deepEqual(statuses(lost.audit), [['one', 'partial'], ['two', 'absent']]);
+  assert.deepEqual(render(home, hits, {}, 'lost').audit.bodies, []);
+
+  // Current behaviour: the body limit uses the global position, so a leading agent consumes a slot.
+  writeSkill(home, 'agent--lead', 'AGENT BODY', 'description: leads');
+  const led = render(home, [hitFor('agent--lead', 'agent'), hitFor('one'), hitFor('two')]);
+  assert.deepEqual(statuses(led.audit), [['one', 'full']]);
+  assert.ok(led.text.includes('- lead: leads') && !led.text.includes('AGENT BODY'));
+});
