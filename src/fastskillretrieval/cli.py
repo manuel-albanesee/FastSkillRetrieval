@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -150,6 +151,18 @@ def agent_parser() -> argparse.ArgumentParser:
     review.add_argument("--keywords", help="Up to 16 Italian keywords, comma separated (apply)")
     review.add_argument("--description-vs-prompt", type=int, help="Score 1-5 (apply)")
     review.add_argument("--name-vs-description", type=int, help="Score 1-5 (apply)")
+    catalog = commands.add_parser(
+        "catalog", help="Manage the folder catalog of skills, subagents and commands"
+    )
+    catalog.add_argument("action", choices=["inventory", "validate", "diff", "sync"])
+    catalog.add_argument("--agent", choices=["claude", "codex"], default="claude")
+    catalog.add_argument("--project", type=Path, help="Default: the current directory")
+    catalog.add_argument(
+        "--catalog", type=Path, help="Default: FSR_CATALOG_DIR, else <project>/fsr-catalog"
+    )
+    catalog.add_argument(
+        "--write", action="store_true", help="sync only: add proposed cards and the state file"
+    )
     rollback = commands.add_parser(
         "rollback-index", help="Point the index back to the previously published generation"
     )
@@ -204,6 +217,21 @@ def _learning(args) -> dict:
     return learning_control.rollback(number, args.project)
 
 
+def catalog_command(args) -> dict:
+    from . import directory_catalog
+    from .agent_index import collect
+
+    project = args.project or Path.cwd()
+    chosen = os.environ.get("FSR_CATALOG_DIR")
+    root = args.catalog or (Path(chosen) if chosen else project / "fsr-catalog")
+    sources = collect(args.agent, Path.home(), project)
+    if args.action == "inventory":
+        return {"status": "ok", **directory_catalog.inventory(sources, root)}
+    if args.action == "validate":
+        return directory_catalog.validate(sources, root)
+    return directory_catalog.sync(sources, root, write=args.action == "sync" and args.write)
+
+
 def agent_main(argv) -> int:
     args = agent_parser().parse_args(argv)
     if args.command == "install":
@@ -235,6 +263,8 @@ def agent_main(argv) -> int:
         result = uninstall(args.agent)
     elif args.command == "learning":
         result = _learning(args)
+    elif args.command == "catalog":
+        result = catalog_command(args)
     elif args.command == "rollback-index":
         from . import index_generations
         from .agent_index import fsr_home
@@ -304,7 +334,7 @@ def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv and argv[0] in (
         "install", "uninstall", "init-index", "rollback-index", "learning",
-        "hide-skills", "hide-agents", "review-agents",
+        "hide-skills", "hide-agents", "review-agents", "catalog",
     ):
         return agent_main(argv)
     args = vars(parser().parse_args(argv))
