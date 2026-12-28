@@ -25,11 +25,12 @@ def version_at(commit: str) -> tuple[int, ...]:
     return version_key(tomllib.loads(data)["project"]["version"])
 
 
-def bump_patch() -> str:
-    current = tomllib.loads(PROJECT.read_text(encoding="utf-8"))["project"]["version"]
-    major, minor, patch = version_key(current)
-    next_version = f"{major}.{minor}.{patch + 1}"
+def current_version() -> str:
+    return tomllib.loads(PROJECT.read_text(encoding="utf-8"))["project"]["version"]
 
+
+def write_version(current: str, next_version: str) -> str:
+    """Replace ``current`` in the three files, or write none of them."""
     changes = {}
     for path, pattern in VERSION_FIELDS.items():
         content = path.read_text(encoding="utf-8")
@@ -44,10 +45,32 @@ def bump_patch() -> str:
     return next_version
 
 
-def main() -> None:
+def bump_patch() -> str:
+    current = current_version()
+    major, minor, patch = version_key(current)
+    return write_version(current, f"{major}.{minor}.{patch + 1}")
+
+
+def promote(version: str) -> str:
+    """Explicit promotion chosen by the owner: a plain triplet, forwards only."""
+    number = r"(0|[1-9][0-9]*)"
+    if not re.fullmatch(rf"{number}\.{number}\.{number}", version):
+        raise SystemExit(f"Not an X.Y.Z version: {version}")
+    current = current_version()
+    if version_key(version) <= version_key(current):
+        raise SystemExit(f"{version} is not after the current version {current}")
+    return write_version(current, version)
+
+
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--push-range", nargs=2, metavar=("BEFORE", "AFTER"))
-    args = parser.parse_args()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--push-range", nargs=2, metavar=("BEFORE", "AFTER"))
+    mode.add_argument("--set", metavar="X.Y.Z", dest="target", help="Promote to this version")
+    args = parser.parse_args(argv)
+    if args.target is not None:
+        print(promote(args.target))
+        return
     if args.push_range:
         before, after = args.push_range
         if before != "0" * 40 and version_at(after) > version_at(before):
