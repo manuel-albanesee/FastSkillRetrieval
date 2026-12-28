@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill} = require('./support/hook-fixture.cjs');
-const {search, strong, run, renderHits} = require(path.join(ASSETS, 'fsr-hook.cjs'));
+const {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill, addFacets} = require('./support/hook-fixture.cjs');
+const {search, strong, run, renderHits, diagnose} = require(path.join(ASSETS, 'fsr-hook.cjs'));
 
 // Stand-in connection with exact bm25 scores, to probe the cuts on their boundaries.
 // rows are given already ordered, as SQL would return them.
@@ -248,4 +248,86 @@ test('AC-03 renderHits delivery within budget', t => {
   const led = render(home, [hitFor('agent--lead', 'agent'), hitFor('one'), hitFor('two')]);
   assert.deepEqual(statuses(led.audit), [['one', 'full']]);
   assert.ok(led.text.includes('- lead: leads') && !led.text.includes('AGENT BODY'));
+});
+
+// Every SQL statement prepared while `fn` runs.
+function preparedBy(fn) {
+  const {DatabaseSync} = require('node:sqlite');
+  const original = DatabaseSync.prototype.prepare;
+  const seen = [];
+  DatabaseSync.prototype.prepare = function prepare(sql) {
+    seen.push(sql);
+    return original.call(this, sql);
+  };
+  try { fn(); } finally { DatabaseSync.prototype.prepare = original; }
+  return seen;
+}
+const files = home => fs.readdirSync(home, {recursive: true}).map(String).sort();
+
+test('diagnose ranks the pool and names the first loss of each candidate', t => {
+  const home = tempHome(t);
+  const strongText = 'review kubernetes ingress manifest staging cluster';
+  buildIndex(home, [
+    {name: 'aaa'}, {name: 'aab'}, {name: 'aac'}, {name: 'aad'},
+    {name: 'agent--x', kind: 'agent'}, {name: 'agent--y', kind: 'agent'}, {name: 'agent--z', kind: 'agent'},
+    {name: 'weak', text: `manifest ${'padding '.repeat(60)}`},
+  ]);
+  const event = {prompt: strongText, session_id: 's'};
+  const rows = diagnose(event, 'claude', {FSR_HOME: home});
+  assert.deepEqual(rows.map(r => [r.id, r.rank, r.reason]), [
+    ['aaa', 1, null], ['aab', 2, null], ['aac', 3, null], ['aad', 4, 'position'],
+    ['agent--x', 5, null], ['agent--y', 6, null], ['agent--z', 7, 'position'], ['weak', 8, 'threshold'],
+  ]);
+  assert.ok(rows.every(r => typeof r.score === 'number'));
+
+  // A suppressed request loses what it had selected.
+  const suppressed = diagnose({prompt: `traduci la frase "${strongText}"`}, 'claude', {FSR_HOME: home});
+  assert.equal(suppressed.find(r => r.id === 'aaa').reason, 'suppressed');
+  assert.equal(suppressed.find(r => r.id === 'weak').reason, 'threshold');
+  assert.deepEqual(diagnose({prompt: 'zzqx'}, 'claude', {FSR_HOME: home}), []);
+  assert.deepEqual(diagnose(event, 'claude', {FSR_HOME: tempHome(t)}), []);
+});
+
+test('diagnose reports the relative cut, the pool size and the type scope', t => {
+  const relative = tempHome(t);
+  buildIndex(relative, [
+    {name: 'full'}, {name: 'partial', text: `kubernetes ingress ${'padding '.repeat(4)}`},
+  ]);
+  const cut = diagnose({prompt: PROMPT}, 'claude', {FSR_HOME: relative});
+  assert.deepEqual(cut.map(r => [r.id, r.reason]), [['full', null], ['partial', 'relative']]);
+
+  const many = tempHome(t);
+  buildIndex(many, Array.from({length: 25}, (_, i) => ({name: `m${String(i).padStart(2, '0')}`})));
+  assert.equal(diagnose({prompt: PROMPT}, 'claude', {FSR_HOME: many}).length, 20);
+
+  // The coding scope removes a candidate that the plain search would have delivered.
+  const scoped = tempHome(t);
+  const file = buildIndex(scoped, [
+    {name: 'go-review', text: 'review golang service code'},
+    {name: 'other', text: 'review golang service code'},
+  ]);
+  addFacets(file, [['technology', 'go', 'go-review', 'skill', 'name'],
+    ['activity', 'review', 'go-review', 'skill', 'name']]);
+  const rows = diagnose({prompt: 'review the golang service code'}, 'claude', {FSR_HOME: scoped});
+  assert.deepEqual(rows.map(r => [r.id, r.reason]), [['go-review', null], ['other', 'type']]);
+});
+
+test('diagnose writes nothing and adds no query to the normal path', t => {
+  const home = tempHome(t);
+  buildIndex(home, [{name: 'k8s-review'}]);
+  writeSkill(home, 'k8s-review', 'BODY');
+  const env = {FSR_HOME: home, FSR_MODE: 'suggest'};
+  const before = files(home);
+  assert.equal(diagnose({prompt: PROMPT, session_id: 'x'}, 'claude', env)[0].reason, null);
+  diagnose({prompt: 'Zzqx, the Wibble of Plughs?', session_id: 'x'}, 'claude', env);
+  assert.deepEqual(files(home), before);
+
+  const normal = preparedBy(() => run({prompt: PROMPT}, 'claude', {FSR_HOME: home}));
+  const diagnostic = preparedBy(() => diagnose({prompt: PROMPT}, 'claude', {FSR_HOME: home}));
+  assert.ok(diagnostic.length > normal.length);
+  const pool = diagnostic.filter(sql => !normal.includes(sql));
+  assert.ok(pool.length >= 1);
+  assert.equal(normal.some(sql => pool.includes(sql)), false);
+  // Exactly the queries of the previous release on this path: global and agent rankings, coverage probe.
+  assert.equal(normal.filter(sql => sql.includes('bm25(capability_fts')).length, 2);
 });

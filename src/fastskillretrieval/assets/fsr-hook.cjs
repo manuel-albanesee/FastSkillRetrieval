@@ -157,10 +157,10 @@ function docFreq(db, term) {
   return { df: c.terms.get(term), total: c.total };
 }
 
-function search(db, query, opts = {}) {
-  const { threshold, relative, limit, minTerms } = LIMITS;
+// The FTS expression of a request: its words, their translations and any canonical term.
+function ftsQuery(db, query, opts) {
   const terms = queryTerms(query);
-  if (terms.length < minTerms) return [];
+  if (terms.length < LIMITS.minTerms) return null;
   // Coverage stays measured on the request's own words: a word counts 1 if the hit contains it, EXPANDED_WEIGHT
   // if only one of its translations is there (see `expansions`).
   const expanded = expansions(terms, opts.expand || EXPAND);
@@ -176,13 +176,25 @@ function search(db, query, opts = {}) {
   const searchTerms = terms.concat([...expanded.values()].flat());
   const match = searchTerms.concat(canonical.filter(term => !searchTerms.includes(term)))
     .map(quoted).join(' OR ');
-  const eligible = opts.eligible ? [JSON.stringify(opts.eligible)] : [];
-  const run = (only, n) => db.prepare(
+  return { terms, expanded, match };
+}
+
+// Enabled rows by BM25 (ties by name), before any cut.
+function ranked(db, match, n, { only, eligible } = {}) {
+  return db.prepare(
     `SELECT f.capability_id AS id, c.name AS name, c.kind AS kind, bm25(capability_fts,${WEIGHTS}) AS score
      FROM capability_fts f JOIN capabilities c ON c.id = f.capability_id
      WHERE capability_fts MATCH ? AND c.status = 'enabled'${only ? " AND c.name LIKE 'agent--%'" : ''}
-       ${eligible.length ? 'AND c.name IN (SELECT value FROM json_each(?))' : ''}
-     ORDER BY score, c.name LIMIT ?`).all(match, ...eligible, n);
+       ${eligible ? 'AND c.name IN (SELECT value FROM json_each(?))' : ''}
+     ORDER BY score, c.name LIMIT ?`).all(match, ...(eligible ? [JSON.stringify(eligible)] : []), n);
+}
+
+function search(db, query, opts = {}) {
+  const { threshold, relative, limit } = LIMITS;
+  const request = ftsQuery(db, query, opts);
+  if (!request) return [];
+  const { terms, expanded, match } = request;
+  const run = (only, n) => ranked(db, match, n, { only, eligible: opts.eligible });
   const keep = rows => rows.filter(r => r.score <= threshold && r.score <= rows[0].score * relative);
   const hits = keep(run(false, limit * 3)).slice(0, limit);
   const named = new Set(hits.map(h => h.id));
@@ -696,6 +708,43 @@ function run(event, agent, env = process.env, capture) {
   } catch { return null; } finally { try { db?.close(); } catch { /* ignore */ } }
 }
 
+// Candidates reported by the diagnostics.
+const DIAGNOSE_POOL = 20;
+
+// Benchmark diagnostics, never reached from run/main: the best candidates by BM25 before any cut, each with the
+// first reason it was not delivered (threshold, relative, position, type, suppressed) or null. Writes nothing.
+function diagnose(event, agent, env = process.env) {
+  let snapshot;
+  // No session id and suggest/candidate modes off: the replay renders but never records anything.
+  run({ ...event, session_id: undefined }, agent, { ...env, FSR_MODE: 'inject', FSR_CANDIDATE_MODE: 'off' },
+    value => { snapshot = value; });
+  if (!snapshot) return [];
+  const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
+  const active = snapshot.index_profile === 'base' ? home : indexProfile(home, agent, event, env).home;
+  const { DatabaseSync } = require('node:sqlite');
+  let db;
+  try {
+    db = new DatabaseSync(path.join(active, 'index', agent, 'registry.sqlite3'), { readOnly: true });
+    const request = ftsQuery(db, event.prompt, {});
+    if (!request) return [];
+    const pool = ranked(db, request.match, DIAGNOSE_POOL);
+    // What the unscoped, untyped search would select: losing one of these later is a type decision.
+    const global = new Set(search(db, event.prompt).map(hit => hit.name));
+    const selected = new Set(snapshot.candidates.map(hit => hit.id));
+    const delivered = new Set(snapshot.shown_candidates);
+    const isAgent = row => row.name.startsWith('agent--');
+    const bestAgent = pool.find(isAgent)?.score;
+    const reason = row => {
+      if (delivered.has(row.name)) return null;
+      if (selected.has(row.name)) return 'suppressed';
+      if (row.score > LIMITS.threshold) return 'threshold';
+      if (row.score > (isAgent(row) ? bestAgent : pool[0].score) * LIMITS.relative) return 'relative';
+      return global.has(row.name) ? 'type' : 'position';
+    };
+    return pool.map((row, i) => ({ id: row.name, score: row.score, rank: i + 1, reason: reason(row) }));
+  } catch { return []; } finally { db?.close(); }
+}
+
 const learningEnabled = mode => ['collect', 'auto', 'manual'].includes(mode);
 const learningTip = 'Usa /fsr-learn-auto per distillare tutto il catalogo attivo e poi analizzare i casi d’uso '
   + 'raccolti nella sessione. Usa /fsr-learn-manual per rivedere i casi incerti.';
@@ -767,4 +816,4 @@ function main() {
   if (out) process.stdout.write(JSON.stringify(out));
 }
 if (require.main === module) main();
-module.exports = { compoundClauses, queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, describe, renderHits, run, start, STRONG, EXPAND };
+module.exports = { compoundClauses, queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, describe, renderHits, run, diagnose, start, STRONG, EXPAND };
