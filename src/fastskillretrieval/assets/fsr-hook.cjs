@@ -18,6 +18,8 @@
 //        FSR_CODING_FALLBACK = names (default), apply (allow bodies), shadow (forecast apply), or off
 //        FSR_TYPE_MODE = apply (default) | shadow (capture records the difference only) | off (selection of 0.4.2)
 //          when the request asks for one resource type, put a supported resource of that type first
+//        FSR_CLAUSE_MODE = apply (default) | shadow (capture records the difference only) | off
+//          one resource per action when the request has two
 //        FSR_DIRECTORY_MODE = off (default) | shadow (capture records the difference only) | apply (Claude Code)
 //          reorder the selection by the evidence of the folder catalog (table fsr_directory_facets)
 //        FSR_DIRECTORY_EXTEND = 1 laboratory only: also add up to five resources of the request's catalog branch
@@ -641,6 +643,20 @@ function selectTyped(db, prompt, raw, selected, sources) {
   } catch { return null; }
 }
 
+// The two actions of the request, [] when it has one; a missing asset leaves the previous behaviour.
+function requestClauses(prompt) {
+  try { return require('./fsr-clauses.cjs').split(prompt); } catch { return []; }
+}
+
+// One resource per action, after the lexical and requested-type routes. Any problem leaves their result.
+function selectClauses(db, clauses, selected, sources) {
+  try {
+    return require('./fsr-clauses.cjs').select(db, clauses, selected, {
+      search, kindOf: name => sources()[name]?.kind, add: hit => describe(null, hit, sources()),
+    });
+  } catch { return null; }
+}
+
 // Folder catalog evidence, after the lexical and requested-type routes. Any problem (older index, missing
 // asset, contradictory table) leaves their result and is named in the diagnostics.
 function selectDirectory(db, prompt, selected, env, sources, mode) {
@@ -670,6 +686,12 @@ function run(event, agent, env = process.env, capture) {
   // sources.json is read at most once per event and index.
   const loaded = new Map();
   const sources = () => loaded.get(dir) ?? loaded.set(dir, readSources(dir)).get(dir);
+  const clauseMode = env.FSR_CLAUSE_MODE ?? 'apply';
+  const clauses = clauseMode === 'apply' || (clauseMode === 'shadow' && capture) ? requestClauses(event.prompt) : [];
+  const actions = clauses.filter(clause => !clause.negated);
+  // A negated action is not searched for.
+  const query = clauseMode === 'apply' && actions.length && actions.length < clauses.length
+    ? actions[0].text : event.prompt;
   function lookup() {
     dir = path.join(active.home, 'index', agent);
     const file = path.join(dir, 'registry.sqlite3');
@@ -682,19 +704,19 @@ function run(event, agent, env = process.env, capture) {
     if (codingMode === '1' || codingMode === 'all') {
       try {
         taxonomy = require('./fsr-coding-taxonomy.cjs').retrieve(
-          db, event.prompt, search, LIMITS.limit + AGENT_SLOTS
+          db, query, search, LIMITS.limit + AGENT_SLOTS
         );
       } catch { taxonomy = {status: 'fallback', reason: 'facets_unavailable'}; }
     }
     const {hits, ...decision} = taxonomy || {};
-    const baseline = hits || search(db, event.prompt);
+    const baseline = hits || search(db, query);
     const fallbackMode = env.FSR_CODING_FALLBACK ?? 'names';
     const applyFallback = fallbackMode === 'apply' || fallbackMode === 'names';
     let projected, projectedRaw;
     if (taxonomy?.reason === 'ambiguous_or_unscoped' && mode === 'inject'
       && (applyFallback || (fallbackMode === 'shadow' && capture))) {
       try {
-        const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, event.prompt, baseline, search, {
+        const plan = require('./fsr-coding-taxonomy.cjs').partialFallback(db, query, baseline, search, {
           isStrong: hit => strong(hit, env), limit: LIMITS.limit, agentSlots: AGENT_SLOTS, bodyLimit: bodyHitLimit(env),
         });
         if (plan) {
@@ -712,23 +734,32 @@ function run(event, agent, env = process.env, capture) {
     const typeMode = env.FSR_TYPE_MODE ?? 'apply';
     let typing;
     if (typeMode === 'apply' || (typeMode === 'shadow' && capture)) {
-      const typed = selectTyped(db, event.prompt, apply ? projectedRaw : baseline, selected, sources);
+      const typed = selectTyped(db, query, apply ? projectedRaw : baseline, selected, sources);
       if (typed) {
         const { hits: reordered, ...difference } = typed;
         typing = { mode: typeMode, ...difference };
         if (typeMode === 'apply') selected = reordered;
       }
     }
+    let division;
+    if (actions.length === 2) {
+      const found = selectClauses(db, actions, selected, sources);
+      if (found) {
+        const { hits: reordered, ...difference } = found;
+        division = { mode: clauseMode, ...difference };
+        if (clauseMode === 'apply') selected = reordered;
+      }
+    }
     const directoryMode = agent === 'claude' ? env.FSR_DIRECTORY_MODE : undefined;
     let directory;
     // Two recognised actions keep one result each: the catalog does not reorder across them.
-    if ((directoryMode === 'apply' || (directoryMode === 'shadow' && capture)) && !(decision.clauses?.length > 1)) {
-      const found = selectDirectory(db, event.prompt, selected, env, sources, directoryMode);
+    if ((directoryMode === 'apply' || (directoryMode === 'shadow' && capture)) && !(decision.clauses?.length > 1) && !(division?.mode === 'apply')) {
+      const found = selectDirectory(db, query, selected, env, sources, directoryMode);
       directory = found.report;
       if (directoryMode === 'apply') selected = found.hits;
     }
     return {hits: selected, forecast: apply ? undefined : projected, route: 'lexical',
-      taxonomy: taxonomy ? decision : undefined, typing, directory};
+      taxonomy: taxonomy ? decision : undefined, typing, division, directory};
   }
   try {
     let result;
@@ -768,6 +799,7 @@ function run(event, agent, env = process.env, capture) {
       };
       if (taxonomy) snapshot.coding_taxonomy = taxonomy;
       if (result.typing) snapshot.type_selection = result.typing;
+      if (result.division) snapshot.clause_selection = result.division;
       if (result.directory) snapshot.directory_catalog = result.directory;
       if (result.forecast) {
         try {

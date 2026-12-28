@@ -295,4 +295,4 @@ function compoundScopes(db, prompt, clauses) {
 }
 
 module.exports = {retrieve, compoundScopes, partialFallback, requestedType, requestTechnologies, selectType,
-  requestActivities, safeToScope, support, words, QUOTED};
+  requestActivities, safeToScope, support, admissible, words, QUOTED};

@@ -3,9 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {ASSETS} = require('./support/hook-fixture.cjs');
+const {ASSETS, tempHome, buildIndex, writeSkill, addTypes} = require('./support/hook-fixture.cjs');
 const {split} = require(path.join(ASSETS, 'fsr-clauses.cjs'));
-const {compoundClauses} = require(path.join(ASSETS, 'fsr-hook.cjs'));
+const {compoundClauses, run} = require(path.join(ASSETS, 'fsr-hook.cjs'));
 
 const brief = prompt => split(prompt).map(({kind, technology, negated}) => [kind, technology.join('+'), negated]);
 const texts = prompt => split(prompt).map(clause => clause.text);
@@ -86,4 +86,111 @@ test('the optional Python path keeps its contract', () => {
     'Ask a subagent and use the "test" command',
     'Ask a subagent, plus use the test command',
   ]) assert.deepEqual(compoundClauses(prompt), [], prompt);
+});
+
+// One agent about the service buries the command of the second action when the sentence is searched whole.
+const ROWS = [
+  {name: 'agent--kubernetes-reviewer', kind: 'agent', text: 'kubernetes reviewer review manifests ingress'},
+  {name: 'agent--ingress-helper', kind: 'agent', text: 'kubernetes ingress manifests staging cluster review'},
+  {name: 'ingress-notes', text: 'kubernetes ingress manifests staging cluster review'},
+  {name: 'ingress-guide', text: 'kubernetes ingress manifests staging cluster review'},
+  {name: 'cmd--docker-build', kind: 'command', text: 'docker build image'},
+  {name: 'agent--docker-reviewer', kind: 'agent', text: 'docker reviewer review'},
+];
+const ASK = 'Ask a subagent to review the kubernetes ingress manifests on the staging cluster '
+  + 'and use the command to build the docker image';
+
+function home(t, rows = ROWS, {types = true} = {}) {
+  const dir = tempHome(t);
+  const file = buildIndex(dir, rows);
+  if (types) addTypes(file);
+  for (const {name} of rows) writeSkill(dir, name, `BODY ${name}`, `description: about ${name}`);
+  return dir;
+}
+
+function deliver(dir, prompt, env = {}) {
+  let snapshot;
+  const out = run({prompt}, 'claude', {FSR_HOME: dir, FSR_CLAUSE_MODE: 'apply', ...env}, value => { snapshot = value; });
+  return {text: out?.hookSpecificOutput.additionalContext ?? '', snapshot, ids: snapshot?.shown_candidates ?? []};
+}
+
+test('AC-06 each action gets its own resource in the first two places', t => {
+  const dir = home(t);
+  const off = deliver(dir, ASK, {FSR_CLAUSE_MODE: 'off'});
+  assert.ok(!off.ids.includes('cmd--docker-build'));
+  assert.equal(off.snapshot.clause_selection, undefined);
+  const applied = deliver(dir, ASK);
+  assert.deepEqual(applied.ids.slice(0, 2), ['agent--kubernetes-reviewer', 'cmd--docker-build']);
+  assert.ok(applied.ids.length <= off.ids.length);
+  assert.equal(new Set(applied.ids).size, applied.ids.length);
+  assert.deepEqual(applied.snapshot.clause_selection.order, applied.ids);
+  assert.deepEqual(applied.snapshot.clause_selection.kinds, ['agent', 'command']);
+  // Both actions covered: no alternatives after them, and apply is the default.
+  assert.equal(applied.ids.length, 2);
+  assert.equal(deliver(dir, ASK, {FSR_CLAUSE_MODE: undefined}).text, applied.text);
+});
+
+test('AC-06 the same resource answers only one clause, and a variant of it is not the second', t => {
+  const dir = home(t, [
+    {name: 'agent--kubernetes-reviewer', kind: 'agent', text: 'kubernetes reviewer review'},
+    {name: 'agent--ecc-kubernetes-reviewer', kind: 'agent', text: 'kubernetes reviewer review'},
+    {name: 'agent--manifest-checker', kind: 'agent', text: 'kubernetes reviewer review'},
+  ]);
+  const applied = deliver(dir, 'Ask a subagent to review the kubernetes service and a second subagent to review '
+    + 'the kubernetes chart');
+  assert.deepEqual(applied.ids.slice(0, 2), ['agent--ecc-kubernetes-reviewer', 'agent--manifest-checker']);
+});
+
+test('AC-07 without a candidate for the second clause the rest of the selection stays', t => {
+  const rows = ROWS.filter(row => row.name !== 'cmd--docker-build');
+  const dir = home(t, rows);
+  const off = deliver(dir, ASK, {FSR_CLAUSE_MODE: 'off'});
+  const applied = deliver(dir, ASK);
+  assert.equal(applied.ids[0], 'agent--kubernetes-reviewer');
+  assert.ok(applied.ids.length <= Math.max(off.ids.length, 1));
+  // One action, or an index without the type table: nothing changes.
+  const single = 'Ask a subagent to review the kubernetes ingress manifests';
+  assert.equal(deliver(dir, single).text, deliver(dir, single, {FSR_CLAUSE_MODE: 'off'}).text);
+  const old = home(t, ROWS, {types: false});
+  assert.equal(deliver(old, ASK).text, deliver(old, ASK, {FSR_CLAUSE_MODE: 'off'}).text);
+});
+
+test('AC-04 AC-08 a negated clause is not searched; shadow only records', t => {
+  const dir = home(t);
+  const negated = 'Use the command to build the docker image, do not ask a subagent to review kubernetes ingress';
+  const applied = deliver(dir, negated);
+  assert.ok(applied.ids.includes('cmd--docker-build'));
+  assert.ok(!applied.ids.includes('agent--kubernetes-reviewer'));
+  const off = deliver(dir, ASK, {FSR_CLAUSE_MODE: 'off'});
+  const shadow = deliver(dir, ASK, {FSR_CLAUSE_MODE: 'shadow'});
+  assert.equal(shadow.text, off.text);
+  assert.deepEqual(shadow.ids, off.ids);
+  assert.equal(shadow.snapshot.clause_selection.mode, 'shadow');
+  assert.ok(shadow.snapshot.clause_selection.added.includes('cmd--docker-build'));
+});
+
+test('AC-09 a resource brought by its clause gets a body only past the ordinary cuts there', t => {
+  const faint = {name: 'cmd--docker-build', kind: 'command', text: `docker ${'padding '.repeat(60)}`};
+  const dir = home(t, [...ROWS.filter(row => row.name !== faint.name), faint]);
+  const applied = deliver(dir, ASK);
+  assert.equal(applied.ids[1], 'cmd--docker-build');
+  assert.ok(!applied.text.includes('BODY cmd--docker-build'));
+  assert.ok(deliver(home(t), ASK).text.includes('BODY cmd--docker-build'));
+});
+
+test('AC-02 a capitalised Go inside a request is the language', () => {
+  const [, command] = split('Seleziona una skill sulla cache Redis e usa il comando per i test Go del servizio');
+  assert.deepEqual(command.technology, ['go']);
+  assert.deepEqual(split('Ask a subagent to review the diff and use the command to go over the logs')[1].technology, []);
+});
+
+test('AC-06 with equal evidence the title that says more of the clause wins, not the type noun', t => {
+  const dir = home(t, [
+    {name: 'kotlin-testing', text: 'kotlin coroutine flows testing patterns'},
+    {name: 'kotlin-coroutines-flows', text: 'kotlin structured concurrency'},
+    {name: 'skill-scout', text: 'kotlin coroutine flows'},
+    {name: 'agent--sentinel', kind: 'agent', text: 'kotlin reviewer review'},
+  ]);
+  const applied = deliver(dir, 'A skill about Kotlin coroutine flows, plus an agent for a review');
+  assert.deepEqual(applied.ids, ['kotlin-coroutines-flows', 'agent--sentinel']);
 });
