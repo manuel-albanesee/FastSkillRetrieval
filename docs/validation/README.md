@@ -9,3 +9,4 @@ Rapporti depurati. Le ricevute e i log restano locali in `.icm/`.
 | [R03, richieste singole](r03-richieste-singole.md) | leve A e B adottate, parole nuove scartate |
 | [R04, richieste con due azioni](r04-richieste-composte.md) | adottata, predefinito `apply` |
 | [R06, latenza dell'hook](r06-latenza.md) | p95 locale -26%, misura di riferimento da fare |
+| [R07, stato dell'accettazione](r07-stato.md) | release non accettata |

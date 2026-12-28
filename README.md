@@ -2,13 +2,13 @@
 
 **Trova skill, subagent e comandi installati a partire da quello che vuoi fare.** Scrivi in italiano o in inglese. FastSkillRetrieval (FSR) cerca nel catalogo locale e aggiunge al contesto di Claude Code le risorse pertinenti prima che il modello risponda.
 
-[Installazione](#installazione) · [Come funziona](#come-funziona) · [Learning](#learning) · [Benchmark](#benchmark) · [Codex e MCP](#codex-e-mcp) · [Guida tecnica](doc/Guida_IT.md)
+[Installazione](#installazione) · [Come funziona](#come-funziona) · [Novità e ritorno](#novità-rispetto-alla-042) · [Learning](#learning) · [Benchmark](#benchmark) · [Codex e MCP](#codex-e-mcp) · [Guida tecnica](doc/Guida_IT.md)
 
 > «Controlla se posso usare il menu Angular solo con la tastiera e se il focus torna sul pulsante quando lo chiudo.»
 
 Nel tuo catalogo potresti avere una skill descritta in inglese come *keyboard navigation and focus management* e un subagent specializzato in Angular. Anche se hai dimenticato come si chiamano, FSR può recuperare entrambi. Se la corrispondenza è forte, Claude riceve le istruzioni della skill e una breve descrizione del subagent. **La decisione di delegare resta a Claude.**
 
-Il vantaggio cresce con la dimensione del catalogo. FSR può cercare anche tra le descrizioni che non sono presenti nel contesto della sessione. Puoi quindi tenere a disposizione centinaia di risorse e richiamare quelle utili per la singola richiesta.
+FSR è pensato per cataloghi grandi: può cercare anche tra le descrizioni che non sono presenti nel contesto della sessione. Puoi quindi tenere a disposizione centinaia di risorse e richiamare quelle utili per la singola richiesta.
 
 ## Installazione
 
@@ -60,6 +60,33 @@ FSR separa la costruzione del catalogo dalla ricerca che avviene a ogni prompt. 
 Negazioni, richieste implicite e nomi ambigui possono produrre errori. Il [flusso di ricerca completo](doc/Workflow_retrieval_coding.md) descrive i percorsi alternativi e le opzioni di configurazione.
 
 </details>
+
+## Novità rispetto alla 0.4.2
+
+Le opzioni sono variabili d'ambiente: impostale nel terminale da cui avvii il client.
+
+| Novità | Predefinito | Per tornare al comportamento precedente |
+| --- | --- | --- |
+| Il tipo di risorsa chiesto (skill, subagent, comando) va per primo | attivo | `FSR_TYPE_MODE=off` e `FSR_EXPAND=base` |
+| I termini tradotti troppo frequenti nel catalogo non si usano | attivo | `FSR_EXPAND=base` |
+| Con due azioni nella stessa richiesta, una risorsa per ciascuna | attivo | `FSR_CLAUSE_MODE=off` |
+| Catalogo a cartelle nella ricerca (solo Claude Code) | spento | resta spento; `FSR_DIRECTORY_MODE=apply` lo attiva |
+| Raccolta dei dati di learning, ora con scadenza, esportazione e cancellazione | spenta | `FSR_LEARNING_MODE=collect` |
+| L'indice si pubblica tutto in una volta in `~/.fsr/g/<client>/`, con una copia nei percorsi di prima | attivo | non si spegne; `rollback-index` torna all'indice precedente |
+| `FSR_BODY_HITS` conta i testi scritti, non le posizioni | attivo | nessuna opzione |
+
+`uv run fastskillretrieval rollback-index --agent claude` (o `codex`) ripubblica l'indice precedente. Subito dopo il primo aggiornamento dalla 0.4.2 non c'è ancora un indice precedente.
+
+Serve Node.js 22.16 o successivo nella serie 22, oppure 24 o successivo. Per reinstallare la 0.4.2 segui [Tornare alla versione precedente](docs/icm/release/promozione.md#tornare-alla-versione-precedente).
+
+### Cosa è stato provato
+
+- Installazione, aggiornamento dalla 0.4.2, ritorno, percorsi con spazi e caratteri Unicode e disinstallazione: in cartelle temporanee su Linux, per Claude Code e Codex, eseguendo gli hook con Node. **Nessuna sessione reale** dei due client con questa versione.
+- Server MCP: `scripts/verify_mcp.py` e `scripts/verify_registry_mcp.py`, su Linux.
+- Windows: affidato alla CI, da confermare per questa versione.
+- L'indice è uno per client, non per progetto. Se lavori su più progetti, esegui `/fsr-init-index` quando cambi progetto: fino ad allora FSR può proporre risorse dell'altro. Per tenerli separati avvia il client con un `FSR_HOME` diverso per progetto (vale anche per `init-index`).
+
+Stato completo: [R07](docs/validation/r07-stato.md).
 
 ## Learning
 
@@ -136,9 +163,11 @@ L’indice sperimentale in `.fsr/experimental-index/` usa le schede per arricchi
 
 ## Benchmark
 
-**Quanto contesto si risparmia?** In una prova con Claude Code e Haiku, riducendo l’elenco iniziale dei subagent, i token in ingresso sono passati da 46.200 a 37.400. Sono 8.800 token in meno, circa il 19% in quella sessione. Il risultato dipende dal catalogo e dalle istruzioni recuperate durante il lavoro.
+**Quanto contesto si risparmia?** Non è dimostrato. Una versione precedente di questa pagina riportava 46.200 e 37.400 token in ingresso in una prova con Claude Code e Haiku: la differenza è 8.800, circa il 19,05%. È un dato storico senza tracce appaiate, quindi origine, cache, perimetro e causa non sono stabiliti. Non va letto come risparmio di FSR.
 
-**Quanto spesso FSR trova tutte le risorse richieste?** In un esperimento su 590 risorse, ogni prompt della tabella richiedeva più strumenti. Una richiesta contava come completa solo se il selettore recuperava tutti i gruppi attesi.
+**Ricerca in questa versione (numeri di sviluppo).** Sui casi di sviluppo, catalogo di 590 risorse: per le richieste con una risorsa la prima posizione è giusta in 26 casi su 37 in italiano e 22 su 23 in inglese; per quelle con due azioni sono complete 20 su 21 e 20 su 20. Il corpus era già noto durante lo sviluppo: sono stime ottimistiche, non una prova finale. Vedi [richieste singole](docs/validation/r03-richieste-singole.md) e [composte](docs/validation/r04-richieste-composte.md).
+
+**Esperimento precedente sul selettore E5 (numeri di sviluppo).** Su 590 risorse, ogni prompt della tabella richiedeva più strumenti. Una richiesta contava come completa solo se il selettore recuperava tutti i gruppi attesi.
 
 | Nuove richieste | Strategia conservativa | Soglia meno restrittiva | Accordo sulla tecnologia |
 | --- | ---: | ---: | ---: |
@@ -153,7 +182,7 @@ Per approfondire il problema della ricerca in grandi cataloghi, vedi [ToolRet, F
 
 ## Codex e MCP
 
-**Codex** — Dal clone di FSR esegui `uv run fastskillretrieval install --agent codex`, poi approva l’hook da `/hooks` in Codex.
+**Codex** — Dal clone di FSR esegui `uv run fastskillretrieval install --agent codex`, poi approva l’hook da `/hooks` in Codex. Codex riceve l'hook e due moduli condivisi: ha il nuovo indice e il limite sui termini tradotti, ma non la scelta per tipo, quella per due azioni, il catalogo a cartelle e il learning. Se sullo stesso `FSR_HOME` è installato anche Claude Code, i moduli sono in comune e le scelte per tipo e per due azioni valgono anche per Codex.
 
 **Server MCP** — Per esporre il catalogo via stdio, parti dal [modello di configurazione](examples/mcp-config.template.json). Sostituisci i tre segnaposto con i percorsi assoluti dell’interprete Python, della directory di stato e della cartella delle skill. La [guida italiana](doc/Guida_IT.md) descrive il registro e le operazioni disponibili.
 
@@ -166,6 +195,8 @@ git pull --ff-only
 uv sync --frozen
 uv run fastskillretrieval install --agent claude
 ```
+
+Dopo un ritorno a una versione precedente e un nuovo aggiornamento, esegui subito `/fsr-init-index`. Per Codex usa `--agent codex`.
 
 Per rimuovere l’integrazione, esegui `uv run fastskillretrieval uninstall --agent claude`. Gli indici e i dati locali del learning restano sul disco. Per cancellare i dati raccolti esegui prima `uv run fastskillretrieval learning delete`.
 
