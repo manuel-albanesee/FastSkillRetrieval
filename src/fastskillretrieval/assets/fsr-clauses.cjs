@@ -44,7 +44,7 @@ const EXPLAINS = new RegExp(`${FILLER}(?:spiega\\w*|explain|describe|descrivi\\w
 const ALTERNATIVE = new RegExp('\\b(?:oppure|either|alternativa|alternatively|instead of|invece di|rather than)\\b'
   + `|\\s(?:o|or)\\s+(?:(?:un|uno|una|il|lo|la|a|an|the)\\s+)?(?:[${WORD}+#.-]+\\s+){0,2}?${NOUN}`, 'iu');
 
-const GO = /(?<!^|[.!?;:,]\s*)(?<![\p{L}\p{N}])Go(?![\p{L}\p{N}])/u;
+const GO = new RegExp(`(?<!^|[.!?;:,]\\s*)(?<![${WORD}])Go(?![${WORD}])`, 'u');
 
 const typeOf = noun => (/agent/i.test(noun) ? 'agent' : /skill/i.test(noun) ? 'skill' : 'command');
 
@@ -54,7 +54,7 @@ function split(prompt) {
   if (typeof prompt !== 'string') return [];
   const taxonomy = require('./fsr-coding-taxonomy.cjs');
   const masked = prompt.replace(taxonomy.QUOTED, span => 'q'.repeat(span.length));
-  if (ALTERNATIVE.test(masked) || require('./fsr-intent.cjs').clearlyNonOperative(prompt)) return [];
+  if (ALTERNATIVE.test(masked)) return [];
   const shared = taxonomy.requestTechnologies(masked);
   if (!shared.includes('go') && GO.test(masked)) shared.push('go');
   const read = (text, view) => {
@@ -86,7 +86,9 @@ function split(prompt) {
       && first.action.join() !== second.action.join()) return sides.map(side => clause(side, 'verb'));
     return null;
   };
-  return divide(prompt, BOUNDARY, accept, {masked, opens: text => OPENS.test(text)}) ?? [];
+  const clauses = divide(prompt, BOUNDARY, accept, {masked, opens: text => OPENS.test(text)}) ?? [];
+  // Checked last: its patterns are slow to compile and a request with one action has no use for them here.
+  return clauses.length && require('./fsr-intent.cjs').clearlyNonOperative(prompt) ? [] : clauses;
 }
 
 // Candidates ranked for each clause before the global cuts.

@@ -163,8 +163,8 @@ test('run suppresses text-only requests only when the intent filter enforces', t
   assert.ok(run({prompt: PROMPT}, 'claude', {FSR_HOME: home}));
 });
 
-const hitFor = (name, kind = 'skill') => ({
-  name: name.replace(/^agent--/, ''), kind, staged: name, matched: 3, weighted: 3, terms: 3,
+const hitFor = (name, kind = 'skill', extra = {}) => ({
+  name: name.replace(/^agent--/, ''), kind, staged: name, matched: 3, weighted: 3, terms: 3, ...extra,
 });
 
 // Renders in a fresh session unless one is given and returns output, context and audit.
@@ -238,16 +238,52 @@ test('AC-03 renderHits delivery within budget', t => {
   assert.ok(again.text.includes('one (skill)') && !again.text.includes('END1'));
   assert.equal(render(home, hits, {}, 'other').audit.bodies.length, 2);
 
-  // Current behaviour: a body cut away by the total limit is still recorded as delivered for the session.
-  const lost = render(home, hits, {FSR_INJECT_LIMIT: '1500'}, 'lost');
-  assert.deepEqual(statuses(lost.audit), [['one', 'partial'], ['two', 'absent']]);
-  assert.deepEqual(render(home, hits, {}, 'lost').audit.bodies, []);
+  // Only a body present in full is recorded for the session: one cut away comes back.
+  const lost = render(home, hits, {FSR_INJECT_LIMIT: String(size - 1)}, 'lost');
+  assert.deepEqual(statuses(lost.audit), [['one', 'full'], ['two', 'partial']]);
+  const back = render(home, hits, {}, 'lost');
+  assert.deepEqual(statuses(back.audit), [['two', 'full']]);
+  // The first body of a message had all the room there is: even cut, it is not sent again.
+  render(home, hits, {FSR_INJECT_LIMIT: '1500'}, 'long');
+  assert.deepEqual(statuses(render(home, hits, {}, 'long').audit), [['two', 'full']]);
+  // A body clipped by its own limit is whole as far as it can be.
+  render(home, [hitFor('two'), hitFor('one')], {FSR_BODY_LIMIT: '600'}, 'clip');
+  assert.deepEqual(render(home, hits.slice(0, 2), {}, 'clip').audit.bodies, []);
 
-  // Current behaviour: the body limit uses the global position, so a leading agent consumes a slot.
+  // The limit counts bodies, so a leading agent or a repeated skill takes no place.
   writeSkill(home, 'agent--lead', 'AGENT BODY', 'description: leads');
-  const led = render(home, [hitFor('agent--lead', 'agent'), hitFor('one'), hitFor('two')]);
-  assert.deepEqual(statuses(led.audit), [['one', 'full']]);
+  const led = render(home, [hitFor('agent--lead', 'agent'), hitFor('one'), hitFor('two'), hitFor('three')]);
+  assert.deepEqual(statuses(led.audit), [['one', 'full'], ['two', 'full']]);
   assert.ok(led.text.includes('- lead: leads') && !led.text.includes('AGENT BODY'));
+  // Priority goes to the lower slot, whatever the position in the list.
+  const slotted = render(home, [hitFor('one', 'skill', {bodySlot: 1}), hitFor('two', 'skill', {bodySlot: 0})],
+    {FSR_BODY_HITS: '1'});
+  assert.deepEqual(statuses(slotted.audit), [['two', 'full']]);
+  // The same resource listed twice gets one text and takes one place.
+  assert.deepEqual(statuses(render(home, [hitFor('one'), hitFor('one'), hitFor('two')]).audit),
+    [['one', 'full'], ['two', 'full']]);
+});
+
+test('AC-11 the status of a body is what the final text holds, at every cut', t => {
+  const home = tempHome(t);
+  writeSkill(home, 'one', `${'a'.repeat(700)}#`);
+  writeSkill(home, 'two', `${'b'.repeat(700)}%`);
+  const hits = [hitFor('one'), hitFor('two')];
+  const size = bytes(render(home, hits).text);
+  for (let limit = 1000; limit <= size; limit++) {
+    const {text, audit} = render(home, hits, {FSR_INJECT_LIMIT: String(limit)});
+    for (const [i, [letter, end]] of [['a', '#'], ['b', '%']].entries()) {
+      const shown = text.split(' ---\n')[i + 1]?.startsWith(letter);
+      const wanted = text.includes(end) ? 'full' : shown ? 'partial' : 'absent';
+      assert.equal(audit.bodies[i].status, wanted, `limit ${limit}, body ${i}`);
+    }
+  }
+  // A first body that never made it into the text is not recorded.
+  const agents = ['agent--x', 'agent--y', 'agent--z'];
+  for (const name of agents) writeSkill(home, name, 'x', `description: ${'d'.repeat(300)}`);
+  const crowded = [...agents.map(name => hitFor(name, 'agent')), hitFor('one')];
+  assert.deepEqual(statuses(render(home, crowded, {FSR_INJECT_LIMIT: '1000'}, 'none').audit), [['one', 'absent']]);
+  assert.deepEqual(statuses(render(home, [hitFor('one')], {}, 'none').audit), [['one', 'full']]);
 });
 
 // Every SQL statement prepared while `fn` runs.

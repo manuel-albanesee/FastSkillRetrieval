@@ -386,7 +386,9 @@ function bodyHitLimit(env) {
   return Math.max(0, Number.parseInt(env.FSR_BODY_HITS ?? '2', 10) || 0);
 }
 
-// Full SKILL.md text (frontmatter removed, size-capped) for the top hits, once per session.
+// Full SKILL.md text (frontmatter removed, size-capped) for the first hits that have one, once per session: the
+// limit counts bodies (written now or already in the session), not positions. renderHits records the new ones
+// after the total cut.
 function bodies(home, agent, hits, event, env, options) {
   const native = new Set();
   const flag = String(env.FSR_INJECT_BODY ?? 'on').toLowerCase();
@@ -397,7 +399,12 @@ function bodies(home, agent, hits, event, env, options) {
   const file = sessionFile(options.stateHome || home, event.session_id);
   const seen = options.seen ?? readInjected(file);
   const out = [];
-  for (const [i, hit] of hits.entries()) {
+  const written = new Set();
+  let repeated = 0;
+  // A reordered selection keeps the priority it gave each hit (bodySlot).
+  const queue = hits.map((hit, i) => [hit.bodySlot ?? i, hit]).sort((a, b) => a[0] - b[0]);
+  for (const [, hit] of queue) {
+    if (out.length + repeated >= maxHits) break;
     if (!BODY_KINDS.has(hit.kind) || hit.bodyEligible === false || (options.bodyIds && !options.bodyIds.has(hit.staged))) continue;
     const skillDir = path.join(home, 'sources', agent, hit.staged);
     let raw;
@@ -405,19 +412,18 @@ function bodies(home, agent, hits, event, env, options) {
     // Skills are hidden from Claude's own list (see hide_skills.py), so every one is injected here. Frontmatter
     // fields that only Claude Code could enforce are declared in the header instead.
     const runtime = runtimeKeys(raw);
-    // A reordered selection keeps the body slots of the original one (see selectTyped).
-    if ((hit.bodySlot ?? i) >= maxHits || seen.has(hit.name) || !strong(hit, env)) continue;
+    if (written.has(hit.name) || !strong(hit, env)) continue;
+    if (seen.has(hit.name)) { repeated++; continue; }
     const body = stripFrontmatter(raw);
     if (!body) continue;
     const { text, cut } = clip(body, limit);
     out.push(`--- ${hit.kind} ${hit.name} (files in ${posix(skillDir)})`
       + (runtime.length ? ` [declared but not enforced: ${runtime.join(', ')}; stay within them]` : '') + ` ---\n${text}`
       + (cut ? `\n[truncated at ${limit} bytes; read ${posix(path.join(skillDir, 'SKILL.md'))} for the rest]` : ''));
-    seen.add(hit.name);
-    injected.push({ name: hit.name.replace(/^(?:agent|cmd)--/, ''), staged: hit.staged,
+    written.add(hit.name);
+    injected.push({ name: hit.name.replace(/^(?:agent|cmd)--/, ''), staged: hit.staged, key: hit.name,
       kind: hit.kind, tokens: tokens(text), bodyLength: text.length, clipped: cut });
   }
-  if (out.length && !options.seen) writeInjected(file, seen);
   return { out, native, injected };
 }
 
@@ -582,19 +588,30 @@ function renderHits(home, agent, hits, event, env, audit, options = {}) {
   const out = { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } };
   const notice = uiOn(env) ? promptNotice(injected, described.names, hits) : '';
   if (notice) out.systemMessage = notice;
-  if (audit) {
-    let offset = firstBlock;
-    const delivery = loaded.map((block, i) => {
-      const item = injected[i];
-      const start = offset + block.indexOf('\n') + 1;
-      offset += block.length + 2;
-      const visible = Math.max(0, Math.min(item.bodyLength, visibleLength - start));
-      return { name: item.staged, status: visible === 0 ? 'absent' :
-        (visible === item.bodyLength && !item.clipped ? 'full' : 'partial') };
-    });
-    audit({ bodies: delivery, contextBytes: Buffer.byteLength(text), capped: visibleLength < context.length });
-  }
+  let offset = firstBlock;
+  const delivery = loaded.map((block, i) => {
+    const item = injected[i];
+    const start = offset + block.indexOf('\n') + 1;
+    offset += block.length + 2;
+    const visible = Math.max(0, Math.min(item.bodyLength, visibleLength - start));
+    return { name: item.staged, status: visible === 0 ? 'absent' :
+      (visible === item.bodyLength && !item.clipped ? 'full' : 'partial'),
+      // Recorded when its block is whole. The first one had all the room a message has, so a cut first body is
+      // recorded too: sending it again would not show more.
+      recorded: visible > 0 && (visible === item.bodyLength || i === 0) };
+  });
+  recordBodies(options.stateHome || home, event, options, injected.filter((_, i) => delivery[i].recorded));
+  audit?.({ bodies: delivery.map(({ name, status }) => ({ name, status })),
+    contextBytes: Buffer.byteLength(text), capped: visibleLength < context.length });
   return out;
+}
+
+function recordBodies(home, event, options, items) {
+  if (!items.length) return;
+  const file = options.seen ? null : sessionFile(home, event.session_id);
+  const seen = options.seen ?? readInjected(file);
+  for (const item of items) seen.add(item.key);
+  writeInjected(file, seen);
 }
 
 function intentDecision(prompt, agent, mode, hits, env) {

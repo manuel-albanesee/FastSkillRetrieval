@@ -3,8 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
+const {DatabaseSync} = require('node:sqlite');
 const {ASSETS, tempHome, buildIndex, writeSkill, addTypes} = require('./support/hook-fixture.cjs');
-const {split} = require(path.join(ASSETS, 'fsr-clauses.cjs'));
+const {split, select} = require(path.join(ASSETS, 'fsr-clauses.cjs'));
 const {compoundClauses, run} = require(path.join(ASSETS, 'fsr-hook.cjs'));
 
 const brief = prompt => split(prompt).map(({kind, technology, negated}) => [kind, technology.join('+'), negated]);
@@ -146,8 +148,9 @@ test('AC-07 without a candidate for the second clause the rest of the selection 
   const dir = home(t, rows);
   const off = deliver(dir, ASK, {FSR_CLAUSE_MODE: 'off'});
   const applied = deliver(dir, ASK);
-  assert.equal(applied.ids[0], 'agent--kubernetes-reviewer');
-  assert.ok(applied.ids.length <= Math.max(off.ids.length, 1));
+  // The rest is the selection of the whole request.
+  assert.deepEqual(applied.ids, ['agent--kubernetes-reviewer',
+    ...off.ids.filter(id => id !== 'agent--kubernetes-reviewer')].slice(0, off.ids.length));
   // One action, or an index without the type table: nothing changes.
   const single = 'Ask a subagent to review the kubernetes ingress manifests';
   assert.equal(deliver(dir, single).text, deliver(dir, single, {FSR_CLAUSE_MODE: 'off'}).text);
@@ -193,4 +196,136 @@ test('AC-06 with equal evidence the title that says more of the clause wins, not
   ]);
   const applied = deliver(dir, 'A skill about Kotlin coroutine flows, plus an agent for a review');
   assert.deepEqual(applied.ids, ['kotlin-coroutines-flows', 'agent--sentinel']);
+});
+
+// A real type table and descriptions; the search is stubbed, so ranks, scores and ordinary cuts are exact.
+// entries: name -> {kind = 'command', text = '', score = -20, passes = true}
+function choose(entries, clauses, current = []) {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE fsr_resource_types (name TEXT, kind TEXT);'
+    + 'CREATE TABLE capability_fts (capability_id TEXT, description TEXT)');
+  for (const [name, {kind = 'command', text}] of Object.entries(entries)) {
+    db.prepare('INSERT INTO fsr_resource_types VALUES (?,?)').run(name, kind);
+    if (text !== undefined) db.prepare('INSERT INTO capability_fts VALUES (?,?)').run(name, text);
+  }
+  const hit = name => ({id: name, name, score: entries[name].score ?? -20});
+  const asked = [];
+  const search = (_, query, options) => {
+    asked.push([query, options]);
+    return Object.keys(entries).filter(name => !options.eligible || options.eligible.includes(name))
+      .filter(name => options.anyScore || (entries[name].passes ?? true)).map(hit);
+  };
+  const plan = select(db, clauses, current, {search, kindOf: name => entries[name].kind ?? 'command',
+    add: found => ({staged: found.name, added: true})});
+  db.close();
+  return plan && {...plan, asked, ids: plan.hits.map(item => item.staged)};
+}
+const about = (text, extra = {}) => ({text, kind: null, technology: [], action: [], ...extra});
+const command = (text, extra = {}) => about(text, {kind: 'command', ...extra});
+const first = (entries, clause) => choose(entries, [clause])?.ids[0];
+
+test('AC-06 the words of the title decide between equal evidence, then the score, then the name', () => {
+  const rank = (said, a, b) => first({[a]: {score: -20}, [b]: {score: -30}}, command(said));
+  // Singular and plural, both ways; a word of one or two letters says nothing.
+  assert.equal(rank('the coroutine', 'cmd--coroutines', 'cmd--other'), 'cmd--coroutines');
+  assert.equal(rank('the coroutines', 'cmd--coroutine', 'cmd--other'), 'cmd--coroutine');
+  assert.equal(rank('the flows', 'cmd--flows', 'cmd--other'), 'cmd--flows');
+  assert.equal(rank('the clas', 'cmd--class', 'cmd--other'), 'cmd--class');
+  assert.equal(rank('the logs', 'cmd--a_b.logs', 'cmd--other'), 'cmd--a_b.logs');
+  assert.equal(rank('go to it', 'cmd--to-it', 'cmd--other'), 'cmd--other');
+  // Only a word said, not any word ending like it.
+  assert.equal(rank('the flow', 'cmd--flop', 'cmd--other'), 'cmd--other');
+  // The type noun is not a title word, nor is the copy suffix of a plugin.
+  assert.equal(rank('a command', 'cmd--command-x', 'cmd--other'), 'cmd--other');
+  assert.equal(rank('the flows', 'cmd--x--flows', 'cmd--other'), 'cmd--other');
+  // Score, then name.
+  assert.equal(rank('nothing here', 'cmd--a', 'cmd--b'), 'cmd--b');
+  assert.equal(first({'cmd--b': {}, 'cmd--a': {}}, command('nothing here')), 'cmd--a');
+});
+
+test('AC-06 eligibility and evidence', () => {
+  const clause = command('review the rust crate', {technology: ['rust'], action: ['review']});
+  // Evidence beats title words and score; technology beats an action of the same weight.
+  assert.equal(first({'cmd--crate': {text: 'rust', score: -90}, 'cmd--review': {text: 'rust'}}, clause),
+    'cmd--review');
+  assert.equal(first({'cmd--a-review': {score: -90}, 'cmd--rust': {}}, clause), 'cmd--rust');
+  // Past the cuts a candidate still needs evidence when the clause names a technology or an action.
+  assert.equal(first({'cmd--crate': {text: 'notes'}}, clause), undefined);
+  assert.equal(first({'cmd--crate': {text: 'notes'}}, command('the crate', {technology: ['rust']})), undefined);
+  assert.equal(first({'cmd--crate': {text: 'notes'}}, command('the crate', {action: ['review']})), undefined);
+  // A resource without a row in the text index is read as empty.
+  assert.equal(first({'cmd--crate': {}}, command('the crate')), 'cmd--crate');
+  // Under the cuts: technology and action, or a title.
+  assert.equal(first({'cmd--crate': {text: 'review rust', passes: false}}, clause), 'cmd--crate');
+  assert.equal(first({'cmd--crate': {text: 'rust', passes: false}}, clause), undefined);
+  // The canonical terms of the clause reach the search; a clause without a type is not restricted.
+  const {asked} = choose({'cmd--a': {text: 'review rust'}}, [about('the crate', {technology: ['rust'], action: ['review']})]);
+  assert.deepEqual(asked[0], ['the crate', {canonical: ['rust', 'review']}]);
+  assert.deepEqual(asked[1], ['the crate', {canonical: ['rust', 'review'], limit: 10, anyScore: true}]);
+  // No resource of the type: no search.
+  assert.equal(choose({'skill-a': {kind: 'skill'}}, [command('the crate')]), null);
+});
+
+test('AC-07 AC-09 the list and its body slots', () => {
+  const entries = {'cmd--a': {}, s: {kind: 'skill'}};
+  const two = [command('one'), about('two', {kind: 'skill'})];
+  const current = [{staged: 'x'}, {staged: 's', bodySlot: 4, matched: 9}, {staged: 'y', bodyEligible: false}];
+  const both = choose(entries, two, current);
+  assert.deepEqual(both.hits, [{staged: 'cmd--a', added: true, bodySlot: 0}, {staged: 's', added: true, bodySlot: 1}]);
+  assert.deepEqual([both.added, both.removed, both.kinds], [['cmd--a'], ['x', 'y'], ['command', 'skill']]);
+  // Under the cuts in its clause, a selected hit keeps what it had and a new one gets no body.
+  const faint = {'cmd--a': {passes: false, text: 'review rust'}, s: {kind: 'skill', passes: false, text: 'review rust'}};
+  const facets = {technology: ['rust'], action: ['review']};
+  const kept = choose(faint, [command('one', facets), about('two', {kind: 'skill', ...facets})], current);
+  assert.deepEqual(kept.hits, [{staged: 'cmd--a', added: true, bodyEligible: false, bodySlot: 0},
+    {staged: 's', bodySlot: 1, matched: 9}]);
+  // One action covered: the rest follows after it, within the number of names it had.
+  const one = choose({'cmd--a': {}}, two, current);
+  assert.deepEqual(one.hits, [{staged: 'cmd--a', added: true, bodySlot: 0}, {staged: 'x', bodySlot: 1},
+    {staged: 's', bodySlot: 5, matched: 9}]);
+  assert.deepEqual(one.order, ['cmd--a', 'x', 's']);
+  assert.deepEqual(one.removed, ['y']);
+  assert.deepEqual(choose(entries, two).ids, ['cmd--a', 's']);
+});
+
+test('AC-01 AC-04 the first of two good cuts, and a negated part without a type', () => {
+  // Without a preference for the opening, the first accepted cut wins.
+  assert.equal(compoundClauses('Ask a subagent for tests, then find and use the command')[0].query,
+    'Ask a subagent for tests');
+  assert.deepEqual(brief('Use the test command, never delegate the review'),
+    [['command', '', false], [null, '', true]]);
+  assert.deepEqual(brief('Review the Python parser, do not deploy the Docker image'),
+    [[null, 'python', false], [null, 'docker', true]]);
+});
+
+test('AC-06 AC-07 one term of support is enough, and a slot of zero is kept', () => {
+  const crate = command('the crate', {action: ['review']});
+  assert.equal(first({'cmd--crate': {text: 'review'}}, crate), 'cmd--crate');
+  assert.equal(first({'cmd--flowy': {score: -20}, 'cmd--other': {score: -30}}, command('the flow')), 'cmd--other');
+  const rest = choose({'cmd--a': {}}, [command('one'), about('two', {kind: 'skill'})],
+    [{staged: 'x'}, {staged: 'z', bodySlot: 0}]);
+  assert.deepEqual(rest.hits.map(hit => [hit.staged, hit.bodySlot]), [['cmd--a', 0], ['x', 1]]);
+  const tail = choose({'cmd--a': {}}, [command('one'), about('two', {kind: 'skill'})],
+    [{staged: 'cmd--a'}, {staged: 'z', bodySlot: 0}]);
+  assert.deepEqual(tail.hits.map(hit => [hit.staged, hit.bodySlot]), [['cmd--a', 0], ['z', 1]]);
+});
+
+test('AC-05 AC-08 a failed Python route, a stale type row and the folder catalog leave the clauses alone', t => {
+  const dir = home(t);
+  const expected = deliver(dir, ASK).ids;
+  // The optional index exists but the interpreter fails: the lexical route with clauses answers.
+  const index = path.join(dir, 'index', 'claude');
+  fs.writeFileSync(path.join(index, 'compound.sqlite3'), '');
+  const failed = deliver(dir, ASK, {FSR_COMPOUND_PYTHON: process.execPath});
+  assert.deepEqual([failed.ids, failed.snapshot.retrieval_route], [expected, 'lexical']);
+  // A type row for a resource that sources.json does not know.
+  const db = new DatabaseSync(path.join(index, 'registry.sqlite3'));
+  db.exec("INSERT INTO fsr_resource_types VALUES ('cmd--ghost', 'ghost', 'command', 'user')");
+  db.close();
+  assert.deepEqual(deliver(dir, ASK).ids, expected);
+  // Two actions keep one result each: the catalog does not look at them.
+  const catalog = {FSR_DIRECTORY_MODE: 'apply'};
+  assert.equal(deliver(dir, ASK, catalog).snapshot.directory_catalog, undefined);
+  assert.equal(deliver(dir, ASK, {...catalog, FSR_CLAUSE_MODE: 'off'}).snapshot.directory_catalog.mode, 'apply');
+  assert.equal(deliver(dir, ASK, {...catalog, FSR_CLAUSE_MODE: 'shadow'}).snapshot.directory_catalog.mode, 'apply');
 });
