@@ -21,3 +21,4 @@ Un file per comportamento. Il formato è quello di Caronte, verificato da `requi
 | [pubblicazione-atomica-indice.md](pubblicazione-atomica-indice.md) | R05 |
 | [dati-locali-learning.md](dati-locali-learning.md) | R05 |
 | [learning-controllato.md](learning-controllato.md) | R05 |
+| [telemetria-e-latenza.md](telemetria-e-latenza.md) | R06 |
