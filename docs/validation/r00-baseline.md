@@ -18,6 +18,10 @@
 
 **Nota sulla suite.** Nessuna singola esecuzione è interamente verde. Da root falliscono nove test di `test_registry_migrations.py`: root scavalca la sola lettura e FSR rifiuta la migrazione con `backup_protection_unavailable`. Da utente normale passano. Lì fallisce solo `test_interfaces.py`, perché la cartella `.work` del laboratorio appartiene a root, e da root passa. Le due cause sono dell'ambiente. Il totale unisce le due esecuzioni.
 
+## Runtime Node
+
+Il minimo dichiarato, 22.5, non funziona. Prova locale dell'hook e di FTS5: 22.5 e 22.12 non hanno `node:sqlite` senza opzione, 22.13, 22.14, 22.15 e 23.11 non hanno FTS5, 22.16, 22.17, 22.18 e 24.24 funzionano. Con un runtime inadatto l'hook tace. La correzione è in [runtime-node-verificato.md](../requisiti/runtime-node-verificato.md).
+
 ## Controlli non disponibili
 
 | Controllo | Effetto |
