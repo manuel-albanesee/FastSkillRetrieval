@@ -103,9 +103,11 @@ class Repository:
         self.step = workflow["jobs"]["bump"]["steps"][-1]["run"]
 
     def _clone(self, target: Path) -> None:
-        subprocess.run(["git", "clone", "-q", self.origin, target], check=True, capture_output=True)
-        for key, value in (("user.name", "t"), ("user.email", "t@example.invalid"),
-                           ("core.autocrlf", "false")):
+        # Set by the clone itself: its checkout must not follow a global core.autocrlf=true
+        # (the default of Git for Windows), or the files look modified once it is turned off.
+        subprocess.run(["git", "clone", "-q", "-c", "core.autocrlf=false", self.origin, target],
+                       check=True, capture_output=True)
+        for key, value in (("user.name", "t"), ("user.email", "t@example.invalid")):
             self.git(target, "config", key, value)
 
     def git(self, where: Path, *args: str) -> str:
@@ -172,6 +174,18 @@ def test_ordinary_push_is_bumped_once(short_path):
 
     assert repository.head() == bumped
     assert repository.main_version() == _next(repository.start)
+
+
+def test_the_temporary_clones_ignore_a_global_autocrlf(short_path, monkeypatch):
+    config = short_path / "gitconfig"
+    config.write_text("[core]\n\tautocrlf = true\n", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    repository = Repository(short_path)
+    repository.promote("9.0.0")
+
+    repository.run_workflow(repository.send(), 1)
+
+    assert repository.main_version() == "9.0.0"
 
 
 @pytest.mark.parametrize("after", [(), ("notes",)], ids=["promotion", "promotion-then-commit"])

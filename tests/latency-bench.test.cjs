@@ -170,3 +170,25 @@ test('main writes the report and exits non-zero on an invalid run', t => {
   assert.equal(bench.main(['--merge', out, '--merge', second, '--out', merged]), 0);
   assert.equal(JSON.parse(fs.readFileSync(merged, 'utf8')).series.single.n, 2);
 });
+
+test('the directory of --out is created', t => {
+  const dir = tempHome(t);
+  const cases = path.join(dir, 'cases.json');
+  fs.writeFileSync(cases, JSON.stringify({cases: PROMPTS.map(prompt => ({prompt}))}));
+  const out = path.join(dir, 'reports', 'deep', 'r.json');
+  assert.equal(bench.main(['--home', fixture(t), '--out', out, '--n', '2', '--cases', cases]), 0);
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).series.single.n, 2);
+});
+
+test('an --out that cannot be written is refused before anything is measured', t => {
+  const dir = tempHome(t);
+  const file = path.join(dir, 'file');
+  fs.writeFileSync(file, 'kept');
+  // The home does not exist: reaching the measurement would fail with its ENOENT instead.
+  const home = path.join(dir, 'no-home');
+  for (const out of [path.join(file, 'r.json'), dir]) {
+    assert.throws(() => bench.main(['--home', home, '--out', out]),
+      error => ['EEXIST', 'ENOTDIR', 'EISDIR'].includes(error.code), out);
+  }
+  assert.equal(fs.readFileSync(file, 'utf8'), 'kept');
+});

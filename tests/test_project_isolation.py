@@ -11,6 +11,8 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
+import venv
 from contextlib import closing
 from pathlib import Path
 
@@ -298,7 +300,23 @@ def test_optional_compound_route_drops_excluded_names_before_its_limits():
     router.db.close()
 
 
-@pytest.mark.skipif(os.name == "nt", reason="the fake interpreter is a shell script")
+def _fake_compound(root: Path, sent: Path) -> Path:
+    """An interpreter whose compound module only records its request and fails.
+
+    The hook starts FSR_COMPOUND_PYTHON without a shell and with ``-I -m``: a small virtual
+    environment is a real executable on every system and imports the stand-in module.
+    """
+    venv.EnvBuilder(symlinks=os.name != "nt").create(root)
+    version = f"python{sys.version_info.major}.{sys.version_info.minor}"
+    site = root / ("Lib" if os.name == "nt" else f"lib/{version}") / "site-packages"
+    _write(site / "fastskillretrieval" / "__init__.py", "")
+    _write(site / "fastskillretrieval" / "compound.py",
+           "import pathlib, sys\n"
+           f"pathlib.Path({str(sent)!r}).write_bytes(sys.stdin.buffer.read())\n"
+           "sys.exit(1)\n")
+    return root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
 def test_hook_tells_the_compound_route_what_to_leave_out(short_path):
     box = Box(short_path, "claude")
     box.init()
@@ -306,12 +324,13 @@ def test_hook_tells_the_compound_route_what_to_leave_out(short_path):
     active = index / json.loads((index / "current.json").read_text())["generation"]
     (active / "index" / "claude" / "compound.sqlite3").write_bytes(b"")
     sent = short_path / "sent.json"
-    fake = _write(short_path / "python", f'#!/bin/sh\ncat > "{sent}"\nexit 1\n')
-    fake.chmod(0o755)
+    fake = _fake_compound(short_path / "fake", sent)
     excluded = {}
     for cwd in (box.a, box.b):
+        sent.unlink(missing_ok=True)
         box.ask(cwd, PROMPTS[2], FSR_COMPOUND_PYTHON=str(fake))
-        excluded[cwd] = [clause.get("exclude", []) for clause in json.loads(sent.read_text())]
+        request = json.loads(sent.read_text(encoding="utf-8"))
+        excluded[cwd] = [clause.get("exclude", []) for clause in request]
 
     assert excluded[box.a] == [[], []]
     assert excluded[box.b][0] == excluded[box.b][1]

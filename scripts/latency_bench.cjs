@@ -238,8 +238,17 @@ function parseArgs(argv) {
 const readPrompts = files => files.flatMap(file =>
   JSON.parse(fs.readFileSync(file, 'utf8')).cases.map(item => item.prompt));
 
+// Fail before the measurements, not after them: create the directory and try the file itself.
+function prepareOutput(file) {
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  const existed = fs.existsSync(file);
+  fs.closeSync(fs.openSync(file, 'a'));
+  if (!existed) fs.rmSync(file);
+}
+
 function main(argv) {
   const options = parseArgs(argv);
+  prepareOutput(options.out);
   const report = options.merge.length
     ? merge(options.merge.map(file => JSON.parse(fs.readFileSync(file, 'utf8'))))
     : run({...options, home: path.resolve(options.home),
