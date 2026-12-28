@@ -78,11 +78,11 @@ function validate(value, dossier, card) {
 
 // Deletes cases older than FSR_LEARNING_DAYS (default 30, 0: never) and the text newer cases quote from
 // them, then rewrites the file. Cases collected before retention existed (no `retention` mark) are kept
-// unless the user set the variable.
-function prune(db, env) {
+// unless the user set the variable. It runs on the prompt event only.
+function prune(db, env, event) {
   const chosen = /^\d+$/.test(env.FSR_LEARNING_DAYS ?? '');
   const days = chosen ? Math.min(Number(env.FSR_LEARNING_DAYS), 36500) : 30;
-  if (!days) return;
+  if (event !== 'UserPromptSubmit' || !days) return;
   const cutoff = new Date(Date.now() - days * 86400000).toISOString();
   const covered = "(? OR json_extract(dossier,'$.retention') = 1)";
   db.exec('BEGIN IMMEDIATE');
@@ -120,7 +120,7 @@ function handle(event, mode, retrieve, env, openIndex) {
       CREATE TABLE IF NOT EXISTS review_models(case_id TEXT PRIMARY KEY, resolved TEXT, models_used TEXT);
       CREATE TABLE IF NOT EXISTS drafts(case_id TEXT PRIMARY KEY, token TEXT, verdict TEXT);
       CREATE INDEX IF NOT EXISTS session_cases ON cases(session,state);`);
-    if (name === 'UserPromptSubmit') prune(db, env);
+    prune(db, env, name);
     db.exec('BEGIN IMMEDIATE');
     const oldest = (...states) => db.prepare('SELECT * FROM cases WHERE session=? AND state IN (' +
       states.map(() => '?').join(',') + ') ORDER BY rowid LIMIT 1').get(sid, ...states);
