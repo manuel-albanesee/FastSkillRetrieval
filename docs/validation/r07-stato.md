@@ -1,6 +1,6 @@
 # R07: stato delle voci e dei criteri
 
-Misure del 28 dicembre 2026 sul ramo `r07`, base `f8183fc`, Linux, Python 3.13, Node 24. Stati: **provato** (eseguito), **non provato** (eseguibile, non eseguito o solo in parte), **aperto** (manca un dato, una decisione o una correzione). La correzione dell'isolamento tra progetti è stata provata lo stesso giorno sul ramo `iso`. **La release non è accettata.**
+Stato al 28 dicembre 2026, ramo `claude/project-thread-thjl7y`, commit `c845212`, [PR 12](https://github.com/manuel-albanesee/FastSkillRetrieval/pull/12) in bozza. Le prove locali sulla 0.4.2, MCP e pacchetto vengono dal ramo `r07`, base `f8183fc` (Linux, Python 3.13, Node 24). Il verdetto per client e lingua è in [qualità finale](qualita-finale.md). Stati: **provato** (eseguito), **non provato** (eseguibile, non eseguito o solo in parte), **aperto** (manca un dato, una decisione o una correzione). La correzione dell'isolamento tra progetti è inclusa nel commit. **La release non è accettata.**
 
 ## Voci di R07 (piano, § 10)
 
@@ -15,7 +15,10 @@ Misure del 28 dicembre 2026 sul ramo `r07`, base `f8183fc`, Linux, Python 3.13, 
 | Risposta MCP | provato | `verify_mcp.py`: ok, 8 strumenti; `verify_registry_mcp.py`: ok, 10 strumenti |
 | Pacchetto | provato | `uv build`, `verify_package.py --install`: 14 asset, installa, reinstalla, rimuove |
 | Versione e promozione | provato in locale | `tests/test_version_promotion.py`, `uv lock --check` dopo `--set 1.0.0` su una copia; versione non cambiata |
-| CI sul commit finale | aperto | nessun push; Windows da CI |
+| Push e PR | provato | autorizzati e fatti; [PR 12](https://github.com/manuel-albanesee/FastSkillRetrieval/pull/12) in bozza; nessun merge, tag, release o spesa |
+| CI sul commit `c845212` | provato | verde su Ubuntu e Windows, Node 22.16.0 e 24, installazione base, quality |
+| Suite locale Linux | provato | 946 test Python passati, 1 saltato (solo Windows); 123 test Node; ruff gate 0 nuovi (290 contro 305); copertura 85% |
+| Qualità del codice | provato, con debito aperto | crapper, dryer e mutator in [qualità finale](qualita-finale.md) |
 | Tag e digest del pacchetto | aperto | [procedura](../icm/release/promozione.md), serve il proprietario |
 | PR di ritorno in Caronte | aperto | solo dopo l'accettazione |
 | Decisione firmata | aperto | del proprietario |
@@ -30,11 +33,11 @@ Misure del 28 dicembre 2026 sul ramo `r07`, base `f8183fc`, Linux, Python 3.13, 
 | Singole, prime tre (≥90% su 200) | 26/37 = 70,3%, sviluppo | 22/23, sviluppo | aperto; IT sotto soglia sullo sviluppo |
 | Composte complete (≥80% su 100) | 20/21, sviluppo; nuove 9/12 | 20/20, sviluppo; nuove 10/12 | aperto |
 | Negativi con suggerimento (≤5% di 200) | 1/28, sviluppo | 1/22, sviluppo | aperto: campione insufficiente |
-| Latenza p95 ≤150 ms, 1.000 richieste per piattaforma | | | provato su Linux: singole p50/p95/p99 67/78/84 ms, multi-turno 68/80/84 ms, 0 errori (VM cloud, 4 CPU Xeon 2,10 GHz, Node 24.24.0, 590 risorse, [R06](r06-latenza.md)); Windows e macchina di un utente aperti |
+| Latenza p95 ≤150 ms, 1.000 richieste per piattaforma | | | provato su runner CI condivisi (4 CPU, Node 24, 590 risorse, 0 errori), p50/p95/p99: Linux singole 40/58/64 ms, multi-turno 40/58/64 ms; Windows singole 56/79/120 ms, multi-turno 53/69/78 ms; macchina di un utente aperta |
 | Riduzione dell'input totale ≥20% | | | aperto: nessuna telemetria reale |
 | Non inferiorità dei task, margine 2 punti | | | aperto |
 | Perdita di dati | | | nessuna nelle prove di aggiornamento |
-| Contaminazione tra progetti | | | corretta e provata su Linux (`tests/test_project_isolation.py`, Claude e Codex); Windows affidato alla CI, nessuna sessione reale |
+| Contaminazione tra progetti | | | corretta e provata (`tests/test_project_isolation.py`, Claude e Codex), CI verde su Ubuntu e Windows; nessuna sessione reale |
 | Blocco del prompt | | | non provato in sessioni reali |
 
 ## Prova con la vera 0.4.2 (fuori dai test)
@@ -56,7 +59,7 @@ La fixture dei test usa l'hook 0.4.2 identico byte per byte, le due tabelle di u
 
 ## Rischi e limiti aperti
 
-1. **Indice unico per client.** Le risorse visibili solo al progetto indicizzato non escono più da quel progetto ([requisito](../requisiti/isolamento-tra-progetti.md)). Restano: le risorse di un altro progetto compaiono solo dopo `init-index` lì; un indice costruito prima della correzione si comporta come prima finché non viene ricostruito; chi legge l'indice senza l'hook (kit, CLI, hook 0.4.2 dopo un ritorno) vede tutto; il confronto dei percorsi su Windows e macOS non è provato su quei sistemi.
+1. **Indice unico per client.** Le risorse visibili solo al progetto indicizzato non escono più da quel progetto ([requisito](../requisiti/isolamento-tra-progetti.md)). Restano: le risorse di un altro progetto compaiono solo dopo `init-index` lì; un indice costruito prima della correzione si comporta come prima finché non viene ricostruito; chi legge l'indice senza l'hook (kit, CLI, hook 0.4.2 dopo un ritorno) vede tutto; il confronto dei percorsi è provato su Windows solo dai test della CI e non è provato su macOS.
 2. **Codex da solo** non riceve `fsr-coding-taxonomy.cjs` né `fsr-intent.cjs`: scelta per tipo e per due azioni restano inattive. Con Claude Code sullo stesso `FSR_HOME` si attivano, quindi i due profili Codex danno risultati diversi. Le misure di R03 e R04 non valgono per Codex da solo.
 3. **Run di versione in coda.** Un push precedente alla promozione, elaborato dopo, aggiunge una patch sopra di essa.
 4. **Disinstallazione 0.4.2 dopo un ritorno** lascia `fsr-clauses.cjs` e `fsr-directory.cjs`.
