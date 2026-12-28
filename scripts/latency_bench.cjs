@@ -252,6 +252,10 @@ const readPrompts = files => files.flatMap(file =>
 
 // Fail before the measurements, not after them: create the directory and try the file itself.
 function prepareOutput(file) {
+  // Explicit: Windows may open a directory for appending without an error.
+  if (fs.statSync(file, {throwIfNoEntry: false})?.isDirectory()) {
+    throw Object.assign(new Error(`EISDIR: --out is a directory: ${file}`), {code: 'EISDIR'});
+  }
   fs.mkdirSync(path.dirname(file), {recursive: true});
   const existed = fs.existsSync(file);
   fs.closeSync(fs.openSync(file, 'a'));

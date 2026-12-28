@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const {PROMPT, tempHome, buildIndex, writeSkill} = require('./support/hook-fixture.cjs');
 const bench = require('../scripts/latency_bench.cjs');
@@ -186,11 +187,13 @@ test('an --out that cannot be written is refused before anything is measured', t
   fs.writeFileSync(file, 'kept');
   // The home does not exist: reaching the measurement would fail with its ENOENT instead.
   const home = path.join(dir, 'no-home');
-  // Windows reports a directory opened as a file as a permission error.
-  const refusals = ['EEXIST', 'ENOTDIR', 'EISDIR', ...(process.platform === 'win32' ? ['EPERM', 'EACCES'] : [])];
+  // Windows may open a directory for appending without an error: simulate it everywhere.
+  const open = fs.openSync;
+  t.mock.method(fs, 'openSync', (target, ...rest) =>
+    open(target === dir ? os.devNull : target, ...rest));
   for (const out of [path.join(file, 'r.json'), dir]) {
     assert.throws(() => bench.main(['--home', home, '--out', out]),
-      error => refusals.includes(error.code), out);
+      error => ['EEXIST', 'ENOTDIR', 'EISDIR'].includes(error.code), out);
   }
   assert.equal(fs.readFileSync(file, 'utf8'), 'kept');
 });
