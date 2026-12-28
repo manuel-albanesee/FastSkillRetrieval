@@ -232,110 +232,137 @@ def catalog_command(args) -> dict:
     return directory_catalog.sync(sources, root, write=args.action == "sync" and args.write)
 
 
-def agent_main(argv) -> int:
-    args = agent_parser().parse_args(argv)
-    if args.command == "install":
-        from .install_agent import install
+def _log(message) -> None:
+    print(f"  {message}", file=sys.stderr, flush=True)
 
-        result = install(args.agent, agent_listing=args.agent_listing)
-        if args.index:
-            from . import console_ui
-            from .agent_index import init_index
 
-            console_ui.banner(args.agent)
-            try:
-                result["index"] = init_index(
-                    args.agent,
-                    project=Path.cwd(),
-                    log=lambda m: print(f"  {m}", file=sys.stderr, flush=True),
-                    if_stale=True,
-                    on_stage=console_ui.on_stage,
-                    on_item=console_ui.on_item,
-                )
-                console_ui.done(result["index"])
-                result.pop("next", None)
-            except Exception as error:  # the install itself succeeded; the index can be rebuilt later
-                print(f"  Indexing failed: {error}", file=sys.stderr, flush=True)
-                result["index"] = {"status": "error", "error": str(error)}
-    elif args.command == "uninstall":
-        from .install_agent import uninstall
+def _index_after_install(agent: str, result: dict) -> None:
+    from . import console_ui
+    from .agent_index import init_index
 
-        result = uninstall(args.agent)
-    elif args.command == "learning":
-        result = _learning(args)
-    elif args.command == "catalog":
-        result = catalog_command(args)
-    elif args.command == "rollback-index":
-        from . import index_generations
-        from .agent_index import fsr_home
-
-        result = index_generations.rollback(fsr_home(), args.agent)
-    elif args.command == "review-agents":
-        from . import agent_review
-
-        if args.action in ("show", "apply") and not args.folder:
-            agent_parser().error(f"review-agents {args.action} requires the agent folder")
-        if args.action == "list":
-            result = {"status": "ok", "agent": args.agent, "agents": agent_review.list_agents(args.agent)}
-        elif args.action == "show":
-            result = agent_review.show(args.agent, args.folder)
-        elif args.action == "apply":
-            result = agent_review.apply(
-                args.agent, args.folder, args.description or "", args.label or "",
-                args.description_vs_prompt, args.name_vs_description,
-                keywords=args.keywords,
-            )
-        else:
-            result = agent_review.summary(args.agent)
-    elif args.command == "hide-skills":
-        from .hide_skills import hide, restore
-
-        result = restore() if args.restore else hide()
-    elif args.command == "hide-agents":
-        from . import hide_agents
-
-        if args.restore:
-            result = hide_agents.restore(args.settings)
-        else:
-            if not args.plugins:
-                agent_parser().error("hide-agents requires --plugin unless --restore")
-            result = hide_agents.hide(
-                args.plugins, args.settings, keep=args.keep, dry_run=args.dry_run
-            )
-    else:
-        from . import console_ui
-        from .agent_index import init_index
-
-        if args.distilled and args.agent != "claude":
-            agent_parser().error("--distilled requires --agent claude")
-        if args.compound_model and not args.distilled:
-            agent_parser().error("--compound-model requires --distilled")
-        console_ui.banner(args.agent)
-        options = dict(
-            log=lambda m: print(f"  {m}", file=sys.stderr, flush=True),
-            if_stale=args.if_stale,
+    console_ui.banner(agent)
+    try:
+        result["index"] = init_index(
+            agent,
+            project=Path.cwd(),
+            log=_log,
+            if_stale=True,
             on_stage=console_ui.on_stage,
             on_item=console_ui.on_item,
         )
-        if args.distilled:
-            from .distilled_index import build_distilled_index
+        console_ui.done(result["index"])
+        result.pop("next", None)
+    except Exception as error:  # the install itself succeeded; the index can be rebuilt later
+        print(f"  Indexing failed: {error}", file=sys.stderr, flush=True)
+        result["index"] = {"status": "error", "error": str(error)}
 
-            result = build_distilled_index(
-                args.project or Path.cwd(), model=args.compound_model, **options,
-            )
-        else:
-            result = init_index(args.agent, project=args.project, **options)
-        console_ui.done(result)
+
+def _install(args) -> dict:
+    from .install_agent import install
+
+    result = install(args.agent, agent_listing=args.agent_listing)
+    if args.index:
+        _index_after_install(args.agent, result)
+    return result
+
+
+def _uninstall(args) -> dict:
+    from .install_agent import uninstall
+
+    return uninstall(args.agent)
+
+
+def _rollback_index(args) -> dict:
+    from . import index_generations
+    from .agent_index import fsr_home
+
+    return index_generations.rollback(fsr_home(), args.agent)
+
+
+def _review_agents(args) -> dict:
+    from . import agent_review
+
+    if args.action in ("show", "apply") and not args.folder:
+        agent_parser().error(f"review-agents {args.action} requires the agent folder")
+    if args.action == "list":
+        return {"status": "ok", "agent": args.agent, "agents": agent_review.list_agents(args.agent)}
+    if args.action == "show":
+        return agent_review.show(args.agent, args.folder)
+    if args.action == "apply":
+        return agent_review.apply(
+            args.agent, args.folder, args.description or "", args.label or "",
+            args.description_vs_prompt, args.name_vs_description,
+            keywords=args.keywords,
+        )
+    return agent_review.summary(args.agent)
+
+
+def _hide_skills(args) -> dict:
+    from .hide_skills import hide, restore
+
+    return restore() if args.restore else hide()
+
+
+def _hide_agents(args) -> dict:
+    from . import hide_agents
+
+    if args.restore:
+        return hide_agents.restore(args.settings)
+    if not args.plugins:
+        agent_parser().error("hide-agents requires --plugin unless --restore")
+    return hide_agents.hide(args.plugins, args.settings, keep=args.keep, dry_run=args.dry_run)
+
+
+def _init_index(args) -> dict:
+    from . import console_ui
+    from .agent_index import init_index
+
+    if args.distilled and args.agent != "claude":
+        agent_parser().error("--distilled requires --agent claude")
+    if args.compound_model and not args.distilled:
+        agent_parser().error("--compound-model requires --distilled")
+    console_ui.banner(args.agent)
+    options = dict(
+        log=_log,
+        if_stale=args.if_stale,
+        on_stage=console_ui.on_stage,
+        on_item=console_ui.on_item,
+    )
+    if args.distilled:
+        from .distilled_index import build_distilled_index
+
+        result = build_distilled_index(
+            args.project or Path.cwd(), model=args.compound_model, **options,
+        )
+    else:
+        result = init_index(args.agent, project=args.project, **options)
+    console_ui.done(result)
+    return result
+
+
+AGENT_COMMANDS = {
+    "install": _install,
+    "uninstall": _uninstall,
+    "init-index": _init_index,
+    "rollback-index": _rollback_index,
+    "learning": _learning,
+    "hide-skills": _hide_skills,
+    "hide-agents": _hide_agents,
+    "review-agents": _review_agents,
+    "catalog": catalog_command,
+}
+
+
+def agent_main(argv) -> int:
+    args = agent_parser().parse_args(argv)
+    result = AGENT_COMMANDS[args.command](args)
     sys.stdout.write(serialized(result) + "\n")
     return 2 if args.command == "learning" and result["status"] != "ok" else 0
 
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    if argv and argv[0] in (
-        "install", "uninstall", "init-index", "rollback-index", "learning",
-        "hide-skills", "hide-agents", "review-agents", "catalog",
-    ):
+    if argv and argv[0] in AGENT_COMMANDS:
         return agent_main(argv)
     args = vars(parser().parse_args(argv))
     source, state = args.pop("source_root"), args.pop("state")
