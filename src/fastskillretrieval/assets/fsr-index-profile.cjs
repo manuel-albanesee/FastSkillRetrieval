@@ -33,6 +33,27 @@ function safeDatabase(file, optional = false) {
   });
 }
 
+// Home that holds the base index and its sources for this event: the active generation published by
+// fastskillretrieval.index_generations, or `home` itself (legacy layout) when there is none or it is not safe.
+function resolveGeneration(home, agent) {
+  try {
+    const generations = path.join(home, 'generations');
+    const root = path.join(generations, agent);
+    const pointer = path.join(root, 'current.json');
+    if (![generations, root].every(directory) || !regular(pointer)) return home;
+    const state = readJson(pointer);
+    if (state?.version !== 1 || typeof state.generation !== 'string' || !GENERATION.test(state.generation)) return home;
+    const active = path.join(root, state.generation);
+    const index = path.join(active, 'index');
+    const sources = path.join(active, 'sources');
+    const folder = path.join(index, agent);
+    if (![active, index, sources, folder, path.join(sources, agent)].every(directory)) return home;
+    if (!['index.json', 'sources.json'].every(name => regular(path.join(folder, name))) ||
+        !safeDatabase(path.join(folder, 'registry.sqlite3'))) return home;
+    return active;
+  } catch { return home; }
+}
+
 function resolveIndexProfile(home, agent, event, env) {
   const base = {home, profile: 'base'};
   if (agent !== 'claude' || env.FSR_DISTILLED_INDEX !== '1') return base;
@@ -77,4 +98,4 @@ function stagedSource(home, agent, id) {
   return file;
 }
 
-module.exports = { resolveIndexProfile, stagedSource };
+module.exports = { resolveGeneration, resolveIndexProfile, stagedSource };

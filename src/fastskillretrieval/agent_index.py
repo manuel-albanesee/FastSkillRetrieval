@@ -5,6 +5,9 @@ Layout (one convention shared by every client, including Caronte):
     <FSR_HOME>/sources/<agent>/   staged copies, one folder per capability (read by the registry)
     <FSR_HOME>/index/<agent>/     registry state: registry.sqlite3, sources.json, index.json
 
+Each build is published as an immutable generation with that same layout (``index_generations``);
+the two folders above are copies of the active one, for readers that do not follow the pointer.
+
 ``FSR_HOME`` defaults to ``~/.fsr``. Originals are only read, never modified.
 """
 
@@ -17,10 +20,11 @@ import re
 import shutil
 import sqlite3
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import coding_taxonomy
+from . import coding_taxonomy, index_generations
 from .agent_quality import MAX_LENGTH, QUALITY_VERSION, alias_lines, correct, search_terms
 from .capabilities import parse_definition
 from .learning_agents import COMMANDS, PROFILES
@@ -405,34 +409,52 @@ def init_index(
     if_stale: bool = False,
     on_stage=None,
     on_item=None,
+    atomic: bool = True,
 ) -> dict:
     """Rebuild the index for ``agent`` from scratch and return a summary.
 
     With ``if_stale`` the rebuild is skipped when the installed set is unchanged since the last one.
+    ``atomic=False`` writes straight into <FSR_HOME>, for a home that is itself not yet published.
     """
-    started = time.time()
-    home = home or Path.home()
+    with index_generations.writer_lock(fsr_home(env), agent) if atomic else nullcontext():
+        return _publish_index(
+            agent, home or Path.home(), project, env, log, if_stale, on_stage, on_item, atomic
+        )
+
+
+def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, atomic) -> dict:
+    started, data = time.time(), fsr_home(env)
     sources = collect(agent, home, project)
     from . import agent_review  # late: agent_review imports this module
 
     fingerprint = signature(sources, agent_review.digest(agent, env), coding=agent == "claude")
-    root, state = sources_dir(agent, env), index_dir(agent, env)
-    if if_stale and (state / "registry.sqlite3").is_file():
-        try:
-            previous = json.loads((state / "index.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            previous = {}
-        if previous.get("signature") == fingerprint:
-            return {**previous, "status": "current", "rebuilt": False}
+    if atomic and if_stale:
+        unchanged = index_generations.current(data, agent, fingerprint)
+        if unchanged:
+            return unchanged
     log(f"Found {len(sources)} items: " + ", ".join(
         f"{sum(1 for s in sources if s.kind == kind)} {kind}s" for kind in PREFIX
     ))
+    with index_generations.staging(data, agent) if atomic else nullcontext(data) as target:
+        stamp = {"generation": target.name} if atomic else {}
+        summary = _build(agent, sources, target, fingerprint, env, log, on_stage, on_item,
+                         started, stamp)
+        if atomic:
+            index_generations.publish(data, agent, target)
+            summary.update(index_generations.mirror(data, agent, target))
+    return summary
+
+
+def _build(
+    agent, sources, target, fingerprint, env, log, on_stage, on_item, started, stamp
+) -> dict:
+    """Stage and index ``sources`` inside ``target``, a home nobody is reading yet."""
+    from . import agent_review
+
+    root, state = target / "sources" / agent, target / "index" / agent
     staged = stage(sources, root, on_stage)
-    state.parent.mkdir(parents=True, exist_ok=True)
-    live, state = state, state.with_name(state.name + ".building")  # the hook keeps the old index until the swap
-    if state.exists():
-        shutil.rmtree(state)
-    skipped = build_registry(state, root, log, on_item, agent_review.overrides(agent, env))
+    state.mkdir(parents=True, exist_ok=True)
+    skipped = build_registry(state, root, log, on_item, agent_review.overrides(agent, env, root))
     db = sqlite3.connect(state / "registry.sqlite3")
     try:
         published = db.execute("SELECT COUNT(*) FROM capability_fts").fetchone()[0]
@@ -449,15 +471,13 @@ def init_index(
         "agent": agent,
         "signature": fingerprint,
         "rebuilt": True,
-        "index": str(live),
+        "index": str(index_dir(agent, env)),
         "found": kinds,
         "published": published,
         "skipped": skipped[:20],
         "skipped_count": len(skipped),
         "seconds": round(time.time() - started, 1),
+        **stamp,
     }
     (state / "index.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
-    if live.exists():
-        shutil.rmtree(live)
-    os.replace(state, live)
     return summary

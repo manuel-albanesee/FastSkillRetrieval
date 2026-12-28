@@ -318,12 +318,21 @@ function frontmatterField(raw, key) {
   return value.trim().replace(/^(['"])([\s\S]*)\1$/, '$2').replace(/\s+/g, ' ');
 }
 
+// The published generation of the base index; without the resolver (older or Codex-only install), `home`.
+function baseProfile(home, agent) {
+  try { return {home: require('./fsr-index-profile.cjs').resolveGeneration(home, agent), profile: 'base'}; }
+  catch { return {home, profile: 'base'}; }
+}
+
+// Resolved once per event: index, tag, definitions and quoted paths all come from the returned home.
 function indexProfile(home, agent, event, env) {
   if (agent === 'claude' && env.FSR_DISTILLED_INDEX === '1') {
-    try { return require('./fsr-index-profile.cjs').resolveIndexProfile(home, agent, event, env); }
-    catch { /* Older installs retain lookup in the base index. */ }
+    try {
+      const selected = require('./fsr-index-profile.cjs').resolveIndexProfile(home, agent, event, env);
+      if (selected.profile !== 'base') return selected;
+    } catch { /* Older installs retain lookup in the base index. */ }
   }
-  return {home, profile: 'base'};
+  return baseProfile(home, agent);
 }
 
 function readSource(home, agent, hit, safeSources) {
@@ -679,20 +688,22 @@ function run(event, agent, env = process.env, capture) {
   }
   try {
     let result;
-    try {
-      result = lookup();
-    } catch (error) {
-      if (active.profile === 'base') throw error;
-      db?.close();
-      db = null;
-      active = {home, profile: 'base'};
-      result = lookup();
+    for (;;) {
+      try {
+        result = lookup();
+        break;
+      } catch (error) {
+        if (active.home === home) throw error; // nothing left to fall back to
+        db?.close();
+        db = null;
+        active = active.profile === 'distilled' ? baseProfile(home, agent) : {home, profile: 'base'};
+      }
     }
     const {hits, route, taxonomy} = result;
     const intent = intentDecision(event.prompt, agent, mode, hits, env);
     const suppressed = intent.mode === 'enforce' && intent.decision === 'suppress';
     const shown = mode !== 'suggest' && !suppressed ? hits : [];
-    const safeSources = active.profile === 'distilled';
+    const safeSources = active.home !== home;
     let snapshot;
     if (capture) {
       const description = db.prepare('SELECT f.description FROM capability_fts f JOIN capabilities c ON c.id=f.capability_id WHERE c.name=? LIMIT 1');
@@ -795,7 +806,9 @@ function start(event, agent, env = process.env) {
   if (!uiOn(env) || (env.FSR_MODE || 'inject') === 'off' || event.source === 'compact') return null;
   const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
   const active = indexProfile(home, agent, event, env);
-  const profiles = active.profile === 'distilled' ? [active, {home, profile: 'base'}] : [active];
+  const profiles = [active];
+  if (active.profile === 'distilled') profiles.push(baseProfile(home, agent));
+  if (profiles.at(-1).home !== home) profiles.push({home, profile: 'base'});
   for (const candidate of profiles) {
     const dir = path.join(candidate.home, 'index', agent);
     const file = path.join(dir, 'registry.sqlite3');

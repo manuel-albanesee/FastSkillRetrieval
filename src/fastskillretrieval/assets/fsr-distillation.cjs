@@ -138,7 +138,15 @@ function writeCard(root, card) {
   atomicWrite(cardFile(root, card), `<!-- fsr-card: ${SCHEMA} ${card.source_sha256} ${digest(body)} -->\n${body}`);
 }
 
+// Home of the published index generation; `home` itself when there is none or the resolver is not installed.
+function published(home) {
+  try { return require('./fsr-index-profile.cjs').resolveGeneration(home, 'claude'); }
+  catch { return home; }
+}
+
 function workflow(db, session, home, openIndex) {
+  let resolved; // once per event, and only when the catalogue is read
+  const catalogHome = () => (resolved ??= published(home));
   db.exec('CREATE TABLE IF NOT EXISTS distillation_runs(session TEXT PRIMARY KEY, run TEXT NOT NULL)');
   const record = db.prepare('SELECT run FROM distillation_runs WHERE session=?').get(session);
   let run = record ? JSON.parse(record.run) : null;
@@ -165,7 +173,7 @@ function workflow(db, session, home, openIndex) {
     begin(mode, cwd) {
       const project = projectRoot(cwd);
       if (!project) return null;
-      const catalog = snapshot(home, openIndex);
+      const catalog = snapshot(catalogHome(), openIndex);
       const catalogHash = digest(JSON.stringify(catalog));
       if (run?.project === project && run.phase !== 'done' && run.catalog_sha256 === catalogHash) {
         run.mode = mode;
@@ -196,7 +204,7 @@ function workflow(db, session, home, openIndex) {
         stage: 'distill', run_id: run.id, batch_id: `${run.id}/${run.cursor}`, sources: [],
       };
       for (const item of run.pending.slice(run.cursor, run.cursor + BATCH_SIZE)) {
-        const definition = source(home, item);
+        const definition = source(catalogHome(), item);
         if (digest(definition) !== item.source_sha256) throw Error('Catalogo cambiato. Riavvia il learning.');
         payload.sources.push({...item,
           definition_excerpt: definition.subarray(0, SOURCE_LIMIT).toString('utf8').replace(/�$/, ''),
@@ -218,7 +226,7 @@ function workflow(db, session, home, openIndex) {
       if (!commit) return;
       const root = vault(run.project);
       for (const card of cards) {
-        if (digest(source(home, card)) !== card.source_sha256) throw Error('Catalogo cambiato. Riavvia il learning.');
+        if (digest(source(catalogHome(), card)) !== card.source_sha256) throw Error('Catalogo cambiato. Riavvia il learning.');
       }
       const receipts = cards.map(card => {
         writeCard(root, card);
@@ -230,7 +238,7 @@ function workflow(db, session, home, openIndex) {
       if (next === run.pending.length) {
         const accepted = new Map([...run.receipts, ...receipts].map(receipt => [receipt.id, receipt.sha256]));
         for (const item of run.catalog) {
-          if (digest(source(home, item)) !== item.source_sha256 ||
+          if (digest(source(catalogHome(), item)) !== item.source_sha256 ||
               readReceipt(root, item)?.sha256 !== accepted.get(item.id)) {
             throw Error('Una fonte o scheda è cambiata. Riesegui il comando di learning.');
           }

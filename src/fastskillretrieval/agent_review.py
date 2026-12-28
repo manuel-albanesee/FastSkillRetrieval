@@ -3,7 +3,7 @@
 No model or network here: the agent in use reads each definition (``show``), judges the description
 against the prompt and the name against the description, and records the outcome with ``apply``. The code
 only validates and persists. Reviews live in ``<FSR_HOME>/review/<agent>.json``, outside ``sources/`` (which
-is recreated on every build); the original definitions are never touched.
+is replaced on every build); the original definitions are never touched.
 """
 
 from __future__ import annotations
@@ -13,7 +13,8 @@ import json
 import os
 from pathlib import Path
 
-from .agent_index import PREFIX, fsr_home, sources_dir
+from . import index_generations
+from .agent_index import PREFIX, fsr_home
 from .agent_quality import MIN_LENGTH, clean
 from .capabilities import parse_definition
 
@@ -54,8 +55,12 @@ def _fingerprint(file: Path) -> str:
     return hashlib.sha256(file.read_bytes()).hexdigest()[:16]
 
 
-def _folders(agent: str, env=None) -> list[str]:
-    root = sources_dir(agent, env)
+def _root(agent: str, env=None) -> Path:
+    """Staged definitions of the active index. Resolve once per operation."""
+    return index_generations.data_home(fsr_home(env), agent) / "sources" / agent
+
+
+def _folders(root: Path) -> list[str]:
     if not root.is_dir():
         return []
     return sorted(
@@ -68,8 +73,8 @@ def _name(folder: str) -> str:
     return folder.removeprefix(PREFIX["agent"])
 
 
-def _parsed(agent: str, folder: str, env=None) -> dict:
-    return parse_definition(sources_dir(agent, env) / folder / "SKILL.md", "skill")
+def _parsed(root: Path, folder: str) -> dict:
+    return parse_definition(root / folder / "SKILL.md", "skill")
 
 
 def _status(entry, fingerprint: str) -> str:
@@ -81,10 +86,11 @@ def _status(entry, fingerprint: str) -> str:
 def list_agents(agent: str, env=None) -> list[dict]:
     reviews = _load(agent, env)
     rows = []
-    for folder in _folders(agent, env):
-        file = sources_dir(agent, env) / folder / "SKILL.md"
+    root = _root(agent, env)
+    for folder in _folders(root):
+        file = root / folder / "SKILL.md"
         try:
-            description = len(_parsed(agent, folder, env)["description_original"].strip())
+            description = len(_parsed(root, folder)["description_original"].strip())
         except Exception:  # noqa: BLE001 - an unreadable definition is still listed
             description = 0
         name = _name(folder)
@@ -96,9 +102,10 @@ def list_agents(agent: str, env=None) -> list[dict]:
 
 
 def show(agent: str, folder: str, env=None) -> dict:
-    if folder not in _folders(agent, env):
+    root = _root(agent, env)
+    if folder not in _folders(root):
         return {"status": "rejected", "reason": "unknown_agent_folder"}
-    parsed = _parsed(agent, folder, env)
+    parsed = _parsed(root, folder)
     return {
         "status": "ok", "folder": folder, "name": _name(folder),
         "description": parsed["description_original"].strip(),
@@ -133,7 +140,8 @@ def apply(agent: str, folder: str, description: str, label: str, description_vs_
     def rejected(reason: str) -> dict:
         return {"status": "rejected", "reason": reason}
 
-    if not isinstance(folder, str) or folder not in _folders(agent, env):
+    root = _root(agent, env)
+    if not isinstance(folder, str) or folder not in _folders(root):
         return rejected("unknown_agent_folder")
     if not isinstance(description, str) or not isinstance(label, str):
         return rejected("invalid_type")
@@ -155,7 +163,7 @@ def apply(agent: str, folder: str, description: str, label: str, description_vs_
         return rejected("keyword_too_long")
     agents = _load(agent, env)
     agents[folder] = {
-        "fingerprint": _fingerprint(sources_dir(agent, env) / folder / "SKILL.md"),
+        "fingerprint": _fingerprint(root / folder / "SKILL.md"),
         "description": description,
         "label": label,
         "keywords": words,
@@ -165,11 +173,14 @@ def apply(agent: str, folder: str, description: str, label: str, description_vs_
     return {"status": "ok", "reason": "saved", "folder": folder}
 
 
-def overrides(agent: str, env=None) -> dict[str, dict]:
-    """Folder -> review still valid for the current definition; stale or malformed entries are ignored."""
+def overrides(agent: str, env=None, root: Path | None = None) -> dict[str, dict]:
+    """Folder -> review still valid for the current definition; stale or bad entries are ignored.
+
+    A build passes the ``root`` it has just staged, which is not published yet."""
     valid = {}
+    root = root or _root(agent, env)
     for folder, entry in _load(agent, env).items():
-        file = sources_dir(agent, env) / folder / "SKILL.md"
+        file = root / folder / "SKILL.md"
         if (isinstance(entry, dict) and file.is_file() and entry.get("fingerprint") == _fingerprint(file)
                 and isinstance(entry.get("description"), str) and isinstance(entry.get("label"), str)
                 and entry["label"] and MIN_LENGTH <= len(entry["description"]) <= DESCRIPTION_MAX):

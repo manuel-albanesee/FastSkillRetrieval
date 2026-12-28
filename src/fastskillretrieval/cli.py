@@ -150,6 +150,10 @@ def agent_parser() -> argparse.ArgumentParser:
     review.add_argument("--keywords", help="Up to 16 Italian keywords, comma separated (apply)")
     review.add_argument("--description-vs-prompt", type=int, help="Score 1-5 (apply)")
     review.add_argument("--name-vs-description", type=int, help="Score 1-5 (apply)")
+    rollback = commands.add_parser(
+        "rollback-index", help="Point the index back to the previously published generation"
+    )
+    rollback.add_argument("--agent", choices=["claude", "codex"], default="claude")
     hide = commands.add_parser(
         "hide-skills", help="Hide plugin skills from Claude's resident list (FSR injects them instead)"
     )
@@ -194,6 +198,11 @@ def agent_main(argv) -> int:
         from .install_agent import uninstall
 
         result = uninstall(args.agent)
+    elif args.command == "rollback-index":
+        from . import index_generations
+        from .agent_index import fsr_home
+
+        result = index_generations.rollback(fsr_home(), args.agent)
     elif args.command == "review-agents":
         from . import agent_review
 
@@ -256,7 +265,10 @@ def agent_main(argv) -> int:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    if argv and argv[0] in ("install", "uninstall", "init-index", "hide-skills", "hide-agents", "review-agents"):
+    if argv and argv[0] in (
+        "install", "uninstall", "init-index", "rollback-index",
+        "hide-skills", "hide-agents", "review-agents",
+    ):
         return agent_main(argv)
     args = vars(parser().parse_args(argv))
     source, state = args.pop("source_root"), args.pop("state")

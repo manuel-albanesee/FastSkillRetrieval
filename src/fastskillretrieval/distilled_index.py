@@ -2,15 +2,14 @@
 
 import hashlib
 import json
-import os
 import re
 import shutil
 import sqlite3
-import tempfile
 import uuid
 from pathlib import Path
 
 from . import agent_index, coding_taxonomy
+from .index_generations import update_pointer
 
 SCHEMA = 1
 CATEGORIES = {"agent": "agents", "skill": "skills"}
@@ -249,19 +248,6 @@ def current_index(root: Path, signature: str, compound: bool) -> dict | None:
     return None
 
 
-def update_pointer(root: Path, generation: str) -> None:
-    fd, filename = tempfile.mkstemp(dir=root)
-    tmp = Path(filename)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as pointer:
-            json.dump({"version": SCHEMA, "generation": generation}, pointer)
-            pointer.flush()
-            os.fsync(pointer.fileno())
-        os.replace(tmp, root / "current.json")
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
 def build_distilled_index(
     project: Path,
     *,
@@ -300,7 +286,7 @@ def build_distilled_index(
         isolated_env = {"FSR_HOME": str(target)}
         summary = agent_index.init_index(
             "claude", home=home, project=project, env=isolated_env, log=log,
-            on_stage=on_stage, on_item=on_item,
+            on_stage=on_stage, on_item=on_item, atomic=False,
         )
         index = agent_index.index_dir("claude", isolated_env)
         staged = agent_index.sources_dir("claude", isolated_env)

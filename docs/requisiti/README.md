@@ -18,3 +18,4 @@ Un file per comportamento. Il formato è quello di Caronte, verificato da `requi
 | [protocollo-misura-release.md](protocollo-misura-release.md) | R02 |
 | [selezione-comando-esplicito.md](selezione-comando-esplicito.md) | R03 |
 | [catalogo-gerarchico-risorse.md](catalogo-gerarchico-risorse.md) | R03b |
+| [pubblicazione-atomica-indice.md](pubblicazione-atomica-indice.md) | R05 |

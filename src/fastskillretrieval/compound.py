@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -12,6 +13,8 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
+
+from . import index_generations
 
 FILLER = set(
     "agent agents skill skills command commands tool tools patterns guide best practices src"
@@ -203,6 +206,24 @@ def build(directory, model_path):
         Path(tmp).unlink(missing_ok=True)
 
 
+def build_published(directory, model_path):
+    """``build`` for the base index too: readers follow the generation pointer, not <home>/index."""
+    directory = directory.resolve()
+    home, agent = directory.parent.parent, directory.name
+    if directory.parent.name != "index" or not index_generations.active(home, agent):
+        build(directory, model_path)
+        return
+    with index_generations.writer_lock(home, agent):
+        generation = index_generations.active(home, agent)
+        if not index_generations.mirrored(home, agent, generation.name):
+            error = index_generations.mirror(home, agent, generation)
+            if error:
+                raise OSError(error["mirror_error"])
+        source = generation / "index" / agent
+        build(source, model_path)
+        shutil.copy2(source / "compound.sqlite3", directory / "compound.sqlite3")
+
+
 class Router:
     def __init__(self, directory):
         self.db = sqlite3.connect(
@@ -312,7 +333,7 @@ def main():
     if args.operation == "build":
         if args.model is None:
             parser.error("--model is required to build the index")
-        build(args.directory, args.model)
+        build_published(args.directory, args.model)
     else:
         router = Router(args.directory)
         clauses = json.load(sys.stdin)
