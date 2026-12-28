@@ -23,3 +23,4 @@ Un file per comportamento. Il formato è quello di Caronte, verificato da `requi
 | [dati-locali-learning.md](dati-locali-learning.md) | R05 |
 | [learning-controllato.md](learning-controllato.md) | R05 |
 | [telemetria-e-latenza.md](telemetria-e-latenza.md) | R06 |
+| [isolamento-tra-progetti.md](isolamento-tra-progetti.md) | R07 |

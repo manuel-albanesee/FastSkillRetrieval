@@ -30,7 +30,7 @@ L’installer registra l’hook in `~/.claude/settings.json`, aggiunge i comandi
 
 ### 2. Indicizza il progetto
 
-Apri una nuova sessione di Claude Code **nella cartella del progetto su cui lavori**. Nella chat esegui `/fsr-init-index` per includere anche le risorse del progetto. Ripeti il comando quando aggiungi o aggiorni skill, subagent o plugin.
+Apri una nuova sessione di Claude Code **nella cartella del progetto su cui lavori**. Nella chat esegui `/fsr-init-index` per includere anche le risorse del progetto. Ripeti il comando quando aggiungi o aggiorni skill, subagent o plugin, e quando cambi progetto: le risorse del progetto indicizzato restano visibili solo al suo interno.
 
 Controlla il numero di risorse indicizzate. Se ti aspetti centinaia di voci e ne trovi poche, verifica che il plugin sia attivo nel progetto e che FSR ne abbia rilevato le definizioni. Una risorsa assente dall’indice rimane fuori da ogni ricerca.
 
@@ -84,7 +84,7 @@ Serve Node.js 22.16 o successivo nella serie 22, oppure 24 o successivo. Per rei
 - Installazione, aggiornamento dalla 0.4.2, ritorno, percorsi con spazi e caratteri Unicode e disinstallazione: in cartelle temporanee su Linux, per Claude Code e Codex, eseguendo gli hook con Node. **Nessuna sessione reale** dei due client con questa versione.
 - Server MCP: `scripts/verify_mcp.py` e `scripts/verify_registry_mcp.py`, su Linux.
 - Windows: affidato alla CI, da confermare per questa versione.
-- L'indice è uno per client, non per progetto. Se lavori su più progetti, esegui `/fsr-init-index` quando cambi progetto: fino ad allora FSR può proporre risorse dell'altro. Per tenerli separati avvia il client con un `FSR_HOME` diverso per progetto (vale anche per `init-index`).
+- L'indice è uno per client, non per progetto. Le risorse che esistono solo per il progetto indicizzato (le sue, e i plugin installati o abilitati solo lì) non vengono proposte fuori dalla sua cartella. Le risorse di un altro progetto compaiono solo dopo `/fsr-init-index` in quel progetto, che sostituisce l'indice precedente. Per tenere pronti entrambi avvia il client con un `FSR_HOME` diverso per progetto (vale anche per `init-index`). Un indice costruito prima di questa correzione va ricostruito.
 
 Stato completo: [R07](docs/validation/r07-stato.md).
 

@@ -248,8 +248,11 @@ fastskillretrieval init-index --agent claude --if-stale
   `FSR_HOME` vale anche per Codex.
 - **Profili provati.** Hook eseguiti con Node su Linux in cartelle temporanee, per i due client.
   Nessuna sessione reale Claude Code o Codex con questa versione; Windows è affidato alla CI.
-- **Limite.** L'indice è uno per client, non per progetto: cambiando progetto riesegui
-  `init-index`, oppure avvia il client con un `FSR_HOME` diverso per progetto.
+- **Progetti.** L'indice è uno per client, non per progetto. Le risorse che esistono solo per il
+  progetto indicizzato (le sue, e i plugin installati o abilitati solo lì) non vengono proposte
+  fuori dalla sua cartella. Le risorse di un altro progetto compaiono solo dopo `init-index` in quel
+  progetto, che sostituisce l'indice precedente; per tenerli pronti entrambi avvia il client con un
+  `FSR_HOME` diverso per progetto. Un indice costruito prima di questa correzione va ricostruito.
 - **Ritorno alla 0.4.2.** [Procedura](../docs/icm/release/promozione.md#tornare-alla-versione-precedente).
   Attenzione: la 0.4.2 raccoglie i dati di learning se `FSR_LEARNING_MODE` non è impostata.
 

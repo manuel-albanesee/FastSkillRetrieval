@@ -32,6 +32,17 @@ Uscita intera identica byte per byte: 151 casi più 91 del bench, 20 configurazi
 - Modello d'intento (838 KB, circa 3 ms di lettura e 8 di `JSON.parse`): resta la voce più grossa. Ridurla chiede un formato diverso dell'asset, generato fuori dall'hook. Da decidere a parte.
 - Nessuna cache su disco, nessun processo persistente, nessun calcolo spostato nell'indicizzazione.
 
+## Misura di riferimento del coordinatore
+
+28 dicembre 2026, macchina libera, sul codice precedente alla correzione dell'isolamento tra progetti: Linux, 4 CPU Xeon 2,10 GHz, Node 24.24.0, 590 risorse, 1.000 richieste per serie, 0 errori. È una macchina virtuale cloud, non la macchina di un utente.
+
+| Serie | p50 | p95 | p99 |
+|---|---|---|---|
+| Richieste singole | 67 ms | 78 ms | 84 ms |
+| Multi-turno | 68 ms | 80 ms | 84 ms |
+
+Con la correzione, a coppie contro l'hook precedente (1.000 coppie per caso, processi reali, stessa macchina), differenza mediana: indice senza marcatore -0,1 ms, dentro il progetto +0,3 ms, fuori con 50 risorse nascoste +0,9 ms; p95 al massimo +1,1 ms.
+
 ## Condizioni e limiti
 
-Xeon 2,10 GHz, 4 core, 15 GB, Linux 6.18; carico medio tra 0,9 e 1,3 nella misura finale, con altri lavori in parallelo. Solo Linux, cache del file system calda. Questi numeri confrontano vecchio e nuovo, non certificano la soglia di rilascio: la corsa da 1.000 richieste per serie con `scripts/latency_bench.cjs`, a macchina libera, la farà il coordinatore. Windows resta da misurare.
+Xeon 2,10 GHz, 4 core, 15 GB, Linux 6.18; carico medio tra 0,9 e 1,3 nella misura finale, con altri lavori in parallelo. Solo Linux, cache del file system calda. Questi numeri confrontano vecchio e nuovo, non certificano la soglia di rilascio: la corsa da 1.000 richieste per serie è nella sezione sopra. Windows resta da misurare.

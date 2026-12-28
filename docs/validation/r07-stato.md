@@ -1,6 +1,6 @@
 # R07: stato delle voci e dei criteri
 
-Misure del 28 dicembre 2026 sul ramo `r07`, base `f8183fc`, Linux, Python 3.13, Node 24. Stati: **provato** (eseguito), **non provato** (eseguibile, non eseguito o solo in parte), **aperto** (manca un dato, una decisione o una correzione). **La release non è accettata.**
+Misure del 28 dicembre 2026 sul ramo `r07`, base `f8183fc`, Linux, Python 3.13, Node 24. Stati: **provato** (eseguito), **non provato** (eseguibile, non eseguito o solo in parte), **aperto** (manca un dato, una decisione o una correzione). La correzione dell'isolamento tra progetti è stata provata lo stesso giorno sul ramo `iso`. **La release non è accettata.**
 
 ## Voci di R07 (piano, § 10)
 
@@ -30,11 +30,11 @@ Misure del 28 dicembre 2026 sul ramo `r07`, base `f8183fc`, Linux, Python 3.13, 
 | Singole, prime tre (≥90% su 200) | 26/37 = 70,3%, sviluppo | 22/23, sviluppo | aperto; IT sotto soglia sullo sviluppo |
 | Composte complete (≥80% su 100) | 20/21, sviluppo; nuove 9/12 | 20/20, sviluppo; nuove 10/12 | aperto |
 | Negativi con suggerimento (≤5% di 200) | 1/28, sviluppo | 1/22, sviluppo | aperto: campione insufficiente |
-| Latenza p95 ≤150 ms, 1.000 richieste per piattaforma | | | non provato: solo tempi su macchina carica in [R04](r04-richieste-composte.md), 152-155 ms sulle composte nuove |
+| Latenza p95 ≤150 ms, 1.000 richieste per piattaforma | | | provato su Linux: singole p50/p95/p99 67/78/84 ms, multi-turno 68/80/84 ms, 0 errori (VM cloud, 4 CPU Xeon 2,10 GHz, Node 24.24.0, 590 risorse, [R06](r06-latenza.md)); Windows e macchina di un utente aperti |
 | Riduzione dell'input totale ≥20% | | | aperto: nessuna telemetria reale |
 | Non inferiorità dei task, margine 2 punti | | | aperto |
 | Perdita di dati | | | nessuna nelle prove di aggiornamento |
-| Contaminazione tra progetti | | | **aperto, blocca il rilascio** (sotto) |
+| Contaminazione tra progetti | | | corretta e provata su Linux (`tests/test_project_isolation.py`, Claude e Codex); Windows affidato alla CI, nessuna sessione reale |
 | Blocco del prompt | | | non provato in sessioni reali |
 
 ## Prova con la vera 0.4.2 (fuori dai test)
@@ -56,7 +56,7 @@ La fixture dei test usa l'hook 0.4.2 identico byte per byte, le due tabelle di u
 
 ## Rischi e limiti aperti
 
-1. **Indice unico per client.** L'hook non guarda la cartella della sessione: dopo `init-index` nel progetto A, una sessione nel progetto B riceve anche i testi di A. Presente già nella 0.4.2. `accettazione.md` dice che la contaminazione impedisce il rilascio: serve una correzione o una decisione del proprietario. Prova: `test_shared_home_serves_the_last_indexed_project_known_limit`.
+1. **Indice unico per client.** Le risorse visibili solo al progetto indicizzato non escono più da quel progetto ([requisito](../requisiti/isolamento-tra-progetti.md)). Restano: le risorse di un altro progetto compaiono solo dopo `init-index` lì; un indice costruito prima della correzione si comporta come prima finché non viene ricostruito; chi legge l'indice senza l'hook (kit, CLI, hook 0.4.2 dopo un ritorno) vede tutto; il confronto dei percorsi su Windows e macOS non è provato su quei sistemi.
 2. **Codex da solo** non riceve `fsr-coding-taxonomy.cjs` né `fsr-intent.cjs`: scelta per tipo e per due azioni restano inattive. Con Claude Code sullo stesso `FSR_HOME` si attivano, quindi i due profili Codex danno risultati diversi. Le misure di R03 e R04 non valgono per Codex da solo.
 3. **Run di versione in coda.** Un push precedente alla promozione, elaborato dopo, aggiunge una patch sopra di essa.
 4. **Disinstallazione 0.4.2 dopo un ritorno** lascia `fsr-clauses.cjs` e `fsr-directory.cjs`.
