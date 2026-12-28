@@ -21,3 +21,6 @@ htmlcov/
 # fsr-agent-listing mod: runtime log and local settings
 src/fastskillretrieval/assets/fsr-agent-listing/listing.jsonl
 src/fastskillretrieval/assets/fsr-agent-listing/config.json
+
+# fsr-catalog has activity folders named build/: they are sources, not build output
+!fsr-catalog/**/build/

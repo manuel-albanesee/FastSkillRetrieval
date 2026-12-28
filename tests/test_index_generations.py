@@ -14,7 +14,14 @@ from pathlib import Path
 
 import pytest
 
-from fastskillretrieval import agent_index, agent_review, cli, compound, index_generations
+from fastskillretrieval import (
+    agent_index,
+    agent_review,
+    cli,
+    compound,
+    index_generations,
+    registry,
+)
 from fastskillretrieval.agent_index import index_dir, init_index, sources_dir
 from fastskillretrieval.distilled_index import build_distilled_index
 from fastskillretrieval.registry import Registry
@@ -403,7 +410,7 @@ while (!fs.existsSync(process.argv[3])) {
   if (found.length !== 1) { counts[found.length ? 'mixed' : 'empty']++; continue; }
   counts[found[0]]++;
   const tag = /\\[index ([0-9a-f]{12})\\]/.exec(text)[1];
-  const generation = /generations\\/claude\\/([0-9a-f]{32})\\/sources/.exec(text)[1];
+  const generation = /g\\/claude\\/([0-9a-f]{12})\\/sources/.exec(text)[1];
   tags.add([found[0], tag, generation].join(' '));
 }
 process.stdout.write(JSON.stringify({counts, tags: [...tags]}));
@@ -599,7 +606,7 @@ def test_readers_fall_back_to_the_legacy_layout(tmp_path, how):
     if how != "bad_database":
         assert index_generations.data_home(_data(env), "claude") == _data(env)
     context = _hook(env)
-    assert "alphaversion" in context and "generations" not in context
+    assert "alphaversion" in context and "g/claude/" not in context
     assert context.split("\n")[0] == expected.split("\n")[0]
 
 
@@ -623,7 +630,7 @@ def test_hook_without_the_resolver_asset_uses_the_legacy_layout(tmp_path):
             "FSR_CODING_TAXONOMY": "0",
         },
     )
-    assert "alphaversion" in process.stdout and "generations" not in process.stdout
+    assert "alphaversion" in process.stdout and "g/claude/" not in process.stdout
 
 
 @needs_node
@@ -644,7 +651,7 @@ def test_session_banner_reads_the_active_generation(tmp_path):
 
 def test_first_if_stale_on_a_legacy_only_home_publishes_a_generation(tmp_path):
     home, env, _ = _corpus(tmp_path, fillers=2)
-    shutil.rmtree(_data(env) / "generations")
+    shutil.rmtree(_data(env) / "g")
     summary = init_index("claude", home=home, env=env, if_stale=True)
     assert summary["status"] == "ok" and _active(env) == summary["generation"]
     assert init_index("claude", home=home, env=env, if_stale=True)["status"] == "current"
@@ -869,8 +876,8 @@ def test_distilled_build_writes_one_copy_and_no_pointer_of_its_own(tmp_path):
     project = tmp_path / "project"
     project.mkdir()
     summary = build_distilled_index(project, home=home, env=env)
-    target = project / ".fsr" / "experimental-index" / "generations" / summary["generation"]
-    assert not (target / "generations").exists()
+    target = project / ".fsr" / "experimental-index" / "g" / summary["generation"]
+    assert not (target / "g").exists()
     assert (target / "index" / "claude" / "registry.sqlite3").is_file()
 
 
@@ -988,3 +995,55 @@ def test_diagnose_reads_the_active_generation_not_the_legacy_copy(tmp_path):
     )
     rows = json.loads(process.stdout)
     assert rows and rows[0]["id"] == "ingress-review" and rows[0]["reason"] is None
+
+
+# ---- Windows path limit ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("where", ["snapshot", "staged_copy"])
+def test_a_definition_beyond_the_path_limit_is_skipped_alone(tmp_path, monkeypatch, where):
+    home, env = tmp_path / "home", {"FSR_HOME": str(tmp_path / "fsr")}
+    for name in ("short-skill", "deep-skill"):
+        _skill(home, name, "alphaversion")
+    # <home>/g/claude/<12>: every generation has a path of this length.
+    generation = tmp_path / "fsr" / "g" / "claude" / ("0" * 12)
+    staged = generation / "sources" / "claude" / "deep-skill"
+    snapshot = generation / "index" / "claude" / "packages" / ("0" * 24) / ("0" * 64)
+    limit = len(str(snapshot / "SKILL.md")) + 40
+    base = snapshot if where == "snapshot" else staged
+    length = limit - len(str(base)) - 1  # one character per separator
+    deep = home / ".claude" / "skills" / "deep-skill" / ("d" * (length - 2)) / "f"  # at limit
+    deep.parent.mkdir()
+    deep.write_text("nested resource", encoding="utf-8")
+    monkeypatch.setattr(registry, "MAX_PATH", limit)
+
+    summary = init_index("claude", home=home, env=env)
+
+    assert summary["skipped"] == [{"name": "deep-skill", "reason": "path_too_long"}]
+    assert summary["status"] == "ok" and summary["published"] == 1
+    assert _active(env) == summary["generation"] and len(summary["generation"]) == 12
+    copy = index_generations.active(_data(env), "claude") / "sources" / "claude" / "deep-skill"
+    assert copy.exists() is (where == "snapshot")  # an uncopyable one is not even staged
+
+
+def test_the_path_limit_is_inclusive_and_covers_staging(monkeypatch):
+    state, identity, revision = Path("/s"), "i" * 24, "r" * 64
+    longest = len(str(state / "packages" / identity / revision / "f"))
+    for limit, expected in ((longest, True), (longest + 1, False), (None, False)):
+        monkeypatch.setattr(registry, "MAX_PATH", limit)
+        assert registry.snapshot_too_long(state, identity, revision, ["f"]) is expected
+    short = ("i", "r")  # here the staging folder is the longer of the two
+    monkeypatch.setattr(registry, "MAX_PATH", len(str(state / "staging" / ("0" * 32) / "f")))
+    assert registry.snapshot_too_long(state, *short, ["f"])
+
+
+def test_ignored_folders_do_not_count_against_the_path_limit(tmp_path, monkeypatch):
+    skill = tmp_path / "source"
+    (skill / "node_modules").mkdir(parents=True)
+    (skill / "SKILL.md").write_text("x", encoding="utf-8")
+    (skill / "node_modules" / ("n" * 60)).write_text("x", encoding="utf-8")
+    target, skipped = tmp_path / "staged", []
+    monkeypatch.setattr(registry, "MAX_PATH", len(str(target / "source" / "SKILL.md")) + 1)
+    source = agent_index.Source("skill", "source", "user", skill)
+    assert list(agent_index.stage([source], target, skipped=skipped)) == ["source"]
+    assert not skipped

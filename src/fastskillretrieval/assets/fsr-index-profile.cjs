@@ -4,7 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const GENERATION = /^[0-9a-f]{32}$/;
+const GENERATION = /^[0-9a-f]{12}$/;
+// The distilled index published 32 hex digits under generations/ up to 0.4.2.
+const DISTILLED = /^(?:[0-9a-f]{12}|[0-9a-f]{32})$/;
 const STAGED = /^[a-zA-Z0-9._-]+$/;
 const directory = file => fs.lstatSync(file).isDirectory();
 const regular = file => fs.lstatSync(file).isFile();
@@ -37,7 +39,7 @@ function safeDatabase(file, optional = false) {
 // fastskillretrieval.index_generations, or `home` itself (legacy layout) when there is none or it is not safe.
 function resolveGeneration(home, agent) {
   try {
-    const generations = path.join(home, 'generations');
+    const generations = path.join(home, 'g');
     const root = path.join(generations, agent);
     const pointer = path.join(root, 'current.json');
     if (![generations, root].every(directory) || !regular(pointer)) return home;
@@ -62,11 +64,12 @@ function resolveIndexProfile(home, agent, event, env) {
     if (!project) return base;
     const local = path.join(project, '.fsr');
     const root = path.join(local, 'experimental-index');
-    const generations = path.join(root, 'generations');
     const pointer = path.join(root, 'current.json');
-    if (![local, root, generations].every(directory) || !regular(pointer)) return base;
+    if (![local, root].every(directory) || !regular(pointer)) return base;
     const state = readJson(pointer);
-    if (state?.version !== 1 || typeof state.generation !== 'string' || !GENERATION.test(state.generation)) return base;
+    if (state?.version !== 1 || typeof state.generation !== 'string' || !DISTILLED.test(state.generation)) return base;
+    const generations = path.join(root, state.generation.length === 12 ? 'g' : 'generations');
+    if (!directory(generations)) return base;
     const active = path.join(generations, state.generation);
     const index = path.join(active, 'index');
     const sources = path.join(active, 'sources');

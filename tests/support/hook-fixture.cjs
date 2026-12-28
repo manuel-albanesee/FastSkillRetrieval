@@ -11,9 +11,21 @@ const ASSETS = path.join(__dirname, '..', '..', 'src', 'fastskillretrieval', 'as
 const PROMPT = 'review kubernetes ingress manifest staging cluster';
 const TEXT = 'review kubernetes ingress manifest staging cluster';
 
+const cleanups = new WeakMap();
+
+// One hook per test, last registered first: Windows cannot delete a folder with an open database.
+function defer(t, cleanup) {
+  let stack = cleanups.get(t);
+  if (!stack) {
+    cleanups.set(t, stack = []);
+    t.after(() => { while (stack.length) stack.pop()(); });
+  }
+  stack.push(cleanup);
+}
+
 function tempHome(t) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-hook-'));
-  t.after(() => fs.rmSync(home, {recursive: true, force: true}));
+  defer(t, () => fs.rmSync(home, {recursive: true, force: true}));
   return home;
 }
 
@@ -46,7 +58,7 @@ function buildIndex(home, rows) {
 
 function openIndex(t, file) {
   const db = new DatabaseSync(file);
-  t.after(() => db.close());
+  defer(t, () => db.close());
   return db;
 }
 

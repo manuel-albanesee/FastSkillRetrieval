@@ -9,4 +9,4 @@ Pacchetto → hook in `<FSR_HOME>/hooks` → voci nelle impostazioni del client.
 
 **Invarianti.** Reinstallare dà lo stesso risultato. Le impostazioni altrui non cambiano. `config.json` della mod sopravvive.
 
-**Difetto da caratterizzare in R01.** `uninstall("codex")` elimina anche `mods/fsr-agent-listing`, che appartiene a Claude, lasciando in `settings.json` un percorso inesistente.
+**Corretto in R01.** `uninstall("codex")` non tocca più `mods/fsr-agent-listing`, che appartiene a Claude.

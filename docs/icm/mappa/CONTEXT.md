@@ -7,6 +7,7 @@ Che cosa compone FSR, come si muovono i dati e che cosa si muove quando cambi qu
 | Cambio X, che cosa si rompe e quali test eseguo? | [impatto.md](impatto.md) |
 | Che ruolo ha questo modulo e chi lo prova? | [inventario.md](inventario.md) |
 | Come nasce l'indice? | [processi/indicizzazione.md](processi/indicizzazione.md) |
+| Come si usa il catalogo a cartelle? | [processi/catalogo.md](processi/catalogo.md) |
 | Come nasce un suggerimento? | [processi/recupero.md](processi/recupero.md) |
 | Come si installa e si rimuove? | [processi/installazione.md](processi/installazione.md) |
 | Che cosa viene conservato e come impara? | [processi/learning.md](processi/learning.md) |

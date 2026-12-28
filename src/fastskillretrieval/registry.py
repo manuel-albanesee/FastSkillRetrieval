@@ -97,6 +97,21 @@ PRAGMA user_version=3;
 """
 
 
+# Windows without long paths (MAX_PATH 260). None where there is no such limit.
+MAX_PATH = 259 if os.name == "nt" else None
+
+
+def path_too_long(folder: Path, names) -> bool:
+    return MAX_PATH is not None and any(len(str(folder / name)) >= MAX_PATH for name in names)
+
+
+def snapshot_too_long(state: Path, identity: str, revision: str, names) -> bool:
+    """Whether publishing ``names`` would cross the limit, in the snapshot or while staging it."""
+    return path_too_long(state / "packages" / identity / revision, names) or path_too_long(
+        state / "staging" / ("0" * 32), names
+    )
+
+
 class Registry:
     def __init__(
         self,
@@ -594,12 +609,8 @@ class Registry:
             self._files(identity, revision, True)
             return
         files = self._files(identity, revision)
-        # Windows senza percorsi lunghi (MAX_PATH 260): meglio un errore esplicito che un
-        # stale_reference a metà pubblicazione, difficile da ricondurre alla causa.
-        staged = self.state / "staging" / ("0" * 32)
-        if os.name == "nt" and any(
-            len(str(destination / name)) >= 259 or len(str(staged / name)) >= 259 for name in files
-        ):
+        # Meglio un errore esplicito che un stale_reference a metà pubblicazione.
+        if snapshot_too_long(self.state, identity, revision, files):
             raise Failure("policy_denied", "state_path_too_long")
         staging = safe_path(self.state / "staging" / uuid.uuid4().hex)
         staging.mkdir(parents=True)

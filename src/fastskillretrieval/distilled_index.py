@@ -18,7 +18,8 @@ CARD_SECTIONS = {"Quando usarla": "use_when", "Parole chiave": "keywords"}
 CARD_LIMIT = 64 * 1024
 RECEIPT = re.compile(rb"<!-- fsr-card: 1 ([0-9a-f]{64}) ([0-9a-f]{64}) -->")
 IDENTITY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
-GENERATION = re.compile(r"[0-9a-f]{32}")
+# 32 hex digits under generations/ up to 0.4.2; new builds use 12 under g/ (short Windows paths).
+GENERATION = re.compile(r"[0-9a-f]{12}|[0-9a-f]{32}")
 MODEL_FILES = ("model.onnx", "tokenizer.json")
 
 
@@ -218,6 +219,10 @@ def input_signature(
     return digest.hexdigest()
 
 
+def generation_dir(root: Path, generation: str) -> Path:
+    return root / ("g" if len(generation) == 12 else "generations") / generation
+
+
 def current_index(root: Path, signature: str, compound: bool) -> dict | None:
     try:
         pointer = root / "current.json"
@@ -231,7 +236,7 @@ def current_index(root: Path, signature: str, compound: bool) -> dict | None:
             or not GENERATION.fullmatch(generation)
         ):
             return None
-        active = root / "generations" / generation
+        active = generation_dir(root, generation)
         index = active / "index" / "claude"
         if not owned_directory(active / "sources" / "claude"):
             return None
@@ -266,7 +271,7 @@ def build_distilled_index(
     review = agent_index.fsr_home(env) / "review" / "claude.json"
     local = project / ".fsr"
     root = local / "experimental-index"
-    generations = root / "generations"
+    generations = root / "g"
     for folder in (local, root, generations):
         if not owned_directory(folder, create=True):
             raise ValueError(f"Unsafe experimental index directory: {folder}")
@@ -277,8 +282,8 @@ def build_distilled_index(
         current = current_index(root, signature, model is not None)
         if current:
             return current
-    generation = uuid.uuid4().hex
-    target = generations / generation
+    generation = uuid.uuid4().hex[:12]
+    target = generation_dir(root, generation)
     target.mkdir(mode=0o700)
     published = False
     try:

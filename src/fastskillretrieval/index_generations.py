@@ -1,8 +1,10 @@
 """Atomic publication of the base index as immutable generations.
 
-    <home>/generations/<agent>/<32 hex>/index/<agent>/     registry state of one build
-    <home>/generations/<agent>/<32 hex>/sources/<agent>/   the definitions that build indexed
-    <home>/generations/<agent>/current.json                the only thing a publication changes
+    <home>/g/<agent>/<12 hex>/index/<agent>/     registry state of one build
+    <home>/g/<agent>/<12 hex>/sources/<agent>/   the definitions that build indexed
+    <home>/g/<agent>/current.json                the only thing a publication changes
+
+Names are short on purpose: Windows limits paths to 260 characters.
 
 A generation goes staging -> validated -> active -> retired. A reader resolves the pointer once per
 event and reads everything from that directory. <home>/index/<agent> and <home>/sources/<agent> stay
@@ -24,7 +26,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 SCHEMA = 1
-GENERATION = re.compile(r"[0-9a-f]{32}")
+GENERATION = re.compile(r"[0-9a-f]{12}")
 # A retired generation may still be open by a reader, or its file paths quoted in a conversation.
 GRACE_SECONDS = 24 * 60 * 60
 LOCK_SECONDS = 600
@@ -52,7 +54,7 @@ def update_pointer(root: Path, generation: str, **history) -> None:
 
 
 def generations_root(home: Path, agent: str) -> Path:
-    return home / "generations" / agent
+    return home / "g" / agent
 
 
 @contextmanager
@@ -148,7 +150,7 @@ def current(home: Path, agent: str, signature: str) -> dict | None:
 @contextmanager
 def staging(home: Path, agent: str):
     """A new private generation directory, removed on exit unless it became the active one."""
-    generation = generations_root(home, agent) / uuid.uuid4().hex
+    generation = generations_root(home, agent) / uuid.uuid4().hex[:12]
     generation.mkdir(mode=0o700)
     try:
         yield generation

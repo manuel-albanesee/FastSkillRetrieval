@@ -72,9 +72,9 @@ def _skills_dir_plugin(root: Path, *, default_enabled: bool = True) -> None:
     _write(root / "commands" / "deploy.md", COMMAND)
 
 
-def test_init_index_discovers_caronte_ecc_with_empty_registry(tmp_path):
-    home = tmp_path / "home"
-    project = tmp_path / "project"
+def test_init_index_discovers_caronte_ecc_with_empty_registry(short_path):
+    home = short_path / "home"
+    project = short_path / "project"
     registry = home / ".claude" / "plugins" / "installed_plugins.json"
     _write(registry, '{"plugins": {}}')
     _write(
@@ -93,7 +93,7 @@ def test_init_index_discovers_caronte_ecc_with_empty_registry(tmp_path):
     assert {item["name"] for item in mapping.values()} == {
         "sql-tuner", "ecc:gradle-helper", "ecc:reviewer", "ecc:deploy",
     }
-    assert {item.display for item in collect("claude", home, tmp_path / "other")} == {"sql-tuner"}
+    assert {item.display for item in collect("claude", home, short_path / "other")} == {"sql-tuner"}
     assert registry.read_text("utf-8") == '{"plugins": {}}'
 
     _write(project / ".claude" / "settings.local.json", '{"enabledPlugins":{"ecc@skills-dir":false}}')

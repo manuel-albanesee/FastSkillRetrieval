@@ -24,7 +24,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import coding_taxonomy, directory_catalog, index_generations
+from . import coding_taxonomy, directory_catalog, index_generations, registry
 from .agent_quality import MAX_LENGTH, QUALITY_VERSION, alias_lines, correct, search_terms
 from .capabilities import parse_definition
 from .learning_agents import COMMANDS, PROFILES
@@ -217,10 +217,19 @@ def collect(agent: str, home: Path, project: Path | None = None) -> list[Source]
     raise ValueError(f"unsupported agent: {agent}")
 
 
-def stage(sources: list[Source], root: Path, progress=None) -> dict[str, dict]:
+def _files_of(folder: Path) -> list[str]:
+    """Relative names of the files a staged copy of ``folder`` holds."""
+    found = (p.relative_to(folder) for p in folder.rglob("*") if p.is_file())
+    return [p.as_posix() for p in found if not _IGNORED(str(folder), p.parts)]
+
+
+def stage(
+    sources: list[Source], root: Path, progress=None, skipped: list | None = None
+) -> dict[str, dict]:
     """Copy every source into <root>/<folder>/ and return folder -> descriptor.
 
-    ``progress(position, total, source)`` is called before each copy, to show what is being read."""
+    ``progress(position, total, source)`` is called before each copy, to show what is being read.
+    A source too long to be copied is left out and added to ``skipped``."""
     if root.exists():
         shutil.rmtree(root)
     root.mkdir(parents=True)
@@ -236,6 +245,11 @@ def stage(sources: list[Source], root: Path, progress=None) -> dict[str, dict]:
             count += 1
             folder = f"{base}--{count}"
         target = root / folder
+        names = _files_of(source.path) if source.kind == "skill" else ["SKILL.md"]
+        if registry.path_too_long(target, names):
+            if skipped is not None:
+                skipped.append({"name": folder, "reason": "path_too_long"})
+            continue
         if source.kind == "skill":
             shutil.copytree(source.path, target, ignore=_IGNORED)
         else:
@@ -349,6 +363,12 @@ def build_registry(
             todo = [i for i in _inventory(store) if i["state"] in ("discovered", "needs_revision")]
             for position, item in enumerate(todo, 1):
                 try:
+                    # One definition that cannot be published must not stop the others.
+                    if registry.snapshot_too_long(
+                        store.state, item["id"], item["source_revision"],
+                        _files_of(root / item["name"]),
+                    ):
+                        raise ValueError("path_too_long")
                     candidate = _candidate(root, item, overrides)
                 except Exception as error:  # noqa: BLE001 - one bad definition must not stop the index
                     skipped.append({"name": item["name"], "reason": str(error)[:80]})
@@ -460,9 +480,10 @@ def _build(
     from . import agent_review
 
     root, state = target / "sources" / agent, target / "index" / agent
-    staged = stage(sources, root, on_stage)
+    uncopied: list[dict] = []
+    staged = stage(sources, root, on_stage, uncopied)
     state.mkdir(parents=True, exist_ok=True)
-    skipped = build_registry(
+    skipped = uncopied + build_registry(
         state, root, log, on_item, agent_review.overrides(agent, env, root), sources_dir(agent, env)
     )
     db = sqlite3.connect(state / "registry.sqlite3")

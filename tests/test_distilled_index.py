@@ -1,17 +1,26 @@
 import hashlib
 import json
+import shutil
 import sqlite3
+import subprocess
+from pathlib import Path
 
 import pytest
 
+from fastskillretrieval import distilled_index
 from fastskillretrieval.agent_index import init_index
 from fastskillretrieval.cli import main
 from fastskillretrieval.distilled_index import build_distilled_index, card_name
 
 
+@pytest.fixture
+def tmp_path(short_path):
+    return short_path  # every test here indexes below <project>/.fsr
+
+
 def write(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8", newline="\n")
     return path
 
 
@@ -80,7 +89,7 @@ def test_distilled_index_validates_receipts_and_leaves_baseline_untouched(tmp_pa
     receipt(project, "stale", "skill", stale, "unwantedstalecue")
     definition(stale, "stale", "Check background rendering of unsaved drafts.")
     card = receipt(project, "tampered", "skill", tampered, "unwantedtamperedcue")
-    card.write_text(card.read_text(encoding="utf-8").replace("tamperedcue", "modifiedcue"))
+    write(card, card.read_text(encoding="utf-8").replace("tamperedcue", "modifiedcue"))
 
     baseline = init_index("claude", home=home, project=project, env=env)
     baseline_dir = global_fsr / "index" / "claude"
@@ -96,7 +105,7 @@ def test_distilled_index_validates_receipts_and_leaves_baseline_untouched(tmp_pa
     root = project / ".fsr" / "experimental-index"
     pointer = json.loads((root / "current.json").read_text())
     assert pointer == {"version": 1, "generation": result["generation"]}
-    generation = root / "generations" / pointer["generation"]
+    generation = root / "g" / pointer["generation"]
     copied_source = generation / "sources" / "claude" / "draft" / "SKILL.md"
     assert copied_source.read_bytes() == source_original
     assert (baseline_dir / "registry.sqlite3").read_bytes() == baseline_data
@@ -178,7 +187,7 @@ def test_compound_generation_copies_model_appends_cues_and_rolls_back(tmp_path, 
     assert "Confirm reconciliation of pending drafts." in passages[0]
     assert "Keywords: draftreconcile." in passages[0]
     root = project / ".fsr" / "experimental-index"
-    generation = root / "generations" / first["generation"]
+    generation = root / "g" / first["generation"]
     index = generation / "index" / "claude"
     with sqlite3.connect(index / "compound.sqlite3") as db:
         intent, aliases = db.execute("SELECT intent,aliases FROM idx WHERE name='draft'").fetchone()
@@ -199,7 +208,7 @@ def test_compound_generation_copies_model_appends_cues_and_rolls_back(tmp_path, 
     monkeypatch.setattr(compound, "build", broken)
     with pytest.raises(RuntimeError, match="model load failed"):
         build_distilled_index(project, home=tmp_path, env=env, model=model)
-    assert len(list((root / "generations").iterdir())) == 2
+    assert len(list((root / "g").iterdir())) == 2
     assert json.loads((root / "current.json").read_text())["generation"] == second["generation"]
 
 
@@ -217,3 +226,54 @@ def test_distilled_cli_builds_only_local_generation(tmp_path, monkeypatch, capsy
     assert output["compound"] is False
     assert not global_fsr.exists()
     assert (project / ".fsr" / "experimental-index" / "current.json").is_file()
+
+
+def test_a_generation_published_by_0_4_2_is_still_current(tmp_path):
+    project = tmp_path / "project"
+    definition(project / ".claude" / "skills" / "draft" / "SKILL.md", "draft")
+    built = build_distilled_index(project, home=tmp_path)
+    root, old = project / ".fsr" / "experimental-index", "a" * 32
+    (root / "generations").mkdir()
+    (root / "g" / built["generation"]).rename(root / "generations" / old)
+    write(root / "current.json", json.dumps({"version": 1, "generation": old}))
+
+    again = build_distilled_index(project, home=tmp_path, if_stale=True)
+
+    assert again["status"] == "current"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is required for the hook")
+@pytest.mark.parametrize(
+    ("folder", "name", "version", "profile"),
+    [
+        ("g", "a" * 12, 1, "distilled"),
+        ("generations", "a" * 32, 1, "distilled"),  # published by 0.4.2
+        ("g", "a" * 12, 2, "base"),
+        ("generations", "a" * 16, 1, "base"),
+        ("generations", None, 1, "base"),
+    ],
+)
+def test_hook_accepts_only_known_distilled_pointers(tmp_path, folder, name, version, profile):
+    project = tmp_path / "project"
+    definition(project / ".claude" / "skills" / "draft" / "SKILL.md", "draft")
+    built = build_distilled_index(project, home=tmp_path)
+    root = project / ".fsr" / "experimental-index"
+    active = root / folder / str(name)
+    active.parent.mkdir(exist_ok=True)
+    (root / "g" / built["generation"]).rename(active)
+    summary = active / "index" / "claude" / "index.json"
+    write(summary, json.dumps({**json.loads(summary.read_text("utf-8")), "generation": name}))
+    write(root / "current.json", json.dumps({"version": version, "generation": name}))
+    script = (
+        "const {resolveIndexProfile} = require(process.argv[1]);"
+        "process.stdout.write(resolveIndexProfile('base', 'claude', {cwd: process.argv[2]},"
+        " {FSR_DISTILLED_INDEX: '1'}).profile);"
+    )
+    resolver = Path(distilled_index.__file__).parent / "assets" / "fsr-index-profile.cjs"
+
+    out = subprocess.run(
+        ["node", "-e", script, str(resolver), str(project)],
+        capture_output=True, text=True, check=True,
+    ).stdout
+
+    assert out == profile
