@@ -497,3 +497,41 @@ test('AC-06 the score cuts stay in force without anyScore', t => {
   assert.deepEqual(search(db, FAINT_ASK), []);
 });
 
+test('by default a translation found all over the catalog is dropped, never on a few rows', t => {
+  // `security` rows plus 300 filler rows; `extra` more rows without it.
+  const matched = (security, extra, opts = {}) => {
+    const rows = [{name: 'sec', text: 'security kubernetes ingress manifest'}];
+    for (let i = 1; i < security; i++) rows.push({name: `s${i}`, text: 'security'});
+    for (let i = 0; i < extra; i++) rows.push({name: `p${i}`, text: 'padding'});
+    const db = openIndex(t, buildIndex(tempHome(t), rows));
+    return search(db, 'sicurezza kubernetes ingress manifest', opts).find(h => h.name === 'sec').matched;
+  };
+  // Up to 20 rows stay whatever their share.
+  assert.equal(matched(20, 0), 4);
+  assert.equal(matched(21, 0), 3);
+  // Above the floor the share decides: 5% of 600 rows is 30.
+  assert.equal(matched(30, 270), 4);
+  assert.equal(matched(31, 269), 3);
+  // A chosen limit has no floor, and 0 turns the filter off.
+  assert.equal(matched(10, 0, {maxDf: '0.01'}), 3);
+  assert.equal(matched(1, 0, {maxDf: '0.001'}), 3);
+  assert.equal(matched(21, 0, {maxDf: '0'}), 4);
+  const saved = {...process.env};
+  t.after(() => { process.env = saved; });
+  process.env.FSR_EXPAND = 'base';
+  assert.equal(matched(21, 0), 4);
+  delete process.env.FSR_EXPAND;
+  process.env.FSR_EXPAND_MAX_DF = '0.5';
+  assert.equal(matched(21, 0), 4);
+  process.env.FSR_EXPAND_MAX_DF = '';
+  assert.equal(matched(21, 0), 4);
+});
+
+test('without a row count no translation is dropped', () => {
+  const db = {prepare: sql => ({
+    all: () => [{id: 'a', name: 'a', kind: 'skill', score: -50}],
+    get: term => (term === '"security"' && !sql.includes('COUNT') ? {} : undefined),
+  })};
+  assert.equal(search(db, 'sicurezza zzqx')[0].matched, 1);
+});
+

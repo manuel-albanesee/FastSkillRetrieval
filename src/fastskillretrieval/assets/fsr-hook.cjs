@@ -9,7 +9,9 @@
 //        FSR_INJECT_LIMIT total bytes of injected context (default 12000, min 1000)
 //        FSR_STRONG_COVERAGE share of request terms a hit must match for its text to be injected (default 0.3)
 //        FSR_STRONG_CAP max request terms counted for that share (default 12)
-//        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows (default off)
+//        FSR_EXPAND_MAX_DF fraction 0-1: drop expanded (translated) terms found in more than that share of indexed rows
+//          (default 0.05, but a term found in up to 20 rows always stays; 0 = off)
+//        FSR_EXPAND = base restores the previous expansion (no default frequency limit)
 //        FSR_INTENT_MODE = enforce (default) | shadow | off (Claude Code)
 //        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
 //        FSR_CODING_TAXONOMY = 1 (default) scopes lexical retrieval; 0 disables it; all also scopes compound retrieval
@@ -108,6 +110,8 @@ function anglicisms(word) {
 }
 const EXPAND_CAP = 24;
 const EXPANDED_WEIGHT = 0.7;
+// A translation found all over the catalog ranks noise. The row floor keeps small catalogs translated.
+const EXPAND_COMMON = { share: 0.05, rows: 20 };
 
 // Request word -> English terms added for it; never duplicates or terms already in the request, EXPAND_CAP in total.
 function expansions(terms, table = EXPAND) {
@@ -154,8 +158,9 @@ const DF_CACHE = new WeakMap();
 function docFreq(db, term) {
   let c = DF_CACHE.get(db);
   if (!c) { c = { total: null, terms: new Map() }; DF_CACHE.set(db, c); }
-  if (c.total === null) c.total = db.prepare('SELECT COUNT(*) AS n FROM capability_fts').get().n;
-  if (!c.terms.has(term)) c.terms.set(term, db.prepare('SELECT COUNT(*) AS n FROM capability_fts WHERE capability_fts MATCH ?').get(quoted(term)).n);
+  // Without a count nothing is common: no term is dropped.
+  if (c.total === null) c.total = db.prepare('SELECT COUNT(*) AS n FROM capability_fts').get()?.n ?? 0;
+  if (!c.terms.has(term)) c.terms.set(term, db.prepare('SELECT COUNT(*) AS n FROM capability_fts WHERE capability_fts MATCH ?').get(quoted(term))?.n ?? 0);
   return { df: c.terms.get(term), total: c.total };
 }
 
@@ -166,11 +171,14 @@ function ftsQuery(db, query, opts) {
   // Coverage stays measured on the request's own words: a word counts 1 if the hit contains it, EXPANDED_WEIGHT
   // if only one of its translations is there (see `expansions`).
   const expanded = expansions(terms, opts.expand || EXPAND);
-  // Optional IDF-like filter: expanded terms present in more than maxDf of the rows are dropped (off by default).
-  const maxDf = Number.parseFloat(opts.maxDf ?? process.env.FSR_EXPAND_MAX_DF ?? '');
+  // IDF-like filter: expanded terms present in more than maxDf of the rows are dropped. A limit set by the
+  // caller applies as it is; the default one has the row floor.
+  const chosen = opts.maxDf ?? process.env.FSR_EXPAND_MAX_DF;
+  const maxDf = Number.parseFloat(chosen ?? (process.env.FSR_EXPAND === 'base' ? '' : EXPAND_COMMON.share));
+  const floor = chosen === undefined ? EXPAND_COMMON.rows : 0;
   if (maxDf > 0) {
     for (const [w, list] of [...expanded]) {
-      const kept = list.filter(e => { const { df, total } = docFreq(db, e); return df <= maxDf * total; });
+      const kept = list.filter(e => { const { df, total } = docFreq(db, e); return df <= Math.max(floor, maxDf * total); });
       if (kept.length) expanded.set(w, kept); else expanded.delete(w);
     }
   }
