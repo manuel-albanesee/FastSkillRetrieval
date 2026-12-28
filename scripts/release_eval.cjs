@@ -34,30 +34,45 @@ function canonical(value) {
   return JSON.stringify(value);
 }
 
+// The bullet rows of the agent descriptions in the delivered text.
+function describedRows(text) {
+  const rows = [];
+  const at = text.indexOf(AGENTS);
+  if (at < 0) return rows;
+  for (const row of text.slice(at + AGENTS.length).split('\n')) {
+    if (!row.startsWith('- ')) break;
+    rows.push(row);
+  }
+  return rows;
+}
+
+// How the name list writes this resource at `position`; undefined when it is not there.
+function labelAt(line, position, name, kind) {
+  return [`${name} (${kind})`, `${name} (${kind}, invoke with the Skill tool)`]
+    .find(item => line.startsWith(item, position)
+      && ['', ', '].includes(line.slice(position + item.length, position + item.length + 2)));
+}
+
+// What came with a listed resource: the state of its body and, for an agent, its description.
+function resourceRow({id, name, kind}, delivery, described) {
+  return {id, kind, body: delivery.bodies.find(b => b.name === id)?.status ?? 'none',
+    described: kind === 'agent' && described.some(row => row.startsWith(`- ${name}: `))};
+}
+
 // The resources whose name really is in the delivered text, in order, with what came with them.
 function visibleResources(text, shown, delivery) {
   if (!text) return [];
   const start = text.indexOf(HEADER);
   if (start < 0) throw new Error('unknown_format');
   const line = text.slice(start + HEADER.length).split('\n')[0];
-  const at = text.indexOf(AGENTS);
-  const described = [];
-  if (at >= 0) {
-    for (const row of text.slice(at + AGENTS.length).split('\n')) {
-      if (!row.startsWith('- ')) break;
-      described.push(row);
-    }
-  }
+  const described = describedRows(text);
   const visible = [];
   let position = 0;
-  for (const {id, name, kind} of shown) {
-    const label = [`${name} (${kind})`, `${name} (${kind}, invoke with the Skill tool)`]
-      .find(item => line.startsWith(item, position)
-        && ['', ', '].includes(line.slice(position + item.length, position + item.length + 2)));
+  for (const resource of shown) {
+    const label = labelAt(line, position, resource.name, resource.kind);
     if (!label) break;
     position += label.length + 2;
-    visible.push({id, kind, body: delivery.bodies.find(b => b.name === id)?.status ?? 'none',
-      described: kind === 'agent' && described.some(row => row.startsWith(`- ${name}: `))});
+    visible.push(resourceRow(resource, delivery, described));
   }
   // Only a truncated context may hide a name; anything else is a format this parser misreads.
   if (!delivery.capped && visible.length !== shown.length) throw new Error('unknown_format');
@@ -89,6 +104,29 @@ function hookEnv(home, extra) {
   return {...env, ...extra, FSR_HOME: home, FSR_LEARNING_MODE: 'off'};
 }
 
+// Why the measured process gave no result, as [error, status]; null when it did.
+function processFailure(child) {
+  if (child.error?.code === 'ETIMEDOUT') return ['timeout', 'timeout'];
+  if (child.status !== 0) return [`exit:${child.status}`];
+  return null;
+}
+
+// What the instrumented call says about the context the measured process delivered.
+function observed(delivered, snapshot, pool) {
+  const byId = new Map(snapshot.candidates.map(hit => [hit.id, hit]));
+  const shown = snapshot.shown_candidates.map(id => byId.get(id));
+  return {
+    visible: visibleResources(delivered, shown, snapshot.delivery),
+    suppression: {suppressed: Boolean(snapshot.intent_filter.applied),
+      decision: snapshot.intent_filter.decision ?? null,
+      reason: snapshot.intent_filter.reason ?? null},
+    candidates: snapshot.candidates.map(({id, kind}) => ({id, kind})),
+    route: snapshot.retrieval_route ?? null,
+    pool,
+    contextBytes: Buffer.byteLength(delivered),
+  };
+}
+
 function evaluateCase(item, {env, timeoutMs = TIMEOUT_MS}) {
   const event = {hook_event_name: 'UserPromptSubmit', prompt: item.prompt, cwd: ROOT};
   const row = {id: item.id, status: 'ok', error: null, visible: [],
@@ -100,8 +138,8 @@ function evaluateCase(item, {env, timeoutMs = TIMEOUT_MS}) {
     {input: JSON.stringify(event), encoding: 'utf8', env, cwd: ROOT, timeout: timeoutMs});
   row.ms = Math.ceil(performance.now() - start);
   row.stderr = Boolean(child.stderr);
-  if (child.error?.code === 'ETIMEDOUT') return fail('timeout', 'timeout');
-  if (child.status !== 0) return fail(`exit:${child.status}`);
+  const failure = processFailure(child);
+  if (failure) return fail(...failure);
   try {
     const delivered = child.stdout.trim()
       ? JSON.parse(child.stdout).hookSpecificOutput?.additionalContext || '' : '';
@@ -109,16 +147,7 @@ function evaluateCase(item, {env, timeoutMs = TIMEOUT_MS}) {
     // The hook swallows its own failures: no snapshot means it failed, not that it abstained.
     if (!snapshot) return fail('no_capture');
     if (delivered !== text) return fail('context_mismatch');
-    const byId = new Map(snapshot.candidates.map(hit => [hit.id, hit]));
-    const shown = snapshot.shown_candidates.map(id => byId.get(id));
-    row.visible = visibleResources(delivered, shown, snapshot.delivery);
-    row.suppression = {suppressed: Boolean(snapshot.intent_filter.applied),
-      decision: snapshot.intent_filter.decision ?? null,
-      reason: snapshot.intent_filter.reason ?? null};
-    row.candidates = snapshot.candidates.map(({id, kind}) => ({id, kind}));
-    row.route = snapshot.retrieval_route ?? null;
-    row.pool = pool;
-    row.contextBytes = Buffer.byteLength(delivered);
+    Object.assign(row, observed(delivered, snapshot, pool));
   } catch (error) {
     return fail(error.message === 'unknown_format' ? 'unknown_format' : 'bad_output');
   }
@@ -139,6 +168,16 @@ function covered(groups, shown, shared) {
   return groups.every((_, index) => assign(index, new Set()));
 }
 
+// The hit or miss of one answered case.
+function score(total, item, ids) {
+  if (item.request === 'single') {
+    if (item.groups[0].includes(ids[0])) total.top1++;
+    if (ids.slice(0, 3).some(id => item.groups[0].includes(id))) total.top3++;
+  } else if (item.request === 'compound') {
+    if (covered(item.groups, new Set(ids), item.allow_shared)) total.complete++;
+  } else if (ids.length) total.false_positives++;
+}
+
 // Integer counts only; release_gate.py recomputes them and rejects any difference.
 function summarize(cases, rows) {
   const summary = {};
@@ -146,26 +185,25 @@ function summarize(cases, rows) {
     const total = summary[item.lang] ??= {cases: 0, single: 0, compound: 0, negative: 0,
       errors: 0, top1: 0, top3: 0, complete: 0, false_positives: 0};
     const ok = rows[i].status === 'ok';
-    const ids = ok ? rows[i].visible.map(v => v.id) : [];
     total.cases++;
     total[item.request]++;
     if (!ok) total.errors++;
-    if (item.request === 'single') {
-      if (item.groups[0].includes(ids[0])) total.top1++;
-      if (ids.slice(0, 3).some(id => item.groups[0].includes(id))) total.top3++;
-    } else if (item.request === 'compound') {
-      if (covered(item.groups, new Set(ids), item.allow_shared)) total.complete++;
-    } else if (ids.length) total.false_positives++;
+    score(total, item, ok ? rows[i].visible.map(v => v.id) : []);
   }
   return summary;
 }
 
-// The checks that must stop a run before it consumes a set (AC-06).
-function rejectCases(document) {
+// What a set must declare before any of its cases is read.
+function rejectSet(document) {
   if (document.version !== 2 || document.kind !== 'cases') throw new Error('not a v2 case set');
   if (document.set.split === 'blind' && document.set.consulted !== false) {
     throw new Error('blind set already consulted');
   }
+}
+
+// The checks that must stop a run before it consumes a set (AC-06).
+function rejectCases(document) {
+  rejectSet(document);
   const ids = new Set(), prompts = new Set(), families = new Map();
   for (const item of document.cases) {
     const prompt = item.prompt.normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ');
