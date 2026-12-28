@@ -14,10 +14,9 @@ def reason(failure: ET.Element) -> list[str]:
     return [f"    | {line}" for line in text.splitlines()[:MESSAGE_LINES]]
 
 
-def problems(root: ET.Element, allowed: list[str], required: list[str]) -> list[str]:
-    result = []
-    executed = []
-    skipped = []
+def case_results(root: ET.Element, allowed: list[str]) -> tuple[list[str], list[str], list[str]]:
+    """(problems, executed test names, skipped test names)."""
+    result, executed, skipped = [], [], []
     for case in root.iter("testcase"):
         name = f"{case.get('classname', '')}.{case.get('name', '')}"
         if case.find("skipped") is not None:
@@ -30,13 +29,25 @@ def problems(root: ET.Element, allowed: list[str], required: list[str]) -> list[
         if failures:
             result.append(f"failed: {name}")
             result.extend(reason(failures[0]))
+    return result, executed, skipped
+
+
+def failing_suites(root: ET.Element) -> list[str]:
+    return [
+        suite.get("name", "")
+        for suite in root.iter("testsuite")
+        if int(suite.get("errors", 0) or 0) or int(suite.get("failures", 0) or 0)
+    ]
+
+
+def problems(root: ET.Element, allowed: list[str], required: list[str]) -> list[str]:
+    result, executed, skipped = case_results(root, allowed)
     if not executed:
         result.append("no test was executed")
     # A collection error can be reported on the suite without any testcase child.
-    for suite in root.iter("testsuite"):
-        if int(suite.get("errors", 0) or 0) or int(suite.get("failures", 0) or 0):
-            if not any(line.startswith("failed:") for line in result):
-                result.append(f"suite reports errors or failures: {suite.get('name', '')}")
+    suites = failing_suites(root)
+    if not any(line.startswith("failed:") for line in result):
+        result += [f"suite reports errors or failures: {name}" for name in suites]
     for part in required:
         if not any(part in name for name in executed) or any(part in name for name in skipped):
             result.append(f"required test not executed: {part}")

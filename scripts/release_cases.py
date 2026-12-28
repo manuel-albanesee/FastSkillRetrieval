@@ -80,6 +80,30 @@ def case_problems(case: dict, split: str) -> list[str]:
     return found
 
 
+def register_case(case: dict, problems: list, ids: set, prompts: set, families: dict) -> None:
+    """Report a repeated id or prompt and remember in which partitions the family appears."""
+    if case["id"] in ids:
+        problems.append(f"{case['id']}: duplicate id")
+    ids.add(case["id"])
+    prompt = normalized(case["prompt"])
+    if prompt in prompts:
+        problems.append(f"{case['id']}: duplicate prompt")
+    prompts.add(prompt)
+    families.setdefault(case["family"], set()).add(case["split"])
+
+
+def check_set(document: dict, problems: list, ids: set, prompts: set, families: dict) -> None:
+    if document["version"] != 2 or document["kind"] != "cases":
+        problems.append("not a version 2 case set")
+        return
+    meta = document["set"]
+    if meta["split"] == "blind" and meta["consulted"] is not False:
+        problems.append(f"{meta['id']}: blind set already consulted")
+    for case in document["cases"]:
+        problems += case_problems(case, meta["split"])
+        register_case(case, problems, ids, prompts, families)
+
+
 def validate(documents: list[dict]) -> list[str]:
     """AC-06 and group coherence over one or more case sets, taken together."""
     problems: list[str] = []
@@ -88,22 +112,7 @@ def validate(documents: list[dict]) -> list[str]:
     families: dict = {}
     for document in documents:
         try:
-            if document["version"] != 2 or document["kind"] != "cases":
-                problems.append("not a version 2 case set")
-                continue
-            meta = document["set"]
-            if meta["split"] == "blind" and meta["consulted"] is not False:
-                problems.append(f"{meta['id']}: blind set already consulted")
-            for case in document["cases"]:
-                problems += case_problems(case, meta["split"])
-                if case["id"] in ids:
-                    problems.append(f"{case['id']}: duplicate id")
-                ids.add(case["id"])
-                prompt = normalized(case["prompt"])
-                if prompt in prompts:
-                    problems.append(f"{case['id']}: duplicate prompt")
-                prompts.add(prompt)
-                families.setdefault(case["family"], set()).add(case["split"])
+            check_set(document, problems, ids, prompts, families)
         except (KeyError, TypeError, AttributeError):
             problems.append("malformed case set")
     problems += [f"{family}: family in several partitions"

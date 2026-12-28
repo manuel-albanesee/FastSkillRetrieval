@@ -130,14 +130,11 @@ def proportion(flags: list) -> dict:
     return {"hits": hits, "n": n, "rate": hits / n if n else None, "ci": wilson(hits, n)}
 
 
-def language_metrics(pairs: list) -> dict:
-    flags: dict = {name: [] for name in METRICS}
+def visible_counts(pairs: list) -> dict:
+    """What the visible resources of every row add up to."""
     bodies = {"full": 0, "partial": 0, "absent": 0}
     off_label = superfluous = described_only = excluded = 0
-    coverage = []
     for case, row in pairs:
-        for name, hit in outcomes(case, row).items():
-            flags[name].append(hit)
         expected = {item for group in case["groups"] for item in group}
         for item in row["visible"]:
             off_label += item["id"] not in expected
@@ -146,22 +143,51 @@ def language_metrics(pairs: list) -> dict:
             if item["body"] in bodies:
                 bodies[item["body"]] += 1
             superfluous += item["body"] in ("full", "partial") and item["id"] not in expected
-        if case["groups"] and row["pool"] is not None:
-            top = set(row["pool"][:20])
-            coverage.append(all(top.intersection(group) for group in case["groups"]))
+    return {"off_label_mean": off_label / len(pairs), "superfluous_bodies": superfluous,
+            "bodies": bodies, "agents_described_only": described_only, "excluded_hits": excluded}
+
+
+def pool_coverage(pairs: list) -> dict | None:
+    """How often the first 20 of the pool hold every group; None unless all positives have one."""
+    coverage = [
+        all(set(row["pool"][:20]).intersection(group) for group in case["groups"])
+        for case, row in pairs
+        if case["groups"] and row["pool"] is not None
+    ]
     positives = sum(bool(case["groups"]) for case, _ in pairs)
+    return proportion(coverage) if coverage and len(coverage) == positives else None
+
+
+def language_metrics(pairs: list) -> dict:
+    flags: dict = {name: [] for name in METRICS}
+    for case, row in pairs:
+        for name, hit in outcomes(case, row).items():
+            flags[name].append(hit)
     result = {name: proportion(values) for name, values in flags.items()}
     result.update(
-        off_label_mean=off_label / len(pairs),
-        superfluous_bodies=superfluous,
-        bodies=bodies,
-        agents_described_only=described_only,
-        excluded_hits=excluded,
+        visible_counts(pairs),
         missing_catalog=sum(bool(case.get("missing")) for case, _ in pairs),
-        coverage20=proportion(coverage) if coverage and len(coverage) == positives else None,
+        coverage20=pool_coverage(pairs),
         latency_ms=latency([row for _, row in pairs]),
     )
     return result
+
+
+def bad_body(item: dict) -> bool:
+    return (item["body"] not in ("full", "partial", "absent", "none")
+            or (item["described"] and item["kind"] != "agent"))
+
+
+def visible_consistent(row: dict) -> bool:
+    """The visible resources are distinct candidates that really reached the context."""
+    visible = row["visible"]
+    ids = [item["id"] for item in visible]
+    known = {candidate["id"] for candidate in row["candidates"]}
+    if len(set(ids)) != len(ids) or not known.issuperset(ids):
+        return False
+    if visible and (row["suppression"]["suppressed"] or not row["contextBytes"]):
+        return False
+    return not any(map(bad_body, visible))
 
 
 def consistent(row: dict) -> bool:
@@ -170,24 +196,13 @@ def consistent(row: dict) -> bool:
         return False
     if any(type(row[key]) is not int or row[key] < 0 for key in ("ms", "contextBytes")):
         return False
-    visible = row["visible"]
-    ids = [item["id"] for item in visible]
-    known = {candidate["id"] for candidate in row["candidates"]}
-    if len(set(ids)) != len(ids) or not known.issuperset(ids):
-        return False
-    if visible and (row["suppression"]["suppressed"] or not row["contextBytes"]):
-        return False
-    if any(item["body"] not in ("full", "partial", "absent", "none")
-           or (item["described"] and item["kind"] != "agent") for item in visible):
+    if not visible_consistent(row):
         return False
     return row["status"] != "ok" or row["error"] is None
 
 
-def report_problems(cases: list, raw: bytes, report: dict) -> list[str]:
-    if report["version"] != 2 or report["kind"] != "report":
-        return ["not a version 2 report"]
+def fingerprint_problems(prints: dict, raw: bytes) -> list[str]:
     problems = []
-    prints = report["meta"]["fingerprints"]
     for name in FINGERPRINTS:
         value = prints.get(name)
         if not isinstance(value, str) or len(value) != 64:
@@ -196,14 +211,27 @@ def report_problems(cases: list, raw: bytes, report: dict) -> list[str]:
         problems.append("cases fingerprint differs from the case file")
     if prints.get("evaluator") != evaluator_digest():
         problems.append("evaluator fingerprint differs from this evaluator")
-    rows = report["rows"]
-    if sorted(row["id"] for row in rows) != sorted(case["id"] for case in cases):
-        problems.append("row ids differ from case ids (missing, duplicate or unknown)")
+    return problems
+
+
+def row_problems(rows: list) -> list[str]:
+    problems = []
     for row in rows:
         if row.get("status") != "ok":
             problems.append(f"row {row['id']}: {row.get('status')}")
         if not consistent(row):
             problems.append(f"row {row['id']} is inconsistent")
+    return problems
+
+
+def report_problems(cases: list, raw: bytes, report: dict) -> list[str]:
+    if report["version"] != 2 or report["kind"] != "report":
+        return ["not a version 2 report"]
+    problems = fingerprint_problems(report["meta"]["fingerprints"], raw)
+    rows = report["rows"]
+    if sorted(row["id"] for row in rows) != sorted(case["id"] for case in cases):
+        problems.append("row ids differ from case ids (missing, duplicate or unknown)")
+    problems += row_problems(rows)
     if report["rows_sha256"] != rows_digest(rows):
         problems.append("rows digest differs from the rows")
     if not problems and report["summary"] != summarize(cases, rows):
@@ -249,6 +277,20 @@ def compare(cases: list, rows: list, baseline: list) -> dict:
     return result
 
 
+def judge_language(lang: str, metrics: dict, failures: list, gaps: list, uncertain: list) -> None:
+    for name, (_, threshold, minimum, higher) in METRICS.items():
+        value = metrics[name]
+        label = f"{lang} {name}"
+        if value["n"] < minimum:
+            gaps.append(label)
+            continue
+        if value["rate"] < threshold if higher else value["rate"] > threshold:
+            failures.append(label)
+        low, high = value["ci"]
+        if low < threshold < high:
+            uncertain.append(label)
+
+
 def judge(metrics: dict, p95: int) -> dict:
     """Thresholds of the final run, separately for each language."""
     failures, gaps, uncertain = [], [], []
@@ -256,17 +298,7 @@ def judge(metrics: dict, p95: int) -> dict:
         if lang not in metrics:
             gaps.append(f"{lang}: no cases")
             continue
-        for name, (_, threshold, minimum, higher) in METRICS.items():
-            value = metrics[lang][name]
-            label = f"{lang} {name}"
-            if value["n"] < minimum:
-                gaps.append(label)
-                continue
-            if value["rate"] < threshold if higher else value["rate"] > threshold:
-                failures.append(label)
-            low, high = value["ci"]
-            if low < threshold < high:
-                uncertain.append(label)
+        judge_language(lang, metrics[lang], failures, gaps, uncertain)
     if p95 > MAX_P95_MS:
         failures.append("latency p95")
     outcome = "failed" if failures else "indeterminate" if gaps else "passed"
