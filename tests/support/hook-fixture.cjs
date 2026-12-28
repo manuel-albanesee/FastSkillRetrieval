@@ -70,4 +70,17 @@ function addFacets(file, facets, digest) {
   db.close();
 }
 
-module.exports = {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill, addFacets};
+// The type table written by init_index; kinds come from the sources.json written by buildIndex.
+function addTypes(file, override = {}) {
+  const sources = JSON.parse(fs.readFileSync(path.join(path.dirname(file), 'sources.json'), 'utf8'));
+  const db = new DatabaseSync(file);
+  db.exec('CREATE TABLE fsr_resource_types (name TEXT PRIMARY KEY, display TEXT NOT NULL,'
+    + ' kind TEXT NOT NULL, origin TEXT NOT NULL) WITHOUT ROWID');
+  const insert = db.prepare('INSERT INTO fsr_resource_types VALUES (?,?,?,?)');
+  for (const [name, entry] of Object.entries(sources)) {
+    insert.run(name, entry.name, override[name] ?? entry.kind, 'user');
+  }
+  db.close();
+}
+
+module.exports = {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill, addFacets, addTypes};

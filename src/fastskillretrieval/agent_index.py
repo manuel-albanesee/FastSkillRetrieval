@@ -380,6 +380,7 @@ def signature(sources: list[Source], extra: str = "", *, coding: bool = False) -
     """Cheap fingerprint of what is installed: kind, name and definition file stat (plus ``extra``)."""
     digest = hashlib.sha256()
     digest.update(f"agent-quality:{QUALITY_VERSION}\n".encode())
+    digest.update(f"resource-types:{coding_taxonomy.RESOURCE_TYPES_VERSION}\n".encode())
     if coding:
         digest.update(f"coding-taxonomy:{coding_taxonomy.VOCABULARY_DIGEST}\n".encode())
     if extra:
@@ -438,6 +439,7 @@ def init_index(
         if agent == "claude":
             with db:
                 coding_taxonomy.index_facets(db, staged)
+        coding_taxonomy.index_resource_types(db, staged)
     finally:
         db.close()
     (state / "sources.json").write_text(json.dumps(staged, ensure_ascii=False), encoding="utf-8")

@@ -156,6 +156,124 @@ function partialFallback(db, prompt, globalHits, search, {isStrong, limit, agent
   return {hits, technology, kind, items};
 }
 
+// ---- Requested resource type ----------------------------------------------------------------------------------
+// A type counts only as the object of a request ("ask the X subagent", "mi serve un comando"), singular, never
+// when it is merely mentioned, explained, quoted, negated or a generic plural.
+// Letters and digits of the lowercased request; narrower than \p{L}, which is slow to compile here.
+const WORD = 'a-z0-9à-öø-ÿ';
+const DETERMINER = "(?:(?:a|an|the|this|that|one|some|another|your|my|our|its|un|uno|una|un['’]|il|lo|la|l['’]|al"
+  + "|alla|all['’]|allo|ad un|a un|quel|quella|quell['’]|questo|quest['’]|qualche)(?:\\s+|(?<=['’])))";
+// Words that end a noun phrase, so that "the output of the command" does not ask for a command.
+const PHRASE_BREAK = 'of|from|in|on|for|to|about|with|without|and|or|but|that|which|how|why|what|whether|does|is|do'
+  + '|a|an|the|output|name|help|error|bug|list|label|word|log|result|di|del|della|dei|delle|degli|da|dal|per|con|su'
+  + '|sul|sulla|e|o|oppure|ma|che|come|perch[eé]|cosa|fa|fanno|un|una|il|lo|la|nome|risultato|problema|spiegazione';
+const modifiers = max => `(?:(?!(?:${PHRASE_BREAK})(?![${WORD}]))[${WORD}.+#-]+\\s+){0,${max}}?`;
+// The noun must not be the first half of another one ("command line", "agent loop").
+const TYPE_NOUN = `(?<noun>sub-?agent[e]?|agent[e]?|skill|command|comando)(?![${WORD}_-])`
+  + '(?!\\s+(?:output|line|names?|list|results?|syntax|history|palette|loop|framework|flags?|options?)\\b)';
+const NOT_ASKING = "(?<!(?:how to|how do i|come si|come|to explain|a cosa|non|don['’]t|do not|not|never|without"
+  + '|senza|evita di) )';
+const VERB = `(?:chiedi|chiedere|delega[${WORD}]*|affida[${WORD}]*|assegna[${WORD}]*|usa|usare|usami|utilizza[${WORD}]*`
+  + `|trova[${WORD}]*|cerco|cerca|cercami|mi serve|ci serve|serve(?= un)|servirebbe|ho bisogno di|vorrei|voglio`
+  + `|suggerisci[${WORD}]*|indicami|consiglia[${WORD}]*|carica|lancia|invoca|seleziona|scegli|dammi|ask|delegate|use`
+  + `|find|load|suggest|recommend|pick|select|invoke|launch|get me|give me|i need|we need|need|i want|looking for`
+  + `|let|(?<=(?:^|[.;:!?,]\\s|please ))have)`;
+const REQUEST_PATTERNS = [
+  `${NOT_ASKING}(?<![${WORD}])${VERB}\\s+(?:(?:me|us)\\s+)?${DETERMINER}${modifiers(3)}${TYPE_NOUN}`,
+  // "delegate the review to a subagent", "affida la verifica a un agente"
+  `${NOT_ASKING}(?<![${WORD}])(?:delega[${WORD}]*|affida[${WORD}]*|assegna[${WORD}]*|delegate|assign|hand)\\s+`
+    + `(?:[${WORD}'’-]+\\s+){1,8}?(?:to|a|ad|al|alla|allo)\\s+${DETERMINER}?${modifiers(3)}${TYPE_NOUN}`,
+  `(?<![${WORD}])(?:which|what|quale|qual(?:\\s+è|['’]è)?|che(?= (?:sub-?agent|agent|skill|comando)))\\s+`
+    + `${DETERMINER}?${modifiers(2)}${TYPE_NOUN}`,
+];
+// A second type joined to the request ("a skill and a command", "use X or a command").
+const JOINED = `(?:(?<![${WORD}])(?:and|or|e|o|oppure)\\s+|,\\s*)${DETERMINER}${modifiers(2)}${TYPE_NOUN}`;
+
+// Same quoted spans as fsr-intent.cjs: a type named inside them is cited, not requested.
+const QUOTED = /```[\s\S]*?```|`[^`\n]*`|«[^»]*»|“[^”]*”|"[^"\n]*"|(?<![\p{L}\p{N}_])'[^'\n]+'(?![\p{L}\p{N}_])/gu;
+
+const typeOf = noun => (noun.includes('agent') ? 'agent' : noun === 'skill' ? 'skill' : 'command');
+
+// 'agent', 'skill' or 'command' when the request asks for exactly one of them, else null.
+function requestedType(prompt) {
+  // Most prompts name no type: leave before compiling the patterns.
+  if (!/agent|skill|comm?and/iu.test(prompt) || clearlyNonOperative(prompt)) return null;
+  const text = prompt.normalize('NFKC').replace(QUOTED, ' literalfragment ').replace(/\s+/gu, ' ').toLowerCase();
+  const matches = source => [...text.matchAll(new RegExp(source, 'gu'))].map(match => typeOf(match.groups.noun));
+  const found = new Set(REQUEST_PATTERNS.flatMap(matches));
+  if (!found.size) return null;
+  for (const type of matches(JOINED)) found.add(type);
+  return found.size === 1 ? [...found][0] : null;
+}
+
+// "go" is the language only next to something technical: the English verb is far more common.
+const GO_TERMS = /(?<![\p{L}\p{N}])(?:goroutines?|golang|gofmt|godoc|go vet|go\.(?:mod|sum|work))(?![\p{L}\p{N}])/iu;
+const GO_AFTER = /(?<![\p{L}\p{N}])(?:modul[eo]|codice|code|package|pacchetto|compiler|compilatore|sub-?agent[e]?|agent[e]?|command|comando|skill|reviewer|project|progetto|service|servizio)\s+(go)(?![\p{L}\p{N}])(?!\s+(?:through|ahead|over|back|on|and|to|into|with|for|straight)\b)/giu;
+// Capitalised and not opening a sentence, where "Go build ..." would be the verb.
+const GO_BEFORE = /(?<!^|[.!?;:]\s*)(?<![\p{L}\p{N}])(Go)\s+(?=(?:modules?|code|package|compile|compiler|build|vet|test|tests|subagent|agent|command|skill|reviewer|project|services?|files?)(?![\p{L}\p{N}]))/gu;
+
+function goContext(text) {
+  return GO_TERMS.test(text) || [...text.matchAll(GO_AFTER)].some(match => match[1] === 'Go')
+    || [...text.matchAll(GO_BEFORE)].length > 0;
+}
+
+function requestTechnologies(prompt) {
+  const found = technologies(words(prompt));
+  if (!found.includes('go') && goContext(prompt)) found.push('go');
+  return found;
+}
+
+const SCOPE_END = /\b(?:not|except|unlike|excluding|non supporta|tranne)\b/iu;
+
+// How well a candidate supports the request, on technology and action: the title counts twice the text.
+function support(name, description, tech, tasks) {
+  const title = words(name.replace(/^(?:agent|cmd)--/, '').split('--')[0].replace(/[-_.]+/g, ' '));
+  const named = technologies(title).concat(title.includes('go') ? ['go'] : []);
+  // A title about another technology is not supported by a shared action.
+  if (tech.length && named.length && !named.some(concept => tech.includes(concept))) return {technology: 0, total: 0};
+  const lead = description.slice(0, 400).split(SCOPE_END)[0];
+  const rank = (wanted, inTitle, inText) => (wanted.some(c => inTitle.includes(c)) ? 2
+    : wanted.some(c => inText.includes(c)) ? 1 : 0);
+  const technology = rank(tech, named,
+    technologies(words(lead)).concat(/\bGo\b/u.test(lead) ? ['go'] : []));
+  const action = rank(tasks, activities(title), activities(words(lead)));
+  return {technology, total: technology + action};
+}
+
+// Candidates of the requested kind ranked among the restricted search and the current selection.
+const TYPED_POOL = 10;
+
+// Puts the best supported resource of the requested type first, in place of the weakest hit of another type.
+// `current` are search hits; returns null when nothing changes. Throws on an index without the type table.
+function selectType(db, prompt, current, search, kindOf) {
+  const kind = requestedType(prompt);
+  if (!kind) return null;
+  // The table and sources.json must agree on a resource before its type is trusted.
+  const typed = new Set(db.prepare('SELECT name FROM fsr_resource_types WHERE kind=?').all(kind)
+    .map(row => row.name).filter(name => kindOf(name) === kind));
+  if (!typed.size) return null;
+  const scoped = search(db, prompt, {eligible: [...typed], limit: TYPED_POOL});
+  const pool = new Map([...current.filter(hit => typed.has(hit.name)), ...scoped].map(hit => [hit.name, hit]));
+  if (!pool.size) return null;
+  const tech = requestTechnologies(prompt), tasks = activities(words(prompt));
+  const text = db.prepare('SELECT description FROM capability_fts WHERE capability_id=?');
+  const evidence = hit => support(hit.name, text.get(hit.id)?.description || '', tech, tasks);
+  const [best] = [...pool.values()]
+    .map(hit => ({hit, ...evidence(hit)}))
+    .filter(item => item.total > 0)
+    .sort((a, b) => b.total - a.total || b.technology - a.technology || a.hit.score - b.hit.score
+      || a.hit.name.localeCompare(b.hit.name));
+  if (!best || !current.length || current[0].name === best.hit.name) return null;
+  // Disagreeing evidence: the first hit covers the technology and the typed one only the action.
+  if (!best.technology && evidence(current[0]).technology) return null;
+  const rest = current.filter(hit => hit.name !== best.hit.name);
+  if (rest.length === current.length) {
+    const other = rest.findLastIndex(hit => !typed.has(hit.name));
+    rest.splice(other < 0 ? rest.length - 1 : other, 1);
+  }
+  return {kind, hits: [best.hit, ...rest]};
+}
+
 function compoundScopes(db, prompt, clauses) {
   if (!safeToScope(prompt)) return {status: 'fallback', reason: 'ambiguous_or_unscoped'};
   return matchScopes(db, clauses.map(({query, kind}) => {
@@ -164,4 +282,4 @@ function compoundScopes(db, prompt, clauses) {
   }));
 }
 
-module.exports = {retrieve, compoundScopes, partialFallback};
+module.exports = {retrieve, compoundScopes, partialFallback, requestedType, requestTechnologies, selectType};

@@ -14,6 +14,8 @@
 //        FSR_DISTILLED_INDEX = 1 opts in to the project-local index (Claude Code)
 //        FSR_CODING_TAXONOMY = 1 (default) scopes lexical retrieval; 0 disables it; all also scopes compound retrieval
 //        FSR_CODING_FALLBACK = names (default), apply (allow bodies), shadow (forecast apply), or off
+//        FSR_TYPE_MODE = apply (default) | shadow (capture records the difference only) | off (selection of 0.4.2)
+//          when the request asks for one resource type, put a supported resource of that type first
 //        FSR_CANDIDATE_MODE = shadow records hypothetical delivery in local learning cases (Claude Code)
 //        FSR_UI = on (default) | off   user-facing banner (SessionStart) and per-prompt notices (systemMessage)
 //        FSR_GATE_WAIT ms (default 2000)   FSR_GATE_LEASE ms (default 60000)
@@ -195,8 +197,9 @@ function search(db, query, opts = {}) {
   if (!request) return [];
   const { terms, expanded, match } = request;
   const run = (only, n) => ranked(db, match, n, { only, eligible: opts.eligible });
+  const slots = opts.limit ?? limit;
   const keep = rows => rows.filter(r => r.score <= threshold && r.score <= rows[0].score * relative);
-  const hits = keep(run(false, limit * 3)).slice(0, limit);
+  const hits = keep(run(false, slots * 3)).slice(0, slots);
   const named = new Set(hits.map(h => h.id));
   const have = hits.filter(h => h.name.startsWith('agent--')).length;
   for (const r of keep(run(true, AGENT_SLOTS * 3)).filter(r => !named.has(r.id)).slice(0, Math.max(0, AGENT_SLOTS - have))) hits.push(r);
@@ -223,15 +226,18 @@ function strong(hit, env = {}) {
     && (hit.weighted ?? hit.matched) / Math.min(hit.terms, cap > 0 ? cap : STRONG.cap) >= need;
 }
 
-function describe(dir, hit) {
+// sources.json of an index: staged folder -> real name and kind; empty when unavailable.
+function readSources(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8')) || {}; }
+  catch { return {}; }
+}
+
+function describe(dir, hit, sources = readSources(dir)) {
   // Staged folders are named agent--<name> / cmd--<name>; sources.json maps them back to the real name.
   const { name: staged, matched, weighted, terms } = hit;
   const coverage = { staged, matched, weighted, terms };
-  try {
-    const map = JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8'));
-    const entry = map[staged];
-    if (entry) return { name: entry.name, kind: entry.kind, ...coverage };
-  } catch { /* fall through */ }
+  const entry = sources[staged];
+  if (entry) return { name: entry.name, kind: entry.kind, ...coverage };
   return { name: staged.replace(/^(?:agent|cmd)--/, ''), kind: hit.kind, ...coverage };
 }
 
@@ -373,7 +379,8 @@ function bodies(home, agent, hits, event, env, options) {
     // Skills are hidden from Claude's own list (see hide_skills.py), so every one is injected here. Frontmatter
     // fields that only Claude Code could enforce are declared in the header instead.
     const runtime = runtimeKeys(raw);
-    if (i >= maxHits || seen.has(hit.name) || !strong(hit, env)) continue;
+    // A reordered selection keeps the body slots of the original one (see selectTyped).
+    if ((hit.bodySlot ?? i) >= maxHits || seen.has(hit.name) || !strong(hit, env)) continue;
     const body = stripFrontmatter(raw);
     if (!body) continue;
     const { text, cut } = clip(body, limit);
@@ -483,7 +490,7 @@ function compoundClauses(prompt) {
   return [];
 }
 
-function compoundHits(db, dir, prompt, env, scoped) {
+function compoundHits(db, dir, prompt, env, scoped, sources) {
   if (!env.FSR_COMPOUND_PYTHON || !fs.existsSync(path.join(dir, 'compound.sqlite3'))) return null;
   const clauses = compoundClauses(prompt);
   if (!clauses.length) return null;
@@ -514,7 +521,7 @@ function compoundHits(db, dir, prompt, env, scoped) {
       if (!row) return null;
       const options = used[i] ? {eligible: [name], canonical: request[i].coding_scope.terms} : {};
       const hit = search(db, clauses[i].query, options).find(h => h.name === name);
-      return describe(dir, hit || {...row, matched: 0, weighted: 0, terms: clauses[i].terms.length});
+      return describe(dir, hit || {...row, matched: 0, weighted: 0, terms: clauses[i].terms.length}, sources());
     });
     if (!hits.every((h, i) => h && h.kind === clauses[i].kind)) return null;
     const taxonomy = plan?.matches ? {
@@ -592,19 +599,39 @@ function shadowDelivery(dataHome, home, agent, hits, event, env, intent, route, 
     });
 }
 
+// Requested-type selection over the lexical result. `raw` are the search hits behind `selected`. Any problem
+// (older index, missing asset) leaves the previous result.
+function selectTyped(db, prompt, raw, selected, sources) {
+  try {
+    const plan = require('./fsr-coding-taxonomy.cjs').selectType(
+      db, prompt, raw, search, name => sources()[name]?.kind);
+    if (!plan) return null;
+    const before = new Map(selected.map((hit, i) => [hit.staged, { ...hit, bodySlot: i }]));
+    // A hit that only this route brings in never gets its text injected.
+    const hits = plan.hits.map(hit => before.get(hit.name)
+      ?? { ...describe(null, hit, sources()), bodyEligible: false });
+    const order = hits.map(hit => hit.staged);
+    return { hits, kind: plan.kind, order, added: order.filter(name => !before.has(name)),
+      removed: [...before.keys()].filter(name => !order.includes(name)) };
+  } catch { return null; }
+}
+
 function run(event, agent, env = process.env, capture) {
   const mode = env.FSR_MODE || 'inject';
   if (mode === 'off' || typeof event.prompt !== 'string') return null;
   const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
   let active = indexProfile(home, agent, event, env);
   let db, dir;
+  // sources.json is read at most once per event and index.
+  const loaded = new Map();
+  const sources = () => loaded.get(dir) ?? loaded.set(dir, readSources(dir)).get(dir);
   function lookup() {
     dir = path.join(active.home, 'index', agent);
     const file = path.join(dir, 'registry.sqlite3');
     const { DatabaseSync } = require('node:sqlite');
     db = new DatabaseSync(file, { readOnly: true });
     const codingMode = agent === 'claude' ? (env.FSR_CODING_TAXONOMY ?? '1') : undefined;
-    const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all');
+    const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all', sources);
     if (compound) return compound;
     let taxonomy;
     if (codingMode === '1' || codingMode === 'all') {
@@ -618,7 +645,7 @@ function run(event, agent, env = process.env, capture) {
     const baseline = hits || search(db, event.prompt);
     const fallbackMode = env.FSR_CODING_FALLBACK ?? 'names';
     const applyFallback = fallbackMode === 'apply' || fallbackMode === 'names';
-    let projected;
+    let projected, projectedRaw;
     if (taxonomy?.reason === 'ambiguous_or_unscoped' && mode === 'inject'
       && (applyFallback || (fallbackMode === 'shadow' && capture))) {
       try {
@@ -628,14 +655,27 @@ function run(event, agent, env = process.env, capture) {
         if (plan) {
           const items = fallbackMode === 'names'
             ? plan.items.map(item => ({...item, bodyEligible: false})) : plan.items;
-          projected = plan.hits.map((hit, i) => ({...describe(dir, hit), bodyEligible: items[i].bodyEligible}));
+          projected = plan.hits.map((hit, i) => ({...describe(dir, hit, sources()),
+            bodyEligible: items[i].bodyEligible}));
+          projectedRaw = plan.hits;
           decision.partial = {mode: fallbackMode, technology: plan.technology, kind: plan.kind, items};
         }
       } catch { /* Older indexes may lack the facet tables. Use ordinary lexical retrieval. */ }
     }
     const apply = projected !== undefined && applyFallback;
-    return {hits: apply ? projected : baseline.map(h => describe(dir, h)),
-      forecast: apply ? undefined : projected, route: 'lexical', taxonomy: taxonomy ? decision : undefined};
+    let selected = apply ? projected : baseline.map(h => describe(dir, h, sources()));
+    const typeMode = env.FSR_TYPE_MODE ?? 'apply';
+    let typing;
+    if (typeMode === 'apply' || (typeMode === 'shadow' && capture)) {
+      const typed = selectTyped(db, event.prompt, apply ? projectedRaw : baseline, selected, sources);
+      if (typed) {
+        const { hits: reordered, ...difference } = typed;
+        typing = { mode: typeMode, ...difference };
+        if (typeMode === 'apply') selected = reordered;
+      }
+    }
+    return {hits: selected, forecast: apply ? undefined : projected, route: 'lexical',
+      taxonomy: taxonomy ? decision : undefined, typing};
   }
   try {
     let result;
@@ -672,6 +712,7 @@ function run(event, agent, env = process.env, capture) {
         delivery: emptyDelivery()
       };
       if (taxonomy) snapshot.coding_taxonomy = taxonomy;
+      if (result.typing) snapshot.type_selection = result.typing;
       if (result.forecast) {
         try {
           const projected = result.forecast;

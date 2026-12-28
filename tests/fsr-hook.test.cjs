@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill, addFacets} = require('./support/hook-fixture.cjs');
+const {ASSETS, PROMPT, tempHome, buildIndex, openIndex, writeSkill, addFacets, addTypes} = require('./support/hook-fixture.cjs');
 const {search, strong, run, renderHits, diagnose} = require(path.join(ASSETS, 'fsr-hook.cjs'));
 
 // Stand-in connection with exact bm25 scores, to probe the cuts on their boundaries.
@@ -312,6 +312,21 @@ test('diagnose reports the relative cut, the pool size and the type scope', t =>
   assert.deepEqual(rows.map(r => [r.id, r.reason]), [['go-review', null], ['other', 'type']]);
 });
 
+test('diagnose draws its cuts where search does', t => {
+  const home = tempHome(t);
+  buildIndex(home, [{name: 'a'}]);
+  const {DatabaseSync} = require('node:sqlite');
+  const original = DatabaseSync.prototype.prepare;
+  // Exact scores: the fourth sits on both the absolute threshold and the relative cut.
+  const rows = [['a', -20], ['b', -19], ['c', -18], ['d', -12]].map(([name, score]) => ({id: name, name, score}));
+  t.mock.method(DatabaseSync.prototype, 'prepare', function prepare(sql) {
+    if (!sql.includes('bm25(capability_fts')) return original.call(this, sql);
+    return {all: (...args) => (sql.includes("'agent--%'") ? [] : rows.slice(0, args.at(-1)))};
+  });
+  assert.deepEqual(diagnose({prompt: PROMPT}, 'claude', {FSR_HOME: home}).map(r => r.reason),
+    [null, null, null, 'position']);
+});
+
 test('diagnose writes nothing and adds no query to the normal path', t => {
   const home = tempHome(t);
   buildIndex(home, [{name: 'k8s-review'}]);
@@ -330,4 +345,131 @@ test('diagnose writes nothing and adds no query to the normal path', t => {
   assert.equal(normal.some(sql => pool.includes(sql)), false);
   // Exactly the queries of the previous release on this path: global and agent rankings, coverage probe.
   assert.equal(normal.filter(sql => sql.includes('bm25(capability_fts')).length, 2);
+});
+
+const TYPED = 'use the command to review the kubernetes ingress manifest staging cluster';
+const WEAKER = `review kubernetes ingress manifest staging cluster ${'padding '.repeat(3)}`;
+
+function typedHome(t, rows, {types = true, override} = {}) {
+  const home = tempHome(t);
+  const file = buildIndex(home, rows);
+  if (types) addTypes(file, override);
+  for (const {name} of rows) writeSkill(home, name, `BODY ${name}`);
+  return home;
+}
+const TYPED_ROWS = [{name: 'aa1'}, {name: 'aa2'}, {name: 'aa3'},
+  {name: 'cmd--ingress-review', kind: 'command', text: WEAKER}];
+
+// The delivered output and what the capture saw.
+function deliver(home, prompt, env = {}) {
+  let snapshot;
+  const out = run({prompt}, 'claude', {FSR_HOME: home, ...env}, value => { snapshot = value; });
+  return {text: out?.hookSpecificOutput.additionalContext ?? '', snapshot, ids: snapshot?.shown_candidates};
+}
+
+test('AC-01 the requested type takes the first place and replaces the weakest other type', t => {
+  const home = typedHome(t, TYPED_ROWS);
+  const applied = deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'});
+  assert.deepEqual(applied.ids, ['cmd--ingress-review', 'aa1', 'aa2']);
+  // The promoted command gets no body; the bodies are the ones of the original selection that remain.
+  assert.equal(applied.text.includes('BODY cmd--ingress-review'), false);
+  assert.ok(applied.text.includes('BODY aa1') && applied.text.includes('BODY aa2'));
+  assert.deepEqual(applied.snapshot.type_selection,
+    {mode: 'apply', kind: 'command', added: ['cmd--ingress-review'], removed: ['aa3'],
+      order: ['cmd--ingress-review', 'aa1', 'aa2']});
+  // AC-03: no more names than before.
+  assert.equal(applied.ids.length, deliver(home, TYPED, {FSR_TYPE_MODE: 'off'}).ids.length);
+  // diagnose tells the replaced candidate apart.
+  const rows = diagnose({prompt: TYPED}, 'claude', {FSR_HOME: home, FSR_TYPE_MODE: 'apply'});
+  assert.equal(rows.find(r => r.id === 'aa3').reason, 'type');
+});
+
+test('a promoted hit that was already selected gets no new body', t => {
+  const home = typedHome(t, [{name: 'aa1'}, {name: 'aa2'},
+    {name: 'cmd--ingress-review', kind: 'command', text: WEAKER}]);
+  const applied = deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'});
+  assert.deepEqual(applied.ids, ['cmd--ingress-review', 'aa1', 'aa2']);
+  assert.equal(applied.text.includes('BODY cmd--ingress-review'), false);
+  assert.ok(applied.text.includes('BODY aa1') && applied.text.includes('BODY aa2'));
+});
+
+test('the original body slot follows its hit down, and an unlisted type row is ignored', t => {
+  const home = typedHome(t, TYPED_ROWS);
+  const one = deliver(home, TYPED, {FSR_TYPE_MODE: 'apply', FSR_BODY_HITS: '1'});
+  assert.deepEqual(one.ids, ['cmd--ingress-review', 'aa1', 'aa2']);
+  assert.ok(one.text.includes('BODY aa1') && !one.text.includes('BODY aa2'));
+  // A row of the table that sources.json does not know does not disable the others.
+  const {DatabaseSync} = require('node:sqlite');
+  const db = new DatabaseSync(path.join(home, 'index', 'claude', 'registry.sqlite3'));
+  db.exec("INSERT INTO fsr_resource_types VALUES ('cmd--ghost', 'ghost', 'command', 'user')");
+  db.close();
+  assert.equal(deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'}).ids[0], 'cmd--ingress-review');
+});
+
+test('technology and action order the typed candidates, title before description', t => {
+  const text = 'kubernetes ingress manifest staging cluster';
+  const home = typedHome(t, [
+    {name: 'cmd--alpha', kind: 'command', text: `${text} review`},
+    {name: 'cmd--ingress-review', kind: 'command', text: `${text} padding padding`},
+    {name: 'cmd--kubernetes-review', kind: 'command', text: `${text} padding padding padding`},
+    {name: 'cmd--helm-review', kind: 'command', text: `${text} review`},
+  ]);
+  assert.equal(deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'}).ids[0], 'cmd--kubernetes-review');
+});
+
+test('a candidate without technology or action evidence keeps the original order', t => {
+  const text = 'kubernetes ingress manifest staging cluster';
+  const home = typedHome(t, [{name: 'aa1', text},
+    {name: 'cmd--notes', kind: 'command', text: 'ingress manifest staging cluster'}]);
+  const applied = deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'});
+  assert.deepEqual(applied.ids, ['aa1', 'cmd--notes']);
+  assert.equal(applied.snapshot.type_selection, undefined);
+});
+
+test('evidence that disagrees keeps the original order: action alone does not beat the technology', t => {
+  const text = 'ingress manifest staging cluster';
+  const home = typedHome(t, [{name: 'kubernetes-checks', text: `kubernetes ${text}`},
+    {name: 'cmd--audit-review', kind: 'command', text}]);
+  const applied = deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'});
+  assert.deepEqual(applied.ids, ['kubernetes-checks', 'cmd--audit-review']);
+  assert.equal(applied.snapshot.type_selection, undefined);
+});
+
+test('AC-04 AC-05 off, shadow, default and old or incoherent indexes', t => {
+  const home = typedHome(t, TYPED_ROWS);
+  const off = deliver(home, TYPED, {FSR_TYPE_MODE: 'off'});
+  // apply is the default.
+  assert.equal(deliver(home, TYPED).text, deliver(home, TYPED, {FSR_TYPE_MODE: 'apply'}).text);
+  assert.deepEqual(off.ids, ['aa1', 'aa2', 'aa3']);
+  assert.equal(off.snapshot.type_selection, undefined);
+  const shadow = deliver(home, TYPED, {FSR_TYPE_MODE: 'shadow'});
+  assert.equal(shadow.text, off.text);
+  assert.deepEqual(shadow.ids, off.ids);
+  assert.equal(shadow.snapshot.type_selection.mode, 'shadow');
+  assert.deepEqual(shadow.snapshot.type_selection.added, ['cmd--ingress-review']);
+  // Without a capture the shadow mode does not even look.
+  const env = mode => ({FSR_HOME: home, FSR_TYPE_MODE: mode});
+  const sqlOf = mode => preparedBy(() => run({prompt: TYPED}, 'claude', env(mode)));
+  assert.deepEqual(sqlOf('shadow'), sqlOf('off'));
+  assert.ok(sqlOf('apply').some(sql => sql.includes('fsr_resource_types')));
+
+  for (const options of [{types: false}, {override: {'cmd--ingress-review': 'skill'}}]) {
+    const old = typedHome(t, TYPED_ROWS, options);
+    const result = deliver(old, TYPED, {FSR_TYPE_MODE: 'apply'});
+    assert.equal(result.text, off.text.replaceAll(home, old));
+    assert.deepEqual(result.ids, off.ids);
+  }
+});
+
+test('sources.json is read once per event', t => {
+  const home = typedHome(t, TYPED_ROWS);
+  const original = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = (file, ...rest) => {
+    if (String(file).endsWith('sources.json')) reads++;
+    return original(file, ...rest);
+  };
+  try { run({prompt: TYPED}, 'claude', {FSR_HOME: home, FSR_TYPE_MODE: 'apply'}); }
+  finally { fs.readFileSync = original; }
+  assert.equal(reads, 1);
 });
