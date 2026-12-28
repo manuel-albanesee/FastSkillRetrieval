@@ -8,7 +8,7 @@ Misure del 28 dicembre 2026 sul ramo `r07`, base `f8183fc`, Linux, Python 3.13, 
 |---|---|---|
 | Qualità reale (N contro L3) | aperto | nessuna sessione né pilota: [R06](r06-pilota.md) |
 | Soglie R02 per lingua, p95, 20% | aperto | vedi la tabella sotto |
-| Catalogo ICM, AC-01–AC-06 | non provato | misure D0–D4 in [R03b](r03b-catalogo.md), catalogo spento; AC-06 (client reale) aperto |
+| Catalogo ICM, AC-01–AC-06 | non provato | misure D0–D4 con 590 schede in [R03b](r03b-catalogo.md): nessun vantaggio, catalogo spento; AC-06 (client reale) aperto |
 | Compatibilità in cartelle temporanee | provato | `tests/test_upgrade_compatibility.py`, Claude e Codex separati; passa anche con Node 22.16, 22.17, 22.18 |
 | Prova con la 0.4.2 estratta da `a7e1d30` | provato | vedi sotto |
 | Claude e Codex reali in profili separati | aperto | nessun client avviato |

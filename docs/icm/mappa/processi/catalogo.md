@@ -6,6 +6,8 @@ Schede di riferimento → lettura e validazione → risoluzione sulle definizion
 
 `dominio/tecnologia/attività|general/skills|agents|commands/nome.tipo.md`. Tecnologia e attività vengono dal vocabolario condiviso (`golang`, non `go`). La scheda ha solo front matter: `schema`, `id`, `mode: reference`, `source {origin, kind, name}`, `aliases {it, en}`, facoltativi `exclude`, `related`, `proposed`. L'identità è origine, tipo e nome, mai la chiave di staging.
 
+Il front matter semplice è letto con libyaml (`CSafeLoader`, se presente); tutto il resto con `SafeLoader`, così l'insieme accettato non cambia.
+
 `CONTEXT.md` di cartella: solo `concept` (cartelle tecnologia e attività), `aliases`, `exclude`, `scope`; la prosa è ignorata. Gli alias si ereditano dalla radice verso la scheda; `exclude` di una cartella o della scheda toglie quelli ereditati.
 
 ## Quale catalogo entra in quale indice
