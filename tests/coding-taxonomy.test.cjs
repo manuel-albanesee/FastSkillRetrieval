@@ -102,7 +102,7 @@ test('go is a technology only with context', () => {
   for (const prompt of [
     'a goroutine never returns', 'go vet complains about the struct', 'the go.mod file is stale',
     'split the Go module in two', 'ask the Go subagent', 'the compiler fails in our Go code',
-    'why is the Go build slow', 'dividi in due il modulo Go',
+    'why is the Go build slow', 'dividi in due il modulo Go', 'GOLANG generics are verbose',
   ]) assert.ok(requestTechnologies(prompt).includes('go'), prompt);
   for (const prompt of [
     'go ahead and refactor the parser', 'go through the list of commands', 'Go build me a landing page',

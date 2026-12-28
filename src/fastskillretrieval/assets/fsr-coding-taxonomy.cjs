@@ -214,8 +214,9 @@ const GO_AFTER = /(?<![\p{L}\p{N}])(?:modul[eo]|codice|code|package|pacchetto|co
 const GO_BEFORE = /(?<!^|[.!?;:]\s*)(?<![\p{L}\p{N}])(Go)\s+(?=(?:modules?|code|package|compile|compiler|build|vet|test|tests|subagent|agent|command|skill|reviewer|project|services?|files?)(?![\p{L}\p{N}]))/gu;
 
 function goContext(text) {
-  return GO_TERMS.test(text) || [...text.matchAll(GO_AFTER)].some(match => match[1] === 'Go')
-    || [...text.matchAll(GO_BEFORE)].length > 0;
+  // Every pattern needs those two letters; without them none has to be compiled.
+  return /go/i.test(text) && (GO_TERMS.test(text) || [...text.matchAll(GO_AFTER)].some(match => match[1] === 'Go')
+    || [...text.matchAll(GO_BEFORE)].length > 0);
 }
 
 function requestTechnologies(prompt) {
