@@ -196,6 +196,20 @@ function ftsQuery(db, query, opts) {
   return { terms, expanded, match };
 }
 
+// Ids of the rows that hold `term`, read once per connection: one query per term instead of one per term and hit.
+const HOLDERS = new WeakMap();
+function holders(db, term) {
+  let byTerm = HOLDERS.get(db);
+  if (!byTerm) HOLDERS.set(db, byTerm = new Map());
+  let ids = byTerm.get(term);
+  if (!ids) {
+    ids = new Set(db.prepare('SELECT capability_id AS id FROM capability_fts WHERE capability_fts MATCH ?')
+      .all(quoted(term)).map(row => row.id));
+    byTerm.set(term, ids);
+  }
+  return ids;
+}
+
 // Enabled rows by BM25 (ties by name), before any cut.
 function ranked(db, match, n, { only, eligible } = {}) {
   return db.prepare(
@@ -220,12 +234,11 @@ function search(db, query, opts = {}) {
   const named = new Set(hits.map(h => h.id));
   const have = hits.filter(h => h.name.startsWith('agent--')).length;
   for (const r of keep(run(true, AGENT_SLOTS * 3)).filter(r => !named.has(r.id)).slice(0, Math.max(0, AGENT_SLOTS - have))) hits.push(r);
-  const probe = db.prepare('SELECT 1 FROM capability_fts WHERE capability_fts MATCH ? AND capability_id = ?');
   for (const hit of hits) {
     let matched = 0, weighted = 0, literal = 0;
     for (const t of terms) {
-      if (probe.get(quoted(t), hit.id)) { matched++; weighted++; literal++; continue; }
-      if ((expanded.get(t) || []).some(e => probe.get(quoted(e), hit.id))) { matched++; weighted += EXPANDED_WEIGHT; }
+      if (holders(db, t).has(hit.id)) { matched++; weighted++; literal++; continue; }
+      if ((expanded.get(t) || []).some(e => holders(db, e).has(hit.id))) { matched++; weighted += EXPANDED_WEIGHT; }
     }
     hit.literal = literal;
     hit.matched = matched;

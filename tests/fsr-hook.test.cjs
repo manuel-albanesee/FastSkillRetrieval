@@ -565,9 +565,26 @@ test('by default a translation found all over the catalog is dropped, never on a
 
 test('without a row count no translation is dropped', () => {
   const db = {prepare: sql => ({
-    all: () => [{id: 'a', name: 'a', kind: 'skill', score: -50}],
-    get: term => (term === '"security"' && !sql.includes('COUNT') ? {} : undefined),
+    all: term => (sql.includes('bm25') ? [{id: 'a', name: 'a', kind: 'skill', score: -50}]
+      : term === '"security"' ? [{id: 'a'}] : []),
+    get: () => undefined,
   })};
   assert.equal(search(db, 'sicurezza zzqx')[0].matched, 1);
+});
+
+test('the rows that hold a term are read once per connection', () => {
+  const read = [];
+  const db = {prepare: sql => ({
+    all: term => {
+      if (sql.includes('bm25')) return ['a', 'b'].map(name => ({id: name, name, kind: 'skill', score: -50}));
+      read.push(term);
+      return term === '"alpha"' ? [{id: 'b'}] : [{id: 'a'}, {id: 'b'}];
+    },
+    get: () => undefined,
+  })};
+  const counts = () => search(db, 'alpha beta').map(hit => [hit.name, hit.matched]);
+  assert.deepEqual(counts(), [['a', 1], ['b', 2]]);
+  assert.deepEqual(counts(), [['a', 1], ['b', 2]]);
+  assert.deepEqual(read, ['"alpha"', '"beta"']);
 });
 
