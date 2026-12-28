@@ -346,16 +346,14 @@ def test_two_repositories_with_their_own_home_stay_apart(short_path, client):
 
 
 @pytest.mark.parametrize("client", CLIENTS)
-def test_shared_home_serves_the_last_indexed_project_known_limit(short_path, client):
-    """OPEN, also in 0.4.2: one base index per client, and the hook does not look at ``cwd``.
-
-    This pins the current behaviour so that the release report cannot claim isolation.
-    """
+def test_shared_home_keeps_projects_apart(short_path, client):
+    """One base index per client: what only project A sees stays out of a session in B."""
     box = Box(short_path)
     first, second = _two_projects(short_path, box, client)
     _init(box, client, project=first)
 
-    assert "BODY-OF-only-in-a" in _hook(box, client, cwd=second), "A leaks into B until rebuilt"
+    assert "only-in-a" not in _hook(box, client, cwd=second)
+    assert "BODY-OF-only-in-a" in _hook(box, client, cwd=first)
 
     _init(box, client, project=second)
     context = _hook(box, client, cwd=second)

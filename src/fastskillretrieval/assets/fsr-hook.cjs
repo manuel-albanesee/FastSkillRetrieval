@@ -210,6 +210,45 @@ function holders(db, term) {
   return ids;
 }
 
+// Names each connection opened by `openIndex` leaves out.
+const HIDDEN = new WeakMap();
+
+// True when `dir` is `root` or below it. `paths` is path.win32 there: it ignores case and accepts both separators.
+function within(root, dir, paths = path) {
+  const rest = paths.relative(root, dir);
+  return rest !== '..' && !rest.startsWith(`..${paths.sep}`) && !paths.isAbsolute(rest);
+}
+
+// Table fsr_project_scope (older indexes have none) lists what only the indexed project may see. All of it is
+// hidden unless `cwd` resolves to a directory inside that project; an unreadable path counts as outside.
+function hiddenFrom(db, cwd) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='fsr_project_scope'").get()) return [];
+  const rows = db.prepare('SELECT name, root FROM fsr_project_scope').all();
+  try {
+    if (path.isAbsolute(cwd) && within(fs.realpathSync.native(rows[0].root), fs.realpathSync.native(cwd))) return [];
+  } catch { /* missing or unreadable */ }
+  return rows.map(row => row.name);
+}
+
+// The only way an event reads an index. The temp view shadows `capabilities` for every query of the
+// connection, so hidden resources are gone before any ranking limit, whatever route asks.
+function openIndex(file, cwd) {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const names = hiddenFrom(db, cwd);
+    if (names.length) {
+      const list = names.map(name => `'${String(name).replaceAll("'", "''")}'`).join(',');
+      db.exec(`CREATE TEMP VIEW capabilities AS SELECT * FROM main.capabilities WHERE name NOT IN (${list})`);
+    }
+    HIDDEN.set(db, new Set(names));
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
 // Enabled rows by BM25 (ties by name), before any cut.
 function ranked(db, match, n, { only, eligible } = {}) {
   return db.prepare(
@@ -488,7 +527,8 @@ function sessionBanner(home, agent, dir, db, env) {
   const kinds = { skill: 0, agent: 0, command: 0 };
   try {
     const map = JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8'));
-    for (const e of Object.values(map)) if (e && e.kind in kinds) kinds[e.kind]++;
+    const hidden = HIDDEN.get(db);
+    for (const [name, e] of Object.entries(map)) if (!hidden.has(name) && e && e.kind in kinds) kinds[e.kind]++;
     const total = db.prepare("SELECT COUNT(*) AS n FROM capabilities WHERE status = 'enabled'").get().n;
     kinds.skill = Math.max(0, total - kinds.agent - kinds.command);
   } catch { /* counts stay 0 */ }
@@ -546,11 +586,13 @@ function compoundHits(db, dir, prompt, env, scoped, sources) {
       try { plan = require('./fsr-coding-taxonomy.cjs').compoundScopes(db, prompt, clauses); }
       catch { plan = {status: 'fallback', reason: 'facets_unavailable'}; }
     }
+    const exclude = [...HIDDEN.get(db)];
     const request = clauses.map((clause, i) => {
       const match = plan?.matches?.[i];
-      return match?.names.length ? {...clause, coding_scope: {
+      const sent = exclude.length ? {...clause, exclude} : clause;
+      return match?.names.length ? {...sent, coding_scope: {
         names: match.names, terms: [...match.technology, match.activity].flatMap(queryTerms),
-      }} : clause;
+      }} : sent;
     });
     const proc = require('node:child_process').spawnSync(env.FSR_COMPOUND_PYTHON,
       ['-I', '-m', 'fastskillretrieval.compound', 'query', dir, '--policy', env.FSR_COMPOUND_POLICY || 'both'],
@@ -725,8 +767,7 @@ function run(event, agent, env = process.env, capture) {
   function lookup() {
     dir = path.join(active.home, 'index', agent);
     const file = path.join(dir, 'registry.sqlite3');
-    const { DatabaseSync } = require('node:sqlite');
-    db = new DatabaseSync(file, { readOnly: true });
+    db = openIndex(file, event.cwd);
     const codingMode = agent === 'claude' ? (env.FSR_CODING_TAXONOMY ?? '1') : undefined;
     const compound = compoundHits(db, dir, event.prompt, env, codingMode === 'all', sources);
     if (compound) return compound;
@@ -878,10 +919,9 @@ function diagnose(event, agent, env = process.env) {
   run({ ...event, session_id: undefined }, agent, { ...env, FSR_MODE: 'inject', FSR_CANDIDATE_MODE: 'off' },
     (value, used) => { snapshot = value; active = used; });
   if (!snapshot) return [];
-  const { DatabaseSync } = require('node:sqlite');
   let db;
   try {
-    db = new DatabaseSync(path.join(active, 'index', agent, 'registry.sqlite3'), { readOnly: true });
+    db = openIndex(path.join(active, 'index', agent, 'registry.sqlite3'), event.cwd);
     const request = ftsQuery(db, event.prompt, {});
     if (!request) return [];
     const pool = ranked(db, request.match, DIAGNOSE_POOL);
@@ -922,8 +962,7 @@ function start(event, agent, env = process.env) {
     let db;
     try {
       if (!fs.existsSync(file)) continue;
-      const { DatabaseSync } = require('node:sqlite');
-      db = new DatabaseSync(file, { readOnly: true });
+      db = openIndex(file, event.cwd);
       // Keep the prefix on its own line so the banner's box stays at column zero.
       const tip = agent === 'claude' && learningEnabled(env.FSR_LEARNING_MODE)
         ? '\n' + learningTip : '';
@@ -965,7 +1004,7 @@ function main() {
       return out;
     };
     try {
-      out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve);
+      out = require('./fsr-learning.cjs').handle(event, learningMode, retrieve, process.env, openIndex);
     } catch (error) {
       // Busy, denied or broken storage never costs the user the retrieval.
       if (!retrieved && (!event.hook_event_name || event.hook_event_name === 'UserPromptSubmit')) retrieve();
@@ -982,4 +1021,4 @@ function main() {
   if (out) process.stdout.write(JSON.stringify(out));
 }
 if (require.main === module) main();
-module.exports = { compoundClauses, queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, describe, renderHits, run, diagnose, start, STRONG, EXPAND };
+module.exports = { compoundClauses, queryTerms, expandTerms, expansions, anglicisms, ANGLO_ROOTS, search, strong, describe, renderHits, run, diagnose, start, within, STRONG, EXPAND };

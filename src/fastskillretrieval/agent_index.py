@@ -32,6 +32,8 @@ from .registry import SCHEMA_VERSION, Registry
 
 AGENTS = ("claude", "codex")
 PREFIX = {"skill": "", "agent": "agent--", "command": "cmd--"}
+# Part of the index signature: bump it when fsr_project_scope changes (--if-stale).
+PROJECT_SCOPE_VERSION = 1
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
 _IGNORED = shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".venv")
 
@@ -217,6 +219,15 @@ def collect(agent: str, home: Path, project: Path | None = None) -> list[Source]
     raise ValueError(f"unsupported agent: {agent}")
 
 
+def project_only(
+    agent: str, home: Path, project: Path | None, sources: list[Source]
+) -> set[Source]:
+    """The sources that are collected only because of ``project``: no other directory may see them.
+
+    A difference, so that a project which disables or overrides a user plugin is covered too."""
+    return set(sources) - set(collect(agent, home)) if project else set()
+
+
 def _files_of(folder: Path) -> list[str]:
     """Relative names of the files a staged copy of ``folder`` holds."""
     found = (p.relative_to(folder) for p in folder.rglob("*") if p.is_file())
@@ -224,7 +235,8 @@ def _files_of(folder: Path) -> list[str]:
 
 
 def stage(
-    sources: list[Source], root: Path, progress=None, skipped: list | None = None
+    sources: list[Source], root: Path, progress=None, skipped: list | None = None,
+    private: set[Source] = frozenset(),
 ) -> dict[str, dict]:
     """Copy every source into <root>/<folder>/ and return folder -> descriptor.
 
@@ -256,7 +268,18 @@ def stage(
             target.mkdir()
             shutil.copy2(source.path, target / "SKILL.md")
         staged[folder] = {"kind": source.kind, "name": source.display, "origin": source.origin}
+        if source in private:
+            staged[folder]["project_only"] = True
     return staged
+
+
+def index_project_scope(db: sqlite3.Connection, project: str, staged: dict[str, dict]) -> None:
+    """Record what only ``project`` (a real path) may see; the hook hides it elsewhere."""
+    rows = [(folder, project) for folder, entry in staged.items() if entry.get("project_only")]
+    if rows:
+        with db:
+            db.execute("CREATE TABLE fsr_project_scope (name TEXT PRIMARY KEY, root TEXT NOT NULL)")
+            db.executemany("INSERT INTO fsr_project_scope VALUES (?, ?)", rows)
 
 
 def focus(folder: str) -> str:
@@ -402,12 +425,14 @@ def build_registry(
 
 
 def signature(
-    sources: list[Source], extra: str = "", *, coding: bool = False, catalog: str = ""
+    sources: list[Source], extra: str = "", *, coding: bool = False, catalog: str = "",
+    scope: str = "",
 ) -> str:
     """Cheap fingerprint of what is installed: kind, name and definition file stat (plus ``extra``)."""
     digest = hashlib.sha256()
     digest.update(f"agent-quality:{QUALITY_VERSION}\n".encode())
     digest.update(f"resource-types:{coding_taxonomy.RESOURCE_TYPES_VERSION}\n".encode())
+    digest.update(f"project-scope:{PROJECT_SCOPE_VERSION}:{scope}\n".encode())
     if coding:
         digest.update(f"coding-taxonomy:{coding_taxonomy.VOCABULARY_DIGEST}\n".encode())
     if extra:
@@ -453,8 +478,12 @@ def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, 
     from . import agent_review  # late: agent_review imports this module
 
     catalog = directory_catalog.for_index(home, project, data, env)
+    private = project_only(agent, home, project, sources)
+    # The root and the private set: a copy of the project elsewhere must not look up to date.
+    root = os.path.realpath(project) if private else ""
     fingerprint = signature(
-        sources, agent_review.digest(agent, env), coding=agent == "claude", catalog=catalog.digest
+        sources, agent_review.digest(agent, env), coding=agent == "claude", catalog=catalog.digest,
+        scope="\n".join([root, *sorted(f"{s.kind}|{s.display}|{s.origin}" for s in private)]),
     )
     if atomic and if_stale:
         unchanged = index_generations.current(data, agent, fingerprint)
@@ -466,7 +495,7 @@ def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, 
     with index_generations.staging(data, agent) if atomic else nullcontext(data) as target:
         stamp = {"generation": target.name} if atomic else {}
         summary = _build(agent, sources, target, fingerprint, env, log, on_stage, on_item,
-                         started, stamp, catalog)
+                         started, stamp, catalog, (root, private))
         if atomic:
             index_generations.publish(data, agent, target)
             summary.update(index_generations.mirror(data, agent, target))
@@ -474,14 +503,16 @@ def _publish_index(agent, home, project, env, log, if_stale, on_stage, on_item, 
 
 
 def _build(
-    agent, sources, target, fingerprint, env, log, on_stage, on_item, started, stamp, catalog
+    agent, sources, target, fingerprint, env, log, on_stage, on_item, started, stamp, catalog,
+    scope,
 ) -> dict:
     """Stage and index ``sources`` inside ``target``, a home nobody is reading yet."""
     from . import agent_review
 
     root, state = target / "sources" / agent, target / "index" / agent
     uncopied: list[dict] = []
-    staged = stage(sources, root, on_stage, uncopied)
+    project, private = scope
+    staged = stage(sources, root, on_stage, uncopied, private)
     state.mkdir(parents=True, exist_ok=True)
     skipped = uncopied + build_registry(
         state, root, log, on_item, agent_review.overrides(agent, env, root), sources_dir(agent, env)
@@ -493,6 +524,7 @@ def _build(
             with db:
                 coding_taxonomy.index_facets(db, staged)
         coding_taxonomy.index_resource_types(db, staged)
+        index_project_scope(db, project, staged)
         compiled = directory_catalog.compile_index(db, catalog, staged)
     finally:
         db.close()

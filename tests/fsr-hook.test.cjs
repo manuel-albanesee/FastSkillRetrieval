@@ -588,3 +588,21 @@ test('the rows that hold a term are read once per connection', () => {
   assert.deepEqual(read, ['"alpha"', '"beta"']);
 });
 
+
+test('a directory is inside the indexed project only by whole path segments', () => {
+  const {within} = require('../src/fastskillretrieval/assets/fsr-hook.cjs');
+  const posix = require('node:path').posix, win32 = require('node:path').win32;
+  for (const dir of ['/a/proj', '/a/proj/', '/a/proj/sub/deep', '/a/proj/..hidden']) {
+    assert.equal(within('/a/proj', dir, posix), true, dir);
+  }
+  for (const dir of ['/a', '/a/proj2', '/a/Proj', '/a/proj/../other', '/b/a/proj']) {
+    assert.equal(within('/a/proj', dir, posix), false, dir);
+  }
+  // Windows: no case, either separator; another drive or share is outside.
+  for (const dir of ['c:\\a\\PROJ', 'C:/A/Proj/Sub', 'C:\\a\\proj\\']) {
+    assert.equal(within('C:\\a\\proj', dir, win32), true, dir);
+  }
+  for (const dir of ['C:\\a\\proj2', 'D:\\a\\proj', '\\\\server\\share\\a\\proj', 'C:\\a']) {
+    assert.equal(within('C:\\a\\proj', dir, win32), false, dir);
+  }
+});

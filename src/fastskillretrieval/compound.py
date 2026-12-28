@@ -248,13 +248,17 @@ class Router:
 
     def _rank(self, clause, scores, allowed=None):
         scoped = allowed is not None
+        excluded = set(clause.get("exclude", ()))  # resources of another project
+        if scoped:
+            allowed = allowed - excluded
         extra = clause["coding_scope"]["terms"] if scoped else []
         terms = [term for term in [*clause["terms"], *extra] if term not in FILLER]
         match = " OR ".join('"' + term.replace('"', '""') + '"' for term in dict.fromkeys(terms))
-        restriction = " AND name IN (SELECT value FROM json_each(?))" if scoped else ""
-        params = (match, clause["kind"], json.dumps(sorted(allowed))) if scoped else (
-            match, clause["kind"],
-        )
+        restriction = " AND name NOT IN (SELECT value FROM json_each(?))"
+        params = [match, clause["kind"], json.dumps(sorted(excluded))]
+        if scoped:
+            restriction += " AND name IN (SELECT value FROM json_each(?))"
+            params.append(json.dumps(sorted(allowed)))
         lex = list(self.db.execute(
             "SELECT name,-bm25(idx,0,0,8,4,4,7,1,2) AS s FROM idx "
             f"WHERE idx MATCH ? AND kind=?{restriction} ORDER BY s DESC,name LIMIT 35", params,
@@ -264,9 +268,10 @@ class Router:
             ordered = np.argsort(-scores[indices], kind="stable")[:35]
             dense = [self.names[indices[i]] for i in ordered]
         else:
+            order = np.argsort(-scores, kind="stable")
             dense = [
                 self.names[i]
-                for i in np.argsort(-scores, kind="stable")[:35]
+                for i in [i for i in order if self.names[i] not in excluded][:35]
                 if self.cards[self.names[i]][0] == clause["kind"]
             ]
         return clause, lex, dense

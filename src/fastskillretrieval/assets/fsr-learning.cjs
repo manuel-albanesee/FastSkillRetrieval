@@ -100,7 +100,8 @@ function prune(db, env) {
   }
 }
 
-function handle(event, mode, retrieve, env = process.env) {
+// `openIndex` is the hook's: it hides what another project's index must not show in `event.cwd`.
+function handle(event, mode, retrieve, env, openIndex) {
   const name = event.hook_event_name || 'UserPromptSubmit';
   const sid = event.session_id;
   if (!filled(sid) || (mode !== 'collect' && !Object.hasOwn(profiles, mode))) return name === 'UserPromptSubmit' ? retrieve() : null;
@@ -131,7 +132,7 @@ function handle(event, mode, retrieve, env = process.env) {
       try { catalogHome = require('./fsr-index-profile.cjs').resolveIndexProfile(home, 'claude', event, env).home; }
       catch { /* Older installs retain the base catalogue. */ }
     }
-    const pipeline = workflow(db, sid, catalogHome, file => new DatabaseSync(file, {readOnly: true}));
+    const pipeline = workflow(db, sid, catalogHome, file => openIndex(file, event.cwd));
     function nextStep() {
       const current = pipeline.active();
       const stage = pipeline.dispatch();
