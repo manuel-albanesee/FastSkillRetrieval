@@ -776,3 +776,54 @@ def test_shipped_catalog_is_valid_and_complete():
         assert front["aliases"]["it"] and front["aliases"]["en"]
         technology = [row[1] for row in card.facts if row[0] == "technology"]
         assert len(technology) == (card.path.split("/")[1] != dc.GENERAL)
+
+
+# Plain documents, then ones libyaml and the Python parser read differently or both refuse.
+_YAML_INPUTS = (
+    "a: b",
+    "source: {origin: 'plugin:ecc', kind: skill}\naliases:\n  it: [compilazione Go]\n  en:\n  - x",
+    "a: yes\nb: 2001-01-01\nb: 0x1f",
+    "a: 2001-13-01",
+    "a: [b",
+    "a: 'x' y",
+    "a:\tb",
+    "a: b\t",
+    "a: [b,\tc]",
+    "a: 'x'\t# c",
+    "%YAML 1.3\n--- {a: b}",
+    "%FOO\n--- a",
+    "[a?b]",
+    "[b:]",
+    "!",
+    'a: "\\ud800"',
+    "a: !!python/name:os.system",
+    "a: &x [*x]",
+    "- " * 4000 + "a",
+    "[" * 4000 + "]" * 4000,
+)
+
+
+def _outcome(read, *args, **kwargs):
+    try:
+        return repr(read(*args, **kwargs))
+    except Exception:  # noqa: BLE001 - only accepted or rejected matters
+        return "rejected"
+
+
+@pytest.mark.parametrize("c_loader", [True, False])
+def test_front_matter_accepts_exactly_what_the_python_parser_accepts(monkeypatch, c_loader):
+    if not c_loader:
+        monkeypatch.setattr(dc, "_C_LOADER", None)
+
+    for text in _YAML_INPUTS:
+        raw = f"---\n{text}\n---\n".encode()
+        expected = _outcome(yaml.load, text, Loader=yaml.SafeLoader)
+        expected = "{}" if expected == "None" else expected  # an empty block is an empty mapping
+        assert _outcome(dc._front, raw) == expected, text[:40]
+
+
+@pytest.mark.skipif(not yaml.__with_libyaml__, reason="PyYAML built without libyaml")
+def test_plain_cards_are_read_by_libyaml():
+    assert dc._loader(_card().split("---\n")[1]) is yaml.CSafeLoader
+    assert dc._loader("a:\tb") is yaml.SafeLoader
+

@@ -38,6 +38,11 @@ _NAME = re.compile(r"(?!.*\.\.)[A-Za-z0-9._-]+(?::[A-Za-z0-9._-]+)*")
 _CARD_REQUIRED = {"schema", "id", "mode", "source", "aliases"}
 _CARD_FIELDS = _CARD_REQUIRED | {"exclude", "related", "proposed"}
 _CONTRACT_FIELDS = {"concept", "aliases", "exclude", "scope"}
+# libyaml reads ten times faster but does not accept the same documents (tabs, directives, tags,
+# escapes, "?" keys, deep nesting): it gets only the plain subset on which the two parsers agree.
+_C_LOADER = getattr(yaml, "CSafeLoader", None)
+_PLAIN = re.compile(r"""(?:[\w \n\-.,\[\]{}'"+#/]|:(?![^ \n\w]))*""")
+_NESTED_DASHES = re.compile(r"- +-(?![^ \n])")
 
 
 class _Rejected(ValueError):
@@ -109,6 +114,16 @@ def for_index(home: Path, project: Path | None, data_home: Path, env=None) -> Ca
 # --- reading ------------------------------------------------------------------------------
 
 
+def _loader(text: str):
+    plain = (
+        len(text) <= MAX_BYTES
+        and _PLAIN.fullmatch(text)
+        and text.count("[") + text.count("{") <= 64
+        and not _NESTED_DASHES.search(text)
+    )
+    return (_C_LOADER if plain else None) or yaml.SafeLoader
+
+
 def _front(raw: bytes):
     """The YAML front matter, or None when the file has none."""
     try:
@@ -116,7 +131,8 @@ def _front(raw: bytes):
         if not lines or lines[0].rstrip() != "---":
             return None
         end = next(i for i, line in enumerate(lines[1:], 1) if line.rstrip() == "---")
-        value = yaml.safe_load("\n".join(lines[1:end]))
+        text = "\n".join(lines[1:end])
+        value = yaml.load(text, Loader=_loader(text))  # noqa: S506 - both loaders are safe ones
     except Exception as error:  # noqa: BLE001 - explicit YAML tags raise any type
         raise _Rejected("invalid_front_matter") from error
     return {} if value is None else value
