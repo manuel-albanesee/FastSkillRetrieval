@@ -752,7 +752,7 @@ function run(event, agent, env = process.env, capture) {
         } catch { /* Optional forecasts cannot interrupt the real delivery. */ }
       }
     }
-    if (!shown.length) capture?.(snapshot);
+    if (!shown.length) capture?.(snapshot, active.home);
     if (mode === 'suggest') {
       // Miss log: only requests that found nothing, and only their search terms (never the prompt text).
       if (!hits.length) {
@@ -765,7 +765,7 @@ function run(event, agent, env = process.env, capture) {
     if (!shown.length) return null;
     const audit = snapshot ? info => { snapshot.delivery = info; } : undefined;
     const out = renderHits(active.home, agent, shown, event, env, audit, {stateHome: home, safeSources});
-    capture?.({...snapshot, injected_context: out.hookSpecificOutput.additionalContext});
+    capture?.({...snapshot, injected_context: out.hookSpecificOutput.additionalContext}, active.home);
     return out;
   } catch { return null; } finally { try { db?.close(); } catch { /* ignore */ } }
 }
@@ -776,13 +776,11 @@ const DIAGNOSE_POOL = 20;
 // Benchmark diagnostics, never reached from run/main: the best candidates by BM25 before any cut, each with the
 // first reason it was not delivered (threshold, relative, position, type, suppressed) or null. Writes nothing.
 function diagnose(event, agent, env = process.env) {
-  let snapshot;
+  let snapshot, active;
   // No session id and suggest/candidate modes off: the replay renders but never records anything.
   run({ ...event, session_id: undefined }, agent, { ...env, FSR_MODE: 'inject', FSR_CANDIDATE_MODE: 'off' },
-    value => { snapshot = value; });
+    (value, used) => { snapshot = value; active = used; });
   if (!snapshot) return [];
-  const home = env.FSR_HOME || path.join(os.homedir(), '.fsr');
-  const active = snapshot.index_profile === 'base' ? home : indexProfile(home, agent, event, env).home;
   const { DatabaseSync } = require('node:sqlite');
   let db;
   try {

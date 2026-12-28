@@ -23,6 +23,8 @@ CLAUDE_HOOK_ASSETS = (
     "fsr-index-profile.cjs", "fsr-candidate-shadow.cjs",
     "fsr-coding-taxonomy.cjs", "fsr-coding-vocabulary.json",
 )
+# Also used by the Codex hook (it finds the published index generation): kept while either is.
+SHARED_HOOK_ASSETS = ("fsr-index-profile.cjs",)
 # Claude Code mod that shrinks the agent listing to the built-in agents (the prompt hook names the relevant
 # others). Loaded through CLAUDE_CODE_PLUGIN_DIRS in the `env` block of ~/.claude/settings.json.
 LISTING_MOD = "fsr-agent-listing"
@@ -182,6 +184,8 @@ def install(agent: str, home: Path | None = None, env=None, python: str | None =
     hook = fsr_home(env) / "hooks" / MARKER
     hook.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ASSETS / MARKER, hook)
+    for asset in SHARED_HOOK_ASSETS:
+        shutil.copy2(ASSETS / asset, hook.parent / asset)
 
     config = _load(config_file)
     entries = [entry for entry in _entries(config) if not _ours(entry)]
@@ -264,11 +268,12 @@ def uninstall(agent: str, home: Path | None = None, env=None) -> dict:
     if agent == "claude":
         learning_agents.commands(home, remove=True)
         learning_agents.profiles(home, remove=True)
-        for asset in CLAUDE_HOOK_ASSETS:
+        for asset in set(CLAUDE_HOOK_ASSETS) - set(SHARED_HOOK_ASSETS):
             (fsr_home(env) / "hooks" / asset).unlink(missing_ok=True)
     other_settings, _ = _targets("claude" if agent == "codex" else "codex", home)
     if not any(_ours(entry) for entry in _entries(_load(other_settings))):
-        (fsr_home(env) / "hooks" / MARKER).unlink(missing_ok=True)
+        for asset in (MARKER, *SHARED_HOOK_ASSETS):
+            (fsr_home(env) / "hooks" / asset).unlink(missing_ok=True)
     (fsr_home(env) / f"installed-{agent}").unlink(missing_ok=True)
     if agent == "claude":  # the listing mod belongs to Claude Code only
         shutil.rmtree(fsr_home(env) / "mods" / LISTING_MOD, ignore_errors=True)

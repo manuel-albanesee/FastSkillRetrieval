@@ -183,9 +183,35 @@ def validate(generation: Path, agent: str) -> None:
         )
 
 
+def _sync_path(path: Path, flags: int) -> None:
+    try:
+        descriptor = os.open(path, flags)
+    except PermissionError:
+        if os.name != "nt":
+            raise
+        return  # a read-only copy cannot be flushed on Windows
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def sync(generation: Path) -> None:
+    """Put a staged generation on disk, so a power cut cannot leave the pointer ahead of it."""
+    writable = os.O_RDWR if os.name == "nt" else os.O_RDONLY  # Windows flushes write handles only
+    for folder, _, files in os.walk(generation):
+        for name in files:
+            _sync_path(Path(folder, name), writable)
+        if os.name != "nt":  # directory entries too; Windows cannot open a directory
+            _sync_path(Path(folder), os.O_RDONLY)
+    if os.name != "nt":
+        _sync_path(generation.parent, os.O_RDONLY)
+
+
 def publish(home: Path, agent: str, generation: Path) -> None:
-    """validated -> active: check the staged generation, then replace only the pointer."""
+    """validated -> active: check and flush the staged generation, then replace only the pointer."""
     validate(generation, agent)
+    sync(generation)
     _activate(home, agent, generation.name)
 
 

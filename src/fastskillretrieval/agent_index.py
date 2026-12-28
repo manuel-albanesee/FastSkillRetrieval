@@ -331,13 +331,14 @@ def _inventory(store: Registry) -> list[dict]:
 
 
 def build_registry(
-    state: Path, root: Path, log=lambda message: None, progress=None, overrides: dict | None = None
+    state: Path, root: Path, log=lambda message: None, progress=None, overrides: dict | None = None,
+    identity_root: Path | None = None,
 ) -> list[dict]:
     """Discover, submit and publish every staged folder. Returns the skipped items.
 
     ``progress(position, total, item, outcome)`` is called per definition; outcome is ok or skipped."""
     skipped: list[dict] = []
-    store = Registry(state, root)
+    store = Registry(state, root, identity_root=identity_root)
     try:
         cursor = None
         for round_number in range(200):
@@ -454,7 +455,9 @@ def _build(
     root, state = target / "sources" / agent, target / "index" / agent
     staged = stage(sources, root, on_stage)
     state.mkdir(parents=True, exist_ok=True)
-    skipped = build_registry(state, root, log, on_item, agent_review.overrides(agent, env, root))
+    skipped = build_registry(
+        state, root, log, on_item, agent_review.overrides(agent, env, root), sources_dir(agent, env)
+    )
     db = sqlite3.connect(state / "registry.sqlite3")
     try:
         published = db.execute("SELECT COUNT(*) FROM capability_fts").fetchone()[0]

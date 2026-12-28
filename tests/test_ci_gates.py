@@ -153,6 +153,8 @@ def test_workflow_is_read_only():
     data = workflow()
     # PyYAML reads the bare `on` key as the boolean True.
     assert set(data[True]) == {"push", "pull_request"}
+    # A branch with an open pull request runs once, not once per event.
+    assert data[True]["push"] == {"branches": ["main"]}
     assert data["permissions"] == {"contents": "read"}
     assert data["concurrency"]["group"]
     for job in data["jobs"].values():

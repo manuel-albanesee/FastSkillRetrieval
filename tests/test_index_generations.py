@@ -17,6 +17,7 @@ import pytest
 from fastskillretrieval import agent_index, agent_review, cli, compound, index_generations
 from fastskillretrieval.agent_index import index_dir, init_index, sources_dir
 from fastskillretrieval.distilled_index import build_distilled_index
+from fastskillretrieval.registry import Registry
 
 
 def _skill(home: Path, name: str, version: str) -> None:
@@ -871,3 +872,119 @@ def test_distilled_build_writes_one_copy_and_no_pointer_of_its_own(tmp_path):
     target = project / ".fsr" / "experimental-index" / "generations" / summary["generation"]
     assert not (target / "generations").exists()
     assert (target / "index" / "claude" / "registry.sqlite3").is_file()
+
+
+# ---- corrections: stable identities, durability, diagnostics ---------------------------------
+
+
+def _identities(index: Path) -> dict[str, tuple[str, str]]:
+    db = sqlite3.connect(index / "registry.sqlite3")
+    try:
+        return {
+            name: (identity, scope)
+            for name, identity, scope in db.execute("SELECT name,id,scope FROM capabilities")
+        }
+    finally:
+        db.close()
+
+
+def test_capability_ids_stay_the_same_across_generations(tmp_path):
+    home, env, _ = _corpus(tmp_path, fillers=2)
+    first = _identities(index_generations.data_home(_data(env), "claude") / "index" / "claude")
+    second_summary = init_index("claude", home=home, env=env)
+    second = index_generations.data_home(_data(env), "claude")
+    assert second.name == second_summary["generation"]
+    assert _identities(second / "index" / "claude") == first
+
+
+def test_registry_opens_the_legacy_copy(tmp_path):
+    _, env, _ = _corpus(tmp_path, fillers=2)
+    store = Registry(index_dir("claude", env), sources_dir("claude", env))
+    try:
+        found = store.call("inventory", "s", offset=0, limit=20)
+    finally:
+        store.close()
+    assert found["status"] == "ok" and found["total"] == 3
+
+
+def test_definitions_are_on_disk_before_the_pointer_moves(tmp_path, monkeypatch):
+    home, env = _setup(tmp_path)
+    events = []
+    real_sync, real_pointer = os.fsync, index_generations.update_pointer
+
+    def sync(descriptor):
+        info = os.fstat(descriptor)
+        events.append((info.st_dev, info.st_ino))
+        real_sync(descriptor)
+
+    def pointer(*args, **kwargs):
+        events.append("pointer")
+        real_pointer(*args, **kwargs)
+
+    monkeypatch.setattr(os, "fsync", sync)
+    monkeypatch.setattr(index_generations, "update_pointer", pointer)
+    summary = init_index("claude", home=home, env=env)
+    generation = index_generations.generations_root(_data(env), "claude") / summary["generation"]
+    index = generation / "index" / "claude"
+    needed = [index / name for name in ("registry.sqlite3", "sources.json", "index.json")]
+    needed.append(generation / "sources" / "claude" / "ingress-review" / "SKILL.md")
+    if os.name != "nt":  # the directory entries too
+        needed += [index, generation, generation.parent]
+    before = set(events[: events.index("pointer")])
+    for file in needed:
+        info = file.stat()
+        assert (info.st_dev, info.st_ino) in before, file
+
+
+def test_failed_sync_leaves_the_previous_generation_active(tmp_path, monkeypatch):
+    home, env = _setup(tmp_path)
+    before = _active(env)
+
+    def full(descriptor):
+        raise OSError(errno.ENOSPC, "no space left")
+
+    monkeypatch.setattr(os, "fsync", full)
+    with pytest.raises(OSError, match="no space"):
+        init_index("claude", home=home, env=env)
+    assert _active(env) == before
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows skips read-only copies")
+def test_a_file_that_cannot_be_opened_for_sync_stops_the_publication(tmp_path, monkeypatch):
+    home, env = _setup(tmp_path)
+    before = _active(env)
+    real = index_generations.sync
+
+    def denied(generation):
+        def refuse(*args, **kwargs):
+            raise PermissionError(errno.EACCES, "denied")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "open", refuse)
+            real(generation)
+
+    monkeypatch.setattr(index_generations, "sync", denied)
+    with pytest.raises(PermissionError):
+        init_index("claude", home=home, env=env)
+    assert _active(env) == before
+
+
+@needs_node
+def test_diagnose_reads_the_active_generation_not_the_legacy_copy(tmp_path):
+    _, env, _ = _corpus(tmp_path)
+    shutil.rmtree(index_dir("claude", env))
+    script = (
+        "const hook = require(process.argv[1]);"
+        "const env = {FSR_HOME: process.argv[2], FSR_LEARNING_MODE: 'off'};"
+        "const out = hook.diagnose({prompt: process.argv[3]}, 'claude', env);"
+        "process.stdout.write(JSON.stringify(out));"
+    )
+    process = subprocess.run(
+        [NODE, "-e", script, str(HOOK), env["FSR_HOME"], PROMPT],
+        capture_output=True,
+        check=True,
+        text=True,
+        encoding="utf-8",
+    )
+    rows = json.loads(process.stdout)
+    assert rows and rows[0]["id"] == "ingress-review" and rows[0]["reason"] is None

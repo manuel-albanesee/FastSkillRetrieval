@@ -165,3 +165,26 @@ def test_install_reports_unknown_version_when_node_prints_none(tmp_path, monkeyp
     )
 
     assert "unknown version" in install("codex", home=home, env=env)["warning"]
+
+
+def _resolver(tmp_path):
+    return tmp_path / "fsr" / "hooks" / "fsr-index-profile.cjs"
+
+
+def test_codex_alone_gets_the_generation_resolver(tmp_path):
+    home, env = _sandbox(tmp_path)
+    install("codex", home=home, env=env)
+    assert _resolver(tmp_path).is_file()
+    uninstall("codex", home=home, env=env)
+    assert not _resolver(tmp_path).exists()
+
+
+@pytest.mark.parametrize("first,second", [("codex", "claude"), ("claude", "codex")])
+def test_generation_resolver_stays_while_one_client_needs_it(tmp_path, first, second):
+    home, env = _sandbox(tmp_path)
+    install("claude", home=home, env=env)
+    install("codex", home=home, env=env)
+    uninstall(first, home=home, env=env)
+    assert _resolver(tmp_path).is_file()
+    uninstall(second, home=home, env=env)
+    assert not _resolver(tmp_path).exists()

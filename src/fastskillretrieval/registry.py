@@ -105,7 +105,10 @@ class Registry:
         limits: Limits | None = None,
         *,
         retrieval_policy: str = "graph",
+        identity_root: Path | None = None,
     ):
+        """``identity_root`` names the packages (config root, scope, ids) when ``source_root`` is a
+        per-build copy of them; files are always read from ``source_root``."""
         if retrieval_policy not in {"graph", "lexical"}:
             raise ValueError("retrieval_policy must be graph or lexical")
         self.retrieval_policy = retrieval_policy
@@ -117,7 +120,8 @@ class Registry:
             or self.root.is_relative_to(self.state)
         ):
             raise Failure("policy_denied", "invalid_source_or_state_scope")
-        self.scope = digest(os.path.normcase(str(self.root)).encode())[:24]
+        self.identity_root = os.path.normcase(str(safe_path(identity_root or self.root)))
+        self.scope = digest(self.identity_root.encode())[:24]
         self.state.mkdir(parents=True, exist_ok=True)
         if safe_path(self.state / "catalog.sqlite3").exists():
             raise Failure("migration_required", "explicit_sibling_migration_required")
@@ -131,9 +135,7 @@ class Registry:
             if version == 0 and not tables:
                 self.db.executescript(SCHEMA)
                 with self.db:
-                    self.db.execute(
-                        "INSERT INTO config VALUES('root',?)", (os.path.normcase(str(self.root)),)
-                    )
+                    self.db.execute("INSERT INTO config VALUES('root',?)", (self.identity_root,))
                     self.db.execute("INSERT INTO config VALUES('active','0')")
             elif version != SCHEMA_VERSION:
                 raise Failure("migration_required", "unknown_registry_schema")
@@ -146,9 +148,8 @@ class Registry:
                     expected_columns = expected.execute(f'PRAGMA table_info("{table}")').fetchall()
                     if [tuple(row) for row in actual_columns] != expected_columns:
                         raise Failure("migration_required", "unknown_registry_schema_shape")
-            if self.db.execute("SELECT value FROM config WHERE key='root'").fetchone()[
-                0
-            ] != os.path.normcase(str(self.root)):
+            stored = self.db.execute("SELECT value FROM config WHERE key='root'").fetchone()[0]
+            if stored != self.identity_root:
                 raise Failure("policy_denied", "state_belongs_to_another_root")
             # Derived lookup index; existing v2 tables and references stay unchanged.
             self.db.execute(
@@ -364,7 +365,7 @@ class Registry:
                 next_cursor = index
                 break
             folder = safe_path(directories[index])
-            identity = digest(f"{os.path.normcase(str(self.root))}/{folder.name}".encode())[:24]
+            identity = digest(f"{self.identity_root}/{folder.name}".encode())[:24]
             try:
                 entry = self._entry(folder)
                 kind = (
@@ -448,7 +449,7 @@ class Registry:
         if next_cursor is None:
             self.db.execute("DELETE FROM config WHERE key IN (?,?)", (fingerprint_key, cursor_key))
             listed = [
-                digest(f"{os.path.normcase(str(self.root))}/{folder.name}".encode())[:24]
+                digest(f"{self.identity_root}/{folder.name}".encode())[:24]
                 for folder in current_directories
             ]
             if listed:
